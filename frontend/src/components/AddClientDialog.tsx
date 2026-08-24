@@ -1,0 +1,164 @@
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { useClients } from "@/context/clients-context";
+import { statusLabels, type ClientStatus } from "@/data/clients";
+
+const statuses: ClientStatus[] = ["pending-work", "pending-payment", "completed"];
+
+const fieldClass =
+  "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
+
+export function AddClientDialog() {
+  const { addClient } = useClients();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [company, setCompany] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [project, setProject] = useState("");
+  const [notes, setNotes] = useState("");
+  const [status, setStatus] = useState<ClientStatus>("pending-work");
+
+  const reset = () => {
+    setName("");
+    setCompany("");
+    setEmail("");
+    setPhone("");
+    setProject("");
+    setNotes("");
+    setStatus("pending-work");
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    addClient({
+      name: name.trim(),
+      company: company.trim() || "Independent",
+      email: email.trim(),
+      phone: phone.trim(),
+      project: project.trim() || "New project",
+      notes: notes.trim() || "No notes yet.",
+      status,
+    });
+    reset();
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5">
+        <Plus className="h-4 w-4" /> Add client
+      </DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-display tracking-wide">New client</DialogTitle>
+          <DialogDescription>Paint a fresh stick for your craft table.</DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={submit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name">
+              <input
+                className={fieldClass}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Pip Harlow"
+                required
+              />
+            </Field>
+            <Field label="Company">
+              <input
+                className={fieldClass}
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                placeholder="Harlow Bakes"
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                className={fieldClass}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="pip@example.com"
+              />
+            </Field>
+            <Field label="Phone">
+              <input
+                className={fieldClass}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+1 (555) 000-0000"
+              />
+            </Field>
+          </div>
+
+          <Field label="Project">
+            <input
+              className={fieldClass}
+              value={project}
+              onChange={(e) => setProject(e.target.value)}
+              placeholder="Brand refresh"
+            />
+          </Field>
+
+          <Field label="Notes">
+            <textarea
+              className={cn(fieldClass, "min-h-24 resize-none")}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Anything worth remembering…"
+            />
+          </Field>
+
+          <Field label="Status">
+            <div className="flex flex-wrap gap-2">
+              {statuses.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setStatus(s)}
+                  className={cn(
+                    "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors",
+                    status === s
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-muted-foreground hover:bg-accent",
+                  )}
+                >
+                  {statusLabels[s]}
+                </button>
+              ))}
+            </div>
+          </Field>
+
+
+          <button
+            type="submit"
+            className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
+          >
+            Add to the table
+          </button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}

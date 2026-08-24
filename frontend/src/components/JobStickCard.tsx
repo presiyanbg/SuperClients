@@ -1,0 +1,68 @@
+import { cn } from "@/lib/utils";
+import { paintForIndex } from "@/data/themes";
+import { useTheme } from "@/context/theme-context";
+import { useClients } from "@/context/clients-context";
+import { useJobs } from "@/context/jobs-context";
+import { formatHour, type Job } from "@/data/jobs";
+import { GooglyEyes } from "./GooglyEyes";
+import { StatusPill } from "./StatusPill";
+
+export function JobStickCard({
+  job,
+  active,
+  onSelect,
+}: {
+  job: Job;
+  active: boolean;
+  onSelect: (job: Job) => void;
+}) {
+  const { clients, paintIndex } = useClients();
+  const { totalsForJobId } = useJobs();
+  const { theme } = useTheme();
+  const totals = totalsForJobId(job.id);
+  const client = clients.find((c) => c.id === job.clientId);
+  const paint = paintForIndex(paintIndex(job.clientId), theme);
+
+  const day = new Date(`${job.date}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(job)}
+      aria-pressed={active}
+      aria-label={`Job number ${job.number} for ${client?.name ?? "client"}`}
+      className={cn(
+        "group relative flex h-full w-[10rem] shrink-0 snap-start flex-col items-center overflow-hidden",
+        "rounded-t-[1.75rem] rounded-b-[4.5rem] px-3 pt-4 pb-6 text-center",
+        "craft-shadow transition-all duration-300 ease-out",
+        "hover:-translate-y-1.5 hover:craft-shadow-lift",
+        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
+        active && "-translate-y-1.5 craft-shadow-lift ring-4 ring-ring/50",
+        paint.bg,
+        paint.text,
+      )}
+    >
+      <GooglyEyes size="sm" />
+      <h3 className="mt-2.5 font-display text-sm leading-tight font-bold tracking-wide">
+        {client?.name ?? "Client"}
+      </h3>
+      <p className="mt-0.5 font-display text-xs font-bold opacity-80">#{job.number}</p>
+      <p className="mt-1 text-[11px] font-medium opacity-75">{job.title}</p>
+      <div className="mt-2">
+        <StatusPill status={job.status} className="bg-card/85" />
+      </div>
+      <p className="mt-auto pt-3 text-[11px] font-semibold opacity-80">
+        {day} · {formatHour(job.hour)}
+      </p>
+      {totals.spend > 0 && (
+        <p className="mt-0.5 text-[10px] font-semibold opacity-70">
+          ${totals.spend.toLocaleString()} spend
+        </p>
+      )}
+    </button>
+  );
+}

@@ -1,0 +1,49 @@
+import type { ClientStatus } from "./clients";
+
+export type Job = {
+  id: string;
+  clientId: string;
+  /** Per-client job number, e.g. #1, #2 */
+  number: number;
+  title: string;
+  status: ClientStatus;
+  /** ISO date, yyyy-mm-dd */
+  date: string;
+  /** Start hour in 24h time — calendar covers 8..17 (8am–6pm). */
+  hour: number;
+  /** Length in hours (1 = a single block). Clamped to the end of the day. */
+  duration: number;
+};
+
+/** Working-hour blocks shown per day: 8am → 6pm, one block per hour. */
+export const workingHours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+
+export function formatHour(hour: number) {
+  const suffix = hour >= 12 ? "pm" : "am";
+  const h = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h}${suffix}`;
+}
+
+/** Monday of the demo week. */
+export const weekStart = "2026-08-03";
+
+export const weekDays: Array<{ date: string; label: string; short: string }> = [
+  { date: "2026-08-03", label: "Monday", short: "Mon 3" },
+  { date: "2026-08-04", label: "Tuesday", short: "Tue 4" },
+  { date: "2026-08-05", label: "Wednesday", short: "Wed 5" },
+  { date: "2026-08-06", label: "Thursday", short: "Thu 6" },
+  { date: "2026-08-07", label: "Friday", short: "Fri 7" },
+];
+
+export const demoJobs: Job[] = [
+  { id: "j1", clientId: "c1", number: 1, title: "Packaging mockups", status: "pending-work", date: "2026-08-03", hour: 9, duration: 2 },
+  { id: "j2", clientId: "c1", number: 2, title: "Label print check", status: "pending-payment", date: "2026-08-05", hour: 14, duration: 1 },
+  { id: "j3", clientId: "c2", number: 1, title: "Portfolio build", status: "pending-payment", date: "2026-08-03", hour: 13, duration: 3 },
+  { id: "j4", clientId: "c3", number: 1, title: "Menu illustrations", status: "completed", date: "2026-08-04", hour: 10, duration: 2 },
+  { id: "j5", clientId: "c4", number: 1, title: "Zine spreads", status: "pending-work", date: "2026-08-04", hour: 16, duration: 1 },
+  { id: "j6", clientId: "c4", number: 2, title: "Paper stock samples", status: "pending-work", date: "2026-08-06", hour: 8, duration: 2 },
+  { id: "j7", clientId: "c5", number: 1, title: "Shop photo session", status: "pending-payment", date: "2026-08-05", hour: 11, duration: 4 },
+  { id: "j8", clientId: "c6", number: 1, title: "Winter menu chat", status: "completed", date: "2026-08-06", hour: 15, duration: 1 },
+  { id: "j9", clientId: "c7", number: 1, title: "Signage artwork", status: "pending-work", date: "2026-08-07", hour: 9, duration: 2 },
+  { id: "j10", clientId: "c2", number: 2, title: "Handover call", status: "pending-work", date: "2026-08-07", hour: 12, duration: 1 },
+];

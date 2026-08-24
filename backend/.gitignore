@@ -1,0 +1,73 @@
+<<<<<<< HEAD
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+Homestead.json
+Homestead.yaml
+Thumbs.db
+=======
+# Logs
+*.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+/.idea
+/.nova
+/.vscode
+/.zed
+/.fleet
+
+# Environment files
+.env
+.env.*
+!.env.example
+.env.backup
+.env.production
+
+# Composer / PHP
+/vendor
+/auth.json
+.phpactor.json
+.phpunit.result.cache
+.phpunit.cache
+
+# Laravel runtime generated files
+/storage/*.key
+/storage/pail
+/storage/app/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/bootstrap/cache/*.php
+/public/build
+/public/hot
+/public/storage
+
+# Node.js / frontend tooling inside backend
+/node_modules
+npm-debug.log*
+
+# Local infrastructure files
+Homestead.json
+Homestead.yaml
+>>>>>>> a05722f ([FULL] - Frontend and Backend Init)
