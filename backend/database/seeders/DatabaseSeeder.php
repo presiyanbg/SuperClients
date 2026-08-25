@@ -15,8 +15,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call([
+            StatusLookupSeeder::class,
+            DemoDataSeeder::class,
+        ]);
 
+        // Create a test user as well
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
