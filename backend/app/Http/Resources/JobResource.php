@@ -33,6 +33,7 @@ class JobResource extends JsonResource
             'date' => $this->date?->toDateString(),
             'hour' => $this->hour,
             'duration' => $this->duration,
+            'status' => $this->status ?? null,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

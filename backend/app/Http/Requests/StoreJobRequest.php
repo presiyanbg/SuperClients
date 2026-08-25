@@ -2,13 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Client;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreJobRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check();
+        $clientId = $this->input('client_id');
+        return $this->user() && Client::where('id', $clientId)->where('user_id', $this->user()->id)->exists();
     }
 
     public function rules(): array
@@ -18,8 +20,8 @@ class StoreJobRequest extends FormRequest
             'number' => ['required', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:255'],
             'info' => ['nullable', 'string'],
-            'payment_status_id' => ['nullable', 'uuid', 'exists:job_payment_statuses,id'],
-            'work_status_id' => ['nullable', 'uuid', 'exists:job_work_statuses,id'],
+            'payment_status_id' => ['required', 'uuid', 'exists:job_payment_statuses,id'],
+            'work_status_id' => ['required', 'uuid', 'exists:job_work_statuses,id'],
             'revenue' => ['nullable', 'numeric', 'min:0'],
             'expenses' => ['nullable', 'numeric', 'min:0'],
             'date' => ['required', 'date_format:Y-m-d'],

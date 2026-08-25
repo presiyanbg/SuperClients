@@ -38,6 +38,8 @@ class Job extends Model
         'duration' => 'integer',
     ];
 
+    protected $appends = ['status'];
+
     public function client()
     {
         return $this->belongsTo(Client::class);
@@ -56,5 +58,18 @@ class Job extends Model
     public function expenses()
     {
         return $this->hasMany(Expense::class);
+    }
+
+    public function getStatusAttribute()
+    {
+        if ($this->workStatus) {
+            return $this->workStatus->key;
+        }
+
+        if ($this->paymentStatus) {
+            return $this->paymentStatus->key;
+        }
+
+        return null;
     }
 }

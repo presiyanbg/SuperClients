@@ -8,13 +8,14 @@ class PatchJobDateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check();
+        $job = $this->route('job');
+        return $this->user() && $job && $this->user()->id === optional($job->client)->user_id;
     }
 
     public function rules(): array
     {
         return [
-            'date' => ['required', 'date_format:Y-m-d'],
+            'date' => 'required|date_format:Y-m-d',
         ];
     }
 }

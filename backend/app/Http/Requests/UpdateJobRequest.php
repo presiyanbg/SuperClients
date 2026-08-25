@@ -8,7 +8,8 @@ class UpdateJobRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check();
+        $job = $this->route('job');
+        return $this->user() && $job && $this->user()->id === optional($job->client)->user_id;
     }
 
     public function rules(): array
@@ -17,8 +18,8 @@ class UpdateJobRequest extends FormRequest
             'number' => ['sometimes', 'required', 'integer', 'min:1'],
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'info' => ['sometimes', 'nullable', 'string'],
-            'payment_status_id' => ['sometimes', 'nullable', 'uuid', 'exists:job_payment_statuses,id'],
-            'work_status_id' => ['sometimes', 'nullable', 'uuid', 'exists:job_work_statuses,id'],
+            'payment_status_id' => ['sometimes', 'required', 'uuid', 'exists:job_payment_statuses,id'],
+            'work_status_id' => ['sometimes', 'required', 'uuid', 'exists:job_work_statuses,id'],
             'revenue' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'expenses' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'date' => ['sometimes', 'required', 'date_format:Y-m-d'],

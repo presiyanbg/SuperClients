@@ -14,4 +14,15 @@ class OauthProvider extends Model
     protected $keyType = 'string';
 
     protected $fillable = ['id', 'user_id', 'provider', 'provider_id', 'access_token', 'refresh_token', 'expires_at'];
+
+    protected $casts = [
+        'access_token' => 'encrypted',
+        'refresh_token' => 'encrypted',
+        'expires_at' => 'datetime',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }
