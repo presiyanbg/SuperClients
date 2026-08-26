@@ -1,93 +1,95 @@
-import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Users, Hammer, Wallet, CircleDollarSign, Receipt, ArrowRight } from "lucide-react";
-import { PageShell } from "@/components/PageShell";
-import { StatCard } from "@/components/StatCard";
-import { StickCard } from "@/components/StickCard";
-import { ClientDetailSheet } from "@/components/ClientDetailSheet";
-import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
-import { rebillAmount } from "@/data/expenses";
-import { weekStart } from "@/data/jobs";
-import type { Client } from "@/data/clients";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { GooglyEyes } from "@/components/GooglyEyes";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Stickly Client Manager" },
+      { title: "Stickly — Cozy Client Manager" },
       {
         name: "description",
         content:
-          "See total clients, pending work and outstanding payments at a glance on your cozy craft-table dashboard.",
+          "Stickly is a handmade-feeling client manager for small creative businesses. Track clients, jobs, expenses and payments on colourful craft-stick cards.",
       },
-      { property: "og:title", content: "Dashboard — Stickly Client Manager" },
+      { property: "og:title", content: "Stickly — Cozy Client Manager" },
       {
         property: "og:description",
-        content: "Total clients, pending work and outstanding payments at a glance.",
+        content:
+          "Track clients, jobs, expenses and payments on colourful craft-stick cards.",
       },
     ],
   }),
-  component: Dashboard,
+  component: LandingPage,
 });
 
-function Dashboard() {
-  const { clients } = useClients();
-  const { expenses } = useJobs();
-  const [selected, setSelected] = useState<Client | null>(null);
-
-  const pendingWork = clients.filter((c) => c.status === "pending-work").length;
-  const pendingPayment = clients.filter((c) => c.status === "pending-payment").length;
-  const month = weekStart.slice(0, 7);
-  const monthSpend = expenses
-    .filter((e) => e.date.startsWith(month))
-    .reduce((sum, e) => sum + e.amount, 0);
-  const outstanding =
-    clients
-      .flatMap((c) => c.payments)
-      .filter((p) => !p.paid)
-      .reduce((sum, p) => sum + p.amount, 0) +
-    expenses
-      .filter((e) => e.billable && !e.rebillPaid)
-      .reduce((sum, e) => sum + rebillAmount(e), 0);
-
+function LandingPage() {
   return (
-    <PageShell title="Dashboard" subtitle="A quick look at your craft table today.">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard label="Total clients" value={`${clients.length}`} icon={Users} tint="bg-sage/45" />
-        <StatCard label="Pending work" value={`${pendingWork}`} icon={Hammer} tint="bg-amber-soft/45" />
-        <StatCard label="Pending payment" value={`${pendingPayment}`} icon={Wallet} tint="bg-rose/45" />
-        <StatCard
-          label="Outstanding"
-          value={`$${outstanding.toLocaleString()}`}
-          icon={CircleDollarSign}
-          tint="bg-bluebell/45"
-        />
-        <StatCard
-          label="Spend this month"
-          value={`$${monthSpend.toLocaleString()}`}
-          icon={Receipt}
-          tint="bg-accent/60"
-        />
-      </div>
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
+      <div
+        aria-hidden
+        className="h-3 w-full bg-gradient-to-r from-sage via-mustard to-rose"
+      />
 
-      <section className="mt-10">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="font-display text-lg font-bold tracking-wide">Recent sticks</h2>
-          <Link
-            to="/clients"
-            className="inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-semibold craft-shadow"
-          >
-            All clients <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        <div className="mt-6 flex flex-wrap justify-center gap-6 sm:justify-start">
-          {clients.slice(0, 4).map((client) => (
-            <StickCard key={client.id} client={client} onSelect={setSelected} />
-          ))}
-        </div>
-      </section>
+      <main className="flex flex-1 items-center justify-center px-5 py-12 sm:px-8">
+        <div className="mx-auto w-full max-w-xl text-center">
+          <div className="mx-auto mb-6 flex w-fit items-center justify-center rounded-t-xl rounded-b-3xl bg-terracotta px-5 pt-3 pb-5 craft-shadow">
+            <GooglyEyes size="md" />
+          </div>
 
-      <ClientDetailSheet client={selected} onOpenChange={(o) => !o && setSelected(null)} />
-    </PageShell>
+          <h1 className="font-display text-5xl font-bold tracking-[0.04em] text-foreground sm:text-6xl">
+            Stickly
+          </h1>
+          <p className="mt-3 text-lg font-medium text-muted-foreground">
+            Client care, crafted.
+          </p>
+
+          <p className="mt-6 text-base leading-relaxed text-muted-foreground">
+            A cozy client manager for small creative businesses. Keep track of your
+            clients, jobs, rebillable expenses and payments — all on colourful,
+            googly-eyed craft-stick cards.
+          </p>
+
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              to="/auth"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-base font-semibold text-primary-foreground transition-all hover:bg-primary/90 hover:craft-shadow-lift"
+            >
+              Login / Register
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-2 rounded-full border border-input bg-card px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+            >
+              <Sparkles className="h-4 w-4" />
+              Continue in demo mode
+            </Link>
+          </div>
+
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-sage" />
+              Clients
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-mustard" />
+              Jobs
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-rose" />
+              Payments
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-bluebell" />
+              Expenses
+            </span>
+          </div>
+        </div>
+      </main>
+
+      <footer className="px-5 py-6 text-center text-xs text-muted-foreground">
+        © {new Date().getFullYear()} Stickly. Hand-made with popsicle sticks.
+      </footer>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -13,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppSidebar } from "@/components/AppSidebar";
 import { ClientsProvider } from "@/context/clients-context";
+import { AuthProvider } from "@/context/auth-context";
 import { ThemeProvider } from "@/context/theme-context";
 import { JobsProvider } from "@/context/jobs-context";
 
@@ -131,17 +133,21 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const showAppShell = pathname !== "/" && pathname !== "/auth";
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <ClientsProvider>
-          <JobsProvider>
-            <AppSidebar />
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
-          </JobsProvider>
-        </ClientsProvider>
+        <AuthProvider>
+          <ClientsProvider>
+            <JobsProvider>
+              {showAppShell && <AppSidebar />}
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+            </JobsProvider>
+          </ClientsProvider>
+        </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

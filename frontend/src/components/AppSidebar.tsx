@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const items = [
-  { title: "Dashboard", url: "/", icon: LayoutGrid },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
   { title: "Clients", url: "/clients", icon: Users },
   { title: "Jobs", url: "/jobs", icon: CalendarClock },
   { title: "Payments", url: "/payments", icon: Wallet },
