@@ -39,6 +39,7 @@ function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +49,7 @@ function AuthPage() {
       if (mode === 'login') {
         await login(email, password);
       } else {
-        await register(name, email, password, password);
+        await register(name, email, password, passwordConfirmation);
       }
       navigate({ to: '/dashboard' });
     } catch (err: any) {
@@ -209,6 +210,18 @@ function AuthPage() {
                     </button>
                   </div>
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="register-password-confirmation">Confirm password</Label>
+                  <Input
+                    id="register-password-confirmation"
+                    type="password"
+                    placeholder="••••••••"
+                    required
+                    value={passwordConfirmation}
+                    onChange={(e) => setPasswordConfirmation(e.target.value)}
+                    className="rounded-xl"
+                  />
+                </div>
                 <Button
                   type="submit"
                   disabled={loading}
@@ -220,13 +233,6 @@ function AuthPage() {
             </TabsContent>
           </Tabs>
 
-          <p className="mt-5 text-center text-xs text-muted-foreground">
-            Demo mode: authentication is not yet wired to a backend.{" "}
-            <Link to="/dashboard" className="underline hover:text-foreground">
-              Continue in demo mode
-            </Link>
-            .
-          </p>
         </div>
       </main>
     </div>

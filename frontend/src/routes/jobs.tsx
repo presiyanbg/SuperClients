@@ -6,7 +6,7 @@ import { JobsCalendar } from "@/components/JobsCalendar";
 import { JobStickCard } from "@/components/JobStickCard";
 import { JobDetailSheet } from "@/components/JobDetailSheet";
 import { useJobs } from "@/context/jobs-context";
-import { type Job } from "@/data/jobs";
+import { type Job, weekDays } from "@/data/jobs";
 
 export const Route = createFileRoute("/jobs")({
   head: () => ({
@@ -33,7 +33,10 @@ function JobsPage() {
   const [detailJob, setDetailJob] = useState<Job | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const jobs = [...allJobs].sort((a, b) =>
-    a.date === b.date ? a.hour - b.hour : a.date < b.date ? -1 : 1,
+    a.date === b.date ? (a.hour ?? 99) - (b.hour ?? 99) : a.date < b.date ? -1 : 1,
+  );
+  const unassignedJobs = jobs.filter(
+    (job) => job.hour === null && weekDays.some((day) => day.date === job.date),
   );
 
   const select = (job: Job) => {
@@ -58,18 +61,44 @@ function JobsPage() {
 
   return (
     <PageShell title="Jobs" subtitle="This week's working hours, and every job stick in play.">
-       <div className="flex h-[clamp(34rem,calc(100vh-14rem),44rem)] flex-col gap-5">
-         <section aria-label="Job calendar" className="min-h-0 flex-[2]">
-           <JobsCalendar
-             jobs={jobs}
-             activeJobId={activeJobId}
-             onSelect={select}
-             onMove={move}
-           />
-         </section>
- 
- 
-         <section aria-label="Job carousel" className="flex min-h-0 flex-1 flex-col">
+      <div className="flex h-[clamp(34rem,calc(100vh-14rem),44rem)] flex-col gap-5">
+        <section aria-label="Job calendar" className="min-h-0 flex-[2]">
+          <JobsCalendar
+            jobs={jobs}
+            activeJobId={activeJobId}
+            onSelect={select}
+            onMove={move}
+          />
+        </section>
+
+        <section aria-label="Unassigned weekly jobs" className="rounded-3xl bg-card p-4 craft-shadow">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-sm font-bold tracking-[0.08em]">Unassigned this week</h2>
+            <span className="text-xs text-muted-foreground">Drag a job onto the calendar</span>
+          </div>
+          {unassignedJobs.length === 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">No unassigned jobs this week.</p>
+          ) : (
+            <div className="mt-3 flex gap-4 overflow-x-auto pb-1">
+              {unassignedJobs.map((job) => (
+                <div
+                  key={job.id}
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", job.id);
+                  }}
+                  className="h-36 shrink-0 cursor-grab active:cursor-grabbing"
+                >
+                  <JobStickCard job={job} active={activeJobId === job.id} onSelect={select} />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+
+        <section aria-label="Job carousel" className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-sm font-bold tracking-[0.08em]">All jobs</h2>
             <div className="flex gap-2">

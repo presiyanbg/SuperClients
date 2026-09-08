@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell } from "@/components/PageShell";
 import { useClients } from "@/context/clients-context";
@@ -6,6 +7,7 @@ import { rebillAmount } from "@/data/expenses";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
+import { fetchPayments } from "@/lib/api";
 
 export const Route = createFileRoute("/payments")({
   head: () => ({
@@ -42,8 +44,32 @@ function PaymentsPage() {
   const { clients, paintIndex } = useClients();
   const { jobs, expenses, updateExpense } = useJobs();
   const { theme } = useTheme();
+  const [apiPayments, setApiPayments] = useState<LedgerRow[] | null>(null);
 
-  const paymentRows: LedgerRow[] = clients.flatMap((c) =>
+  useEffect(() => {
+    fetchPayments()
+      .then((payments) => {
+        if (Array.isArray(payments)) {
+          setApiPayments(
+            payments.map((payment: any) => ({
+              id: `pay-${payment.id}`,
+              label: payment.label,
+              amount: Number(payment.amount) || 0,
+              date: payment.date || "",
+              paid: !!payment.paid,
+              clientId: payment.clientId || payment.client_id || "",
+              clientName:
+                clients.find((client) => client.id === (payment.clientId || payment.client_id))?.name ||
+                "Unknown client",
+              kind: "payment" as const,
+            })),
+          );
+        }
+      })
+      .catch(() => setApiPayments(null));
+  }, [clients]);
+
+  const demoPaymentRows: LedgerRow[] = clients.flatMap((c) =>
     c.payments.map((p) => ({
       id: `pay-${p.id}`,
       label: p.label,
@@ -55,6 +81,7 @@ function PaymentsPage() {
       kind: "payment" as const,
     })),
   );
+  const paymentRows = apiPayments ?? demoPaymentRows;
 
   const expenseRows: LedgerRow[] = expenses
     .filter((e) => e.billable)

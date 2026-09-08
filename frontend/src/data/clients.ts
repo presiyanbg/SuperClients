@@ -19,6 +19,7 @@ export type Client = {
   project: string;
   notes: string;
   payments: Payment[];
+  archived?: boolean;
 };
 
 export const statusLabels: Record<ClientStatus, string> = {

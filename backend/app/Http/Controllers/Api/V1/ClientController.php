@@ -13,7 +13,13 @@ class ClientController extends Controller
 {
     public function index(Request $request)
     {
-        $clients = Client::with('status')->orderBy('name')->get();
+        $query = Client::with('status');
+
+        if ($request->boolean('archived')) {
+            $query = Client::withTrashed()->with('status')->whereNotNull('deleted_at');
+        }
+
+        $clients = $query->orderBy('name')->get();
         return ClientResource::collection($clients);
     }
 
@@ -46,5 +52,15 @@ class ClientController extends Controller
         $this->authorize('delete', $client);
         $client->delete();
         return response()->noContent();
+    }
+
+    public function restore(string $client)
+    {
+        $client = Client::withTrashed()->findOrFail($client);
+        $this->authorize('update', $client);
+        $client->restore();
+        $client->load('status');
+
+        return new ClientResource($client);
     }
 }

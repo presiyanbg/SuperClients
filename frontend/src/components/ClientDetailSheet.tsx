@@ -1,4 +1,4 @@
-import { Mail, Phone, Briefcase, StickyNote } from "lucide-react";
+import { Archive, ArchiveRestore, Mail, Phone, Briefcase, StickyNote, Pencil } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { StatusPill } from "./StatusPill";
 import { GooglyEyes } from "./GooglyEyes";
@@ -8,6 +8,7 @@ import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
+import { AddClientDialog } from "./AddClientDialog";
 
 function ClientJobExpenses({ clientId }: { clientId: string }) {
   const { jobsForClient, totalsForJobId } = useJobs();
@@ -54,7 +55,7 @@ export function ClientDetailSheet({
   client: Client | null;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { paintIndex } = useClients();
+  const { archiveClient, paintIndex, restoreClient } = useClients();
   const { theme } = useTheme();
   const paint = client ? paintForIndex(paintIndex(client.id), theme) : null;
 
@@ -124,12 +125,34 @@ export function ClientDetailSheet({
 
             <ClientJobExpenses clientId={client.id} />
 
+            <AddClientDialog
+              client={client}
+              onSuccess={() => onOpenChange(false)}
+              trigger={
+                <button
+                  type="button"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground craft-shadow hover:-translate-y-0.5"
+                >
+                  <Pencil className="h-4 w-4" /> Edit client
+                </button>
+              }
+            />
+
             <section className="mt-4 rounded-3xl bg-accent/50 p-5">
               <h4 className="flex items-center gap-2 font-display text-sm font-bold tracking-wide">
                 <StickyNote className="h-4 w-4" /> Notes
               </h4>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{client.notes}</p>
             </section>
+
+            <button
+              type="button"
+              onClick={() => void (client.archived ? restoreClient(client.id) : archiveClient(client.id))}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-semibold text-muted-foreground craft-shadow hover:bg-accent"
+            >
+              {client.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+              {client.archived ? "Restore client" : "Archive client"}
+            </button>
           </div>
         )}
       </SheetContent>

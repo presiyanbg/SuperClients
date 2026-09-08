@@ -10,7 +10,7 @@ export type Job = {
   /** ISO date, yyyy-mm-dd */
   date: string;
   /** Start hour in 24h time — calendar covers 8..17 (8am–6pm). */
-  hour: number;
+  hour: number | null;
   /** Length in hours (1 = a single block). Clamped to the end of the day. */
   duration: number;
 };

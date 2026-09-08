@@ -17,6 +17,7 @@ import { ClientsProvider } from "@/context/clients-context";
 import { AuthProvider } from "@/context/auth-context";
 import { ThemeProvider } from "@/context/theme-context";
 import { JobsProvider } from "@/context/jobs-context";
+import { GlobalLoader } from "@/components/GlobalLoader";
 
 function NotFoundComponent() {
   return (
@@ -145,6 +146,7 @@ function RootComponent() {
               {showAppShell && <AppSidebar />}
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
               <Outlet />
+              <GlobalLoader />
             </JobsProvider>
           </ClientsProvider>
         </AuthProvider>

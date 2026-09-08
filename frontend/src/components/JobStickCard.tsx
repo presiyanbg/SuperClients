@@ -56,7 +56,7 @@ export function JobStickCard({
         <StatusPill status={job.status} className="bg-card/85" />
       </div>
       <p className="mt-auto pt-3 text-[11px] font-semibold opacity-80">
-        {day} · {formatHour(job.hour)}
+        {job.hour === null ? `${day} · Unassigned` : `${day} · ${formatHour(job.hour)}`}
       </p>
       {totals.spend > 0 && (
         <p className="mt-0.5 text-[10px] font-semibold opacity-70">

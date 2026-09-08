@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class Client extends Model
 {
@@ -26,6 +27,10 @@ class Client extends Model
 
     protected static function booted()
     {
+        static::creating(function (self $client) {
+            $client->id ??= (string) Str::uuid();
+        });
+
         static::addGlobalScope('owned', function (Builder $builder) {
             if (auth()->check()) {
                 $builder->where('user_id', auth()->id());
@@ -34,12 +39,18 @@ class Client extends Model
 
         static::deleting(function ($client) {
             $client->jobs()->delete();
+            $client->payments()->delete();
         });
     }
 
     public function jobs()
     {
         return $this->hasMany(Job::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function status()

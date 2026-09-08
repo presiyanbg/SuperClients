@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Archive, ArchiveRestore, Search } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { StickCard } from "@/components/StickCard";
 import { ClientDetailSheet } from "@/components/ClientDetailSheet";
@@ -36,7 +36,7 @@ const filters: Array<{ key: ClientStatus | "all"; label: string }> = [
 ];
 
 function ClientsPage() {
-  const { clients } = useClients();
+  const { archived, clients, setArchived } = useClients();
   const [selected, setSelected] = useState<Client | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ClientStatus | "all">("all");
@@ -71,6 +71,14 @@ function ClientsPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void setArchived(!archived)}
+            className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-accent"
+          >
+            {archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+            {archived ? "Active clients" : "Archived clients"}
+          </button>
           {filters.map((f) => (
             <button
               key={f.key}
