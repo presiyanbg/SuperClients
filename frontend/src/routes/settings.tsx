@@ -1,8 +1,12 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PageShell } from "@/components/PageShell";
 import { Switch } from "@/components/ui/switch";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { useAuth } from "@/context/auth-context";
+import { updateUser } from "@/lib/api";
+import { LogOut } from "lucide-react";
+import { StatusManager } from "@/components/StatusManager";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -24,24 +28,100 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const [displayName, setDisplayName] = useState("Wilma Crafts");
-  const [paymentNudges, setPaymentNudges] = useState(true);
-  const [weeklyDigest, setWeeklyDigest] = useState(false);
+  const { user, logout, refresh } = useAuth();
+  const navigate = useNavigate();
+  const [displayName, setDisplayName] = useState(user?.name || "Wilma Crafts");
+  const [saving, setSaving] = useState(false);
+  const [paymentNudges, setPaymentNudges] = useState(() => {
+    return typeof window !== "undefined"
+      ? localStorage.getItem("payment_nudges") !== "false"
+      : true;
+  });
+  const [weeklyDigest, setWeeklyDigest] = useState(() => {
+    return typeof window !== "undefined"
+      ? localStorage.getItem("weekly_digest") === "true"
+      : false;
+  });
+
+  useEffect(() => {
+    if (user?.name) setDisplayName(user.name);
+  }, [user?.name]);
+
+  const saveDisplayName = async () => {
+    if (!displayName.trim() || displayName === user?.name) return;
+    try {
+      setSaving(true);
+      await updateUser({ name: displayName.trim() });
+      await refresh();
+    } catch {
+      // Fallback
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const togglePaymentNudges = (v: boolean) => {
+    setPaymentNudges(v);
+    if (typeof window !== "undefined") localStorage.setItem("payment_nudges", String(v));
+  };
+
+  const toggleWeeklyDigest = (v: boolean) => {
+    setWeeklyDigest(v);
+    if (typeof window !== "undefined") localStorage.setItem("weekly_digest", String(v));
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate({ to: "/auth" });
+  };
 
   return (
     <PageShell title="Settings" subtitle="Tidy up your corner of the craft table.">
       <div className="grid gap-5 lg:grid-cols-2">
+        <StatusManager />
         <section className="rounded-3xl bg-card p-6 craft-shadow">
           <h2 className="font-display text-base font-bold tracking-wide">Your details</h2>
-          <label className="mt-4 block space-y-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">Display name</span>
-            <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-            />
-          </label>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveDisplayName();
+            }}
+            className="mt-4 space-y-3"
+          >
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-muted-foreground">Display name</span>
+              <div className="flex gap-2">
+                <input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  onBlur={saveDisplayName}
+                  className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                />
+                <button
+                  type="submit"
+                  disabled={saving || displayName === user?.name}
+                  className="rounded-2xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground craft-shadow disabled:opacity-50"
+                >
+                  {saving ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </label>
+          </form>
+          {user && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Signed in as <span className="font-semibold text-foreground">{user.email}</span>
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-500/20 transition-colors"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Sign out
+          </button>
         </section>
+
+
 
         <section className="rounded-3xl bg-card p-6 craft-shadow">
           <h2 className="font-display text-base font-bold tracking-wide">Theme</h2>
@@ -58,14 +138,15 @@ function SettingsPage() {
               label="Payment nudges"
               hint="Remind me when an invoice has been due for a week."
               checked={paymentNudges}
-              onChange={setPaymentNudges}
+              onChange={togglePaymentNudges}
             />
             <Toggle
               label="Weekly digest"
               hint="A Monday summary of pending work across all clients."
               checked={weeklyDigest}
-              onChange={setWeeklyDigest}
+              onChange={toggleWeeklyDigest}
             />
+
           </div>
         </section>
       </div>

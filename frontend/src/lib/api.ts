@@ -1,81 +1,264 @@
 export function getToken(): string | null {
-    return typeof window !== 'undefined' ? localStorage.getItem('api_token') : null;
+  return typeof window !== "undefined"
+    ? localStorage.getItem("api_token")
+    : null;
 }
 
 export function setToken(token: string | null) {
-    if (typeof window !== 'undefined') {
-        if (token) localStorage.setItem('api_token', token);
-        else localStorage.removeItem('api_token');
-    }
+  if (typeof window !== "undefined") {
+    if (token) localStorage.setItem("api_token", token);
+    else localStorage.removeItem("api_token");
+  }
+}
+
+let activeRequestCount = 0;
+
+function notifyRequestState(delta: 1 | -1) {
+  activeRequestCount = Math.max(0, activeRequestCount + delta);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("stickly:request-state", { detail: activeRequestCount }),
+    );
+  }
+}
+
+export function getActiveRequestCount() {
+  return activeRequestCount;
 }
 
 async function request(method: string, path: string, body?: any) {
-    // Prefer explicit API base from env for dev/prod, fallback to same-origin relative path.
-    const apiBase = (import.meta.env.VITE_API_BASE as string) || '';
-    const relativePath = path.startsWith('/api') ? path : `/api${path.startsWith('/') ? path : '/' + path}`;
-    const url = apiBase ? `${apiBase.replace(/\/$/, '')}${relativePath}` : relativePath;
-    const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-    };
-    const token = getToken();
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+  // Prefer explicit API base from env for dev/prod, fallback to same-origin relative path.
+  const apiBase = (import.meta.env.VITE_API_BASE as string) || "";
+  const relativePath = path.startsWith("/api")
+    ? path
+    : `/api${path.startsWith("/") ? path : "/" + path}`;
+  const url = apiBase
+    ? `${apiBase.replace(/\/$/, "")}${relativePath}`
+    : relativePath;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
 
+  notifyRequestState(1);
+  try {
     const res = await fetch(url, {
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined,
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
     });
 
     const text = await res.text();
     let data: any = null;
     try {
-        data = text ? JSON.parse(text) : null;
+      data = text ? JSON.parse(text) : null;
     } catch (e) {
-        data = text;
+      data = text;
     }
 
     if (!res.ok) {
-        const err = new Error(data?.message || res.statusText || 'Request failed');
-        throw Object.assign(err, { status: res.status, data });
+      const err = new Error(data?.message || res.statusText || "Request failed");
+      throw Object.assign(err, { status: res.status, data });
     }
 
     return data;
+  } finally {
+    notifyRequestState(-1);
+  }
 }
 
 export const api = {
-    get: (path: string) => request('GET', path),
-    post: (path: string, body?: any) => request('POST', path, body),
-    put: (path: string, body?: any) => request('PUT', path, body),
-    del: (path: string) => request('DELETE', path),
-    setToken,
-    getToken,
+  get: (path: string) => request("GET", path),
+  post: (path: string, body?: any) => request("POST", path, body),
+  put: (path: string, body?: any) => request("PUT", path, body),
+  patch: (path: string, body?: any) => request("PATCH", path, body),
+  del: (path: string) => request("DELETE", path),
+  setToken,
+  getToken,
 };
 
 export async function login(email: string, password: string) {
-    const data = await api.post('/v1/login', { email, password });
-    if (data?.token) setToken(data.token);
-    return data;
+  const data = await api.post("/v1/login", { email, password });
+  if (data?.token) setToken(data.token);
+  return data;
 }
 
-export async function register(name: string, email: string, password: string, password_confirmation: string) {
-    const data = await api.post('/v1/register', { name, email, password, password_confirmation });
-    if (data?.token) setToken(data.token);
-    return data;
+export async function register(
+  name: string,
+  email: string,
+  password: string,
+  password_confirmation: string,
+) {
+  const data = await api.post("/v1/register", {
+    name,
+    email,
+    password,
+    password_confirmation,
+  });
+  if (data?.token) setToken(data.token);
+  return data;
 }
 
 export async function logout() {
-    try {
-        await api.post('/v1/logout');
-    } finally {
-        setToken(null);
-    }
+  try {
+    await api.post("/v1/logout");
+  } finally {
+    setToken(null);
+  }
 }
 
 export async function fetchCurrentUser() {
-    try {
-        return await api.get('/v1/user');
-    } catch (e) {
-        return null;
-    }
+  try {
+    return await api.get("/v1/user");
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function fetchClients(archived = false) {
+  const res = await api.get(`/v1/clients${archived ? "?archived=true" : ""}`);
+  return res?.data || res || [];
+}
+
+export async function fetchClientStatuses() {
+  const res = await api.get("/v1/client-statuses");
+  return res?.data || res || [];
+}
+
+export type StatusCollection =
+  | "client-statuses"
+  | "job-work-statuses"
+  | "job-payment-statuses"
+  | "expense-statuses";
+export type ApiStatus = { id: string; key: string; label: string };
+
+export async function fetchStatuses(
+  collection: StatusCollection,
+): Promise<ApiStatus[]> {
+  const res = await api.get(`/v1/${collection}`);
+  return res?.data || res || [];
+}
+
+export async function createStatus(
+  collection: StatusCollection,
+  payload: Pick<ApiStatus, "key" | "label">,
+) {
+  const res = await api.post(`/v1/${collection}`, payload);
+  return res?.data || res;
+}
+
+export async function updateStatus(
+  collection: StatusCollection,
+  id: string,
+  payload: Partial<Pick<ApiStatus, "key" | "label">>,
+) {
+  const res = await api.patch(`/v1/${collection}/${id}`, payload);
+  return res?.data || res;
+}
+
+export async function deleteStatus(collection: StatusCollection, id: string) {
+  return await api.del(`/v1/${collection}/${id}`);
+}
+
+export async function fetchPayments() {
+  const res = await api.get("/v1/payments");
+  return res?.data || res || [];
+}
+
+export async function createClient(payload: {
+  name: string;
+  email?: string;
+  phone?: string;
+  notes?: string;
+  client_status_id?: string;
+}) {
+  const res = await api.post("/v1/clients", payload);
+  return res?.data || res;
+}
+
+export async function updateClient(
+  id: string,
+  payload: {
+    name: string;
+    email?: string;
+    phone?: string;
+    notes?: string;
+    client_status_id?: string;
+  },
+) {
+  const res = await api.patch(`/v1/clients/${id}`, payload);
+  return res?.data || res;
+}
+
+export async function archiveClient(id: string) {
+  return await api.del(`/v1/clients/${id}`);
+}
+
+export async function restoreClient(id: string) {
+  const res = await api.post(`/v1/clients/${id}/restore`);
+  return res?.data || res;
+}
+
+export async function fetchJobs() {
+  const res = await api.get("/v1/jobs");
+  return res?.data || res || [];
+}
+
+export async function fetchExpenses() {
+  const res = await api.get("/v1/expenses");
+  return res?.data || res || [];
+}
+
+export async function createExpense(payload: {
+  job_id: string;
+  label: string;
+  amount: number;
+  date: string;
+  category: string;
+  billable?: boolean;
+  markup?: number;
+  rebill_paid?: boolean;
+}) {
+  const res = await api.post("/v1/expenses", payload);
+  return res?.data || res;
+}
+
+export async function updateExpenseApi(
+  id: string,
+  payload: Partial<{
+    label: string;
+    amount: number;
+    date: string;
+    category: string;
+    billable: boolean;
+    markup: number;
+    rebill_paid: boolean;
+  }>,
+) {
+  const res = await api.put(`/v1/expenses/${id}`, payload);
+  return res?.data || res;
+}
+
+export async function deleteExpenseApi(id: string) {
+  return await api.del(`/v1/expenses/${id}`);
+}
+
+export async function updateUser(payload: { name?: string }) {
+  return await api.put("/v1/user", payload);
+}
+
+export async function patchJobDateApi(id: string, date: string) {
+  const res = await api.patch(`/v1/jobs/${id}/date`, { date });
+  return res?.data || res;
+}
+
+export async function patchJobScheduleApi(
+  id: string,
+  date: string,
+  hour: number,
+) {
+  const res = await api.patch(`/v1/jobs/${id}/schedule`, { date, hour });
+  return res?.data || res;
 }

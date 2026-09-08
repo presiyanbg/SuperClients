@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
+
+use Illuminate\Database\Eloquent\Model;
 
 class Job extends Model
 {
@@ -38,7 +40,17 @@ class Job extends Model
         'duration' => 'integer',
     ];
 
-    protected $appends = ['status'];
+    protected static function booted()
+    {
+        static::addGlobalScope('owned', function (Builder $builder) {
+            if (auth()->check()) {
+                $builder->whereHas('client', function ($q) {
+                    $q->where('user_id', auth()->id());
+                });
+            }
+        });
+    }
+
 
     public function client()
     {
@@ -58,6 +70,11 @@ class Job extends Model
     public function expenses()
     {
         return $this->hasMany(Expense::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function getStatusAttribute()

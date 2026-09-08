@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class Expense extends Model
 {
@@ -32,8 +34,24 @@ class Expense extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'date' => 'date',
+        'billable' => 'boolean',
+        'rebill_paid' => 'boolean',
         'incurred_at' => 'date',
     ];
+
+    protected static function booted()
+    {
+        static::creating(function (self $expense) {
+            $expense->id ??= (string) Str::uuid();
+        });
+
+        static::addGlobalScope('owned', function (Builder $builder) {
+            if (auth()->check()) {
+                $builder->where('user_id', auth()->id());
+            }
+        });
+    }
 
     public function job()
     {

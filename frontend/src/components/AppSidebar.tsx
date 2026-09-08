@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Users, CalendarClock, Wallet, Settings, Menu } from "lucide-react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { LayoutGrid, Users, CalendarClock, Wallet, Settings, Menu, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useAuth } from "@/context/auth-context";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
@@ -14,9 +15,17 @@ const items = [
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { logout, user } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    if (onNavigate) onNavigate();
+    navigate({ to: "/auth" });
+  };
 
   return (
-    <nav className="flex flex-col gap-1.5">
+    <nav className="flex flex-col gap-1.5 flex-1">
       {items.map((item) => {
         const active = pathname === item.url;
         return (
@@ -36,9 +45,26 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         );
       })}
+
+      <div className="mt-auto pt-4 border-t border-sidebar-border">
+        {user && (
+          <div className="px-4 py-1 mb-2 text-xs text-muted-foreground truncate">
+            {user.email || user.name}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          <span className="truncate">Sign out</span>
+        </button>
+      </div>
     </nav>
   );
 }
+
 
 function Brand() {
   return (

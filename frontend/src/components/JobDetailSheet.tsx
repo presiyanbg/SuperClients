@@ -40,10 +40,10 @@ export function JobDetailSheet({
 
   const day = job
     ? new Date(`${job.date}T00:00:00`).toLocaleDateString(undefined, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      })
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    })
     : "";
 
   return (
@@ -78,7 +78,9 @@ export function JobDetailSheet({
               <span className="min-w-0">
                 <span className="block text-[11px] text-muted-foreground">Scheduled</span>
                 <span className="block truncate text-sm font-semibold">
-                  {day} · {formatHour(job.hour)}–{formatHour(job.hour + Math.max(1, job.duration))}
+                  {job.hour === null
+                    ? `${day} · Unassigned`
+                    : `${day} · ${formatHour(job.hour)}–${formatHour(job.hour + Math.max(1, job.duration))}`}
                 </span>
               </span>
             </div>
@@ -193,11 +195,11 @@ function AddExpenseForm({ jobId, defaultDate }: { jobId: string; defaultDate: st
   const [category, setCategory] = useState<ExpenseCategory>("materials");
   const [billable, setBillable] = useState(true);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const value = Number.parseFloat(amount);
     if (!label.trim() || !Number.isFinite(value) || value <= 0) return;
-    addExpense({
+    await addExpense({
       jobId,
       label: label.trim(),
       amount: Math.round(value * 100) / 100,
@@ -210,6 +212,7 @@ function AddExpenseForm({ jobId, defaultDate }: { jobId: string; defaultDate: st
     setCategory("materials");
     setBillable(true);
   };
+
 
   return (
     <form onSubmit={submit} className="mt-4 space-y-3 rounded-3xl bg-accent/50 p-5">

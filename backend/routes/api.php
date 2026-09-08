@@ -1,24 +1,30 @@
 <?php
 
-use App\Http\Controllers\FrontendDataController;
 use App\Http\Middleware\AllowFrontendCors;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['api', AllowFrontendCors::class])->group(function () {
-    Route::get('/clients', [FrontendDataController::class, 'clients']);
-    Route::get('/jobs', [FrontendDataController::class, 'jobs']);
-    Route::get('/expenses', [FrontendDataController::class, 'expenses']);
-});
 
 use App\Http\Controllers\Api\V1\ClientController;
+use App\Http\Controllers\Api\V1\ClientStatusController;
 use App\Http\Controllers\Api\V1\JobController;
+use App\Http\Controllers\Api\V1\JobPaymentStatusController;
+use App\Http\Controllers\Api\V1\JobWorkStatusController;
 use App\Http\Controllers\Api\V1\ExpenseController;
+use App\Http\Controllers\Api\V1\ExpenseStatusController;
+use App\Http\Controllers\Api\V1\PaymentController;
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(function () {
     Route::apiResource('clients', ClientController::class);
+    Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
+    Route::apiResource('client-statuses', ClientStatusController::class);
+    Route::apiResource('job-work-statuses', JobWorkStatusController::class);
+    Route::apiResource('job-payment-statuses', JobPaymentStatusController::class);
+    Route::apiResource('expense-statuses', ExpenseStatusController::class);
     Route::apiResource('jobs', JobController::class);
     Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
+    Route::patch('jobs/{job}/schedule', [JobController::class, 'patchSchedule']);
     Route::apiResource('expenses', ExpenseController::class);
+    Route::apiResource('payments', PaymentController::class);
 });
 
 // Auth (token-based)
@@ -32,4 +38,20 @@ Route::prefix('v1')->middleware(['api', AllowFrontendCors::class])->group(functi
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('user', [AuthController::class, 'user']);
+    Route::put('user', [AuthController::class, 'update']);
+});
+
+// Backwards compatible routes (no version prefix)
+Route::middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(function () {
+    Route::apiResource('clients', ClientController::class);
+    Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
+    Route::apiResource('client-statuses', ClientStatusController::class);
+    Route::apiResource('job-work-statuses', JobWorkStatusController::class);
+    Route::apiResource('job-payment-statuses', JobPaymentStatusController::class);
+    Route::apiResource('expense-statuses', ExpenseStatusController::class);
+    Route::apiResource('jobs', JobController::class);
+    Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
+    Route::patch('jobs/{job}/schedule', [JobController::class, 'patchSchedule']);
+    Route::apiResource('expenses', ExpenseController::class);
+    Route::apiResource('payments', PaymentController::class);
 });

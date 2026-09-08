@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -10,15 +10,23 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useClients } from "@/context/clients-context";
-import { statusLabels, type ClientStatus } from "@/data/clients";
+import { statusLabels, type Client, type ClientStatus } from "@/data/clients";
 
 const statuses: ClientStatus[] = ["pending-work", "pending-payment", "completed"];
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
 
-export function AddClientDialog() {
-  const { addClient } = useClients();
+export function AddClientDialog({
+  client,
+  trigger,
+  onSuccess,
+}: {
+  client?: Client;
+  trigger?: React.ReactNode;
+  onSuccess?: () => void;
+}) {
+  const { addClient, updateClient } = useClients();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
@@ -27,6 +35,17 @@ export function AddClientDialog() {
   const [project, setProject] = useState("");
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState<ClientStatus>("pending-work");
+
+  useEffect(() => {
+    if (!client) return;
+    setName(client.name);
+    setCompany(client.company);
+    setEmail(client.email);
+    setPhone(client.phone);
+    setProject(client.project);
+    setNotes(client.notes);
+    setStatus(client.status);
+  }, [client]);
 
   const reset = () => {
     setName("");
@@ -38,10 +57,10 @@ export function AddClientDialog() {
     setStatus("pending-work");
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    addClient({
+    const data = {
       name: name.trim(),
       company: company.trim() || "Independent",
       email: email.trim(),
@@ -49,20 +68,38 @@ export function AddClientDialog() {
       project: project.trim() || "New project",
       notes: notes.trim() || "No notes yet.",
       status,
-    });
+    };
+    if (client) {
+      await updateClient({ ...client, ...data });
+    } else {
+      await addClient(data);
+    }
     reset();
     setOpen(false);
+    onSuccess?.();
   };
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5">
-        <Plus className="h-4 w-4" /> Add client
+      <DialogTrigger asChild>
+        {trigger || (
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
+          >
+            <Plus className="h-4 w-4" /> Add client
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display tracking-wide">New client</DialogTitle>
-          <DialogDescription>Paint a fresh stick for your craft table.</DialogDescription>
+          <DialogTitle className="font-display tracking-wide">
+            {client ? "Edit client" : "New client"}
+          </DialogTitle>
+          <DialogDescription>
+            {client ? "Update this client on your craft table." : "Paint a fresh stick for your craft table."}
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
@@ -146,7 +183,7 @@ export function AddClientDialog() {
             type="submit"
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
           >
-            Add to the table
+            {client ? "Save changes" : "Add to the table"}
           </button>
         </form>
       </DialogContent>

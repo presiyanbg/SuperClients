@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\Sanctum;
 
 class AuthController extends Controller
 {
@@ -48,12 +49,26 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        if ($token = Sanctum::$personalAccessTokenModel::findToken($request->bearerToken())) {
+            $token->delete();
+        }
+
         return response()->noContent();
     }
 
     public function user(Request $request)
     {
         return response()->json($request->user());
+    }
+
+    public function update(Request $request)
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+        ]);
+
+        $user->update($data);
+        return response()->json($user);
     }
 }
