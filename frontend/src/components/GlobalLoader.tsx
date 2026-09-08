@@ -19,15 +19,27 @@ export function GlobalLoader() {
 
     return (
         <div
-            className="fixed inset-0 z-100 grid place-items-center bg-background/70 backdrop-blur-[2px]"
+            className="global-loader fixed inset-0 z-100 grid place-items-center"
             role="status"
             aria-live="polite"
             aria-label="Loading"
         >
-            <div className="craft-shadow flex min-w-32 flex-col items-center gap-3 rounded-xl border-2 border-foreground/10 bg-card px-7 py-5">
-                <GooglyEyes size="md" />
-                <span className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                    Loading
+            <div className="global-loader-content">
+                <div className="global-loader-face" aria-hidden="true">
+                    <span className="global-loader-ray global-loader-ray-left-top" />
+                    <span className="global-loader-ray global-loader-ray-left-middle" />
+                    <span className="global-loader-ray global-loader-ray-left-bottom" />
+                    <span className="global-loader-ray global-loader-ray-right-top" />
+                    <span className="global-loader-ray global-loader-ray-right-middle" />
+                    <span className="global-loader-ray global-loader-ray-right-bottom" />
+                    <GooglyEyes size="md" />
+                </div>
+                <span className="global-loader-label">Loading</span>
+                <span className="global-loader-dots" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                    <span />
                 </span>
             </div>
         </div>

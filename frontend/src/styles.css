@@ -171,81 +171,209 @@
   h4 {
     font-family: var(--font-display);
     letter-spacing: 0.01em;
-   }
- }
- 
- /* Theme-aware, colorful scrollbars for the app and horizontal carousels. */
- html {
-   scrollbar-color: var(--paint-1) var(--accent);
-   scrollbar-width: auto;
- }
- 
- *::-webkit-scrollbar {
-   width: 12px;
-   height: 12px;
- }
- 
- *::-webkit-scrollbar-track {
-   background: var(--accent);
-   border-radius: 999px;
- }
- 
- *::-webkit-scrollbar-thumb {
-   min-height: 42px;
-   border: 3px solid var(--accent);
-   border-radius: 999px;
-   background: linear-gradient(
-     180deg,
-     var(--paint-1),
-     var(--paint-2) 34%,
-     var(--paint-3) 68%,
-     var(--paint-4)
-   );
- }
- 
- *::-webkit-scrollbar-thumb:hover {
-   background: linear-gradient(
-     180deg,
-     var(--paint-2),
-     var(--paint-3) 50%,
-     var(--paint-1)
-   );
- }
- 
- *::-webkit-scrollbar-corner {
-   background: var(--accent);
- }
- 
-  @keyframes client-stick-jiggle {
-   0%,
-   100% {
-     transform: translateY(-0.5rem) rotate(0deg);
-   }
-   25% {
-     transform: translateY(-0.5rem) rotate(-1.2deg);
-   }
-   75% {
-     transform: translateY(-0.5rem) rotate(1.2deg);
-   }
- }
+  }
+}
 
- .client-stick-jiggle:hover {
-   animation: client-stick-jiggle 420ms ease-in-out;
- }
+/* Theme-aware, colorful scrollbars for the app and horizontal carousels. */
+html {
+  scrollbar-color: var(--paint-1) var(--accent);
+  scrollbar-width: auto;
+}
 
- @media (prefers-reduced-motion: reduce) {
-   .client-stick-jiggle:hover {
-     animation: none;
-   }
- }
+*::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
 
- @utility craft-shadow {
-   box-shadow: var(--shadow-soft);
- }
+*::-webkit-scrollbar-track {
+  background: var(--accent);
+  border-radius: 999px;
+}
 
- @utility craft-shadow-lift {
-   box-shadow: var(--shadow-lift);
- }
+*::-webkit-scrollbar-thumb {
+  min-height: 42px;
+  border: 3px solid var(--accent);
+  border-radius: 999px;
+  background: linear-gradient(180deg,
+      var(--paint-1),
+      var(--paint-2) 34%,
+      var(--paint-3) 68%,
+      var(--paint-4));
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg,
+      var(--paint-2),
+      var(--paint-3) 50%,
+      var(--paint-1));
+}
+
+*::-webkit-scrollbar-corner {
+  background: var(--accent);
+}
+
+@keyframes client-stick-jiggle {
+
+  0%,
+  100% {
+    transform: translateY(-0.5rem) rotate(0deg);
+  }
+
+  25% {
+    transform: translateY(-0.5rem) rotate(-1.2deg);
+  }
+
+  75% {
+    transform: translateY(-0.5rem) rotate(1.2deg);
+  }
+}
+
+.client-stick-jiggle:hover {
+  animation: client-stick-jiggle 420ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-stick-jiggle:hover {
+    animation: none;
+  }
+}
+
+@utility craft-shadow {
+  box-shadow: var(--shadow-soft);
+}
+
+@utility craft-shadow-lift {
+  box-shadow: var(--shadow-lift);
+}
+
+.global-loader {
+  background: color-mix(in oklch, var(--accent) 58%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.global-loader-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  transform: translateY(-0.75rem);
+}
+
+.global-loader-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(15rem, calc(100vw - 7rem));
+  height: clamp(8rem, 30vw, 8.5rem);
+  border: 0.35rem solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  border-radius: 2.5rem;
+  background: var(--card);
+  box-shadow: 0 0.35rem 0.4rem color-mix(in oklch, var(--foreground) 12%, transparent), 0 1.2rem 2rem color-mix(in oklch, var(--foreground) 12%, transparent), inset 0 0.15rem 1.2rem color-mix(in oklch, var(--primary-foreground) 75%, transparent);
+}
+
+.global-loader-ray {
+  position: absolute;
+  width: 1.25rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--primary) 70%, transparent);
+}
+
+.global-loader-ray-left-top {
+  left: -2.5rem;
+  top: 2.35rem;
+  transform: rotate(25deg);
+}
+
+.global-loader-ray-left-middle {
+  left: -2.7rem;
+  top: 3.9rem;
+}
+
+.global-loader-ray-left-bottom {
+  left: -2.5rem;
+  top: 5.45rem;
+  transform: rotate(-25deg);
+}
+
+.global-loader-ray-right-top {
+  right: -2.5rem;
+  top: 2.35rem;
+  transform: rotate(-25deg);
+}
+
+.global-loader-ray-right-middle {
+  right: -2.7rem;
+  top: 3.9rem;
+}
+
+.global-loader-ray-right-bottom {
+  right: -2.5rem;
+  top: 5.45rem;
+  transform: rotate(25deg);
+}
+
+.global-loader-label {
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.38em;
+  line-height: 1;
+  text-indent: 0.38em;
+  text-transform: uppercase;
+}
+
+.global-loader-dots {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.global-loader-dots span {
+  width: 0.85rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--paint-1) 35%, transparent);
+  animation: global-loader-dot 1.2s ease-in-out infinite;
+}
+
+.global-loader-dots span:first-child {
+  background: color-mix(in oklch, var(--paint-1) 80%, transparent);
+}
+
+.global-loader-dots span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.global-loader-dots span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.global-loader-dots span:nth-child(4) {
+  animation-delay: 450ms;
+}
+
+@keyframes global-loader-dot {
+
+  0%,
+  100% {
+    transform: scale(0.82);
+    opacity: 0.45;
+  }
+
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .global-loader-dots span {
+    animation: none;
+  }
+}
 
 /*
  * Theme presets. The active theme is set via data-theme on <html>.
