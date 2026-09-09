@@ -54,4 +54,18 @@ class AuthFlowTest extends TestCase
             'password' => 'wrong-password',
         ])->assertUnauthorized();
     }
+
+    public function test_login_attempts_are_rate_limited(): void
+    {
+        $credentials = [
+            'email' => 'missing@example.test',
+            'password' => 'wrong-password',
+        ];
+
+        for ($attempt = 0; $attempt < 6; $attempt++) {
+            $this->postJson('/api/v1/login', $credentials)->assertUnauthorized();
+        }
+
+        $this->postJson('/api/v1/login', $credentials)->assertTooManyRequests();
+    }
 }
