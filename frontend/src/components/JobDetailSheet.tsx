@@ -41,9 +41,11 @@ const money = (n: number) =>
 export function JobDetailSheet({
   job,
   onOpenChange,
+  onJobAdded,
 }: {
   job: Job | null;
   onOpenChange: (open: boolean) => void;
+  onJobAdded?: () => void | Promise<void>;
 }) {
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
@@ -102,6 +104,7 @@ export function JobDetailSheet({
               />
               <AddJobDialog
                 job={job}
+                onJobAdded={onJobAdded}
                 trigger={
                   <button
                     type="button"

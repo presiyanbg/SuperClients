@@ -16,7 +16,13 @@ import { cn } from "@/lib/utils";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
-const hours = Array.from({ length: 10 }, (_, index) => index + 8);
+const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
+
+function formatTime(value: number) {
+  const hour = Math.floor(value) % 12 || 12;
+  const minutes = value % 1 === 0.5 ? "30" : "00";
+  return `${hour}:${minutes} ${value >= 12 ? "PM" : "AM"}`;
+}
 
 export function AddJobDialog({
   job,
@@ -106,7 +112,7 @@ export function AddJobDialog({
     else if (itemCount > 1)
       await addJobGroup({ ...data, quantity: itemCount, distributeDueDates });
     else await addJob(data);
-    if (!job) await onJobAdded?.();
+    await onJobAdded?.();
     reset();
     setOpen(false);
   };
@@ -258,7 +264,9 @@ export function AddJobDialog({
                   <option
                     key={value}
                     value={value}
-                  >{`${value > 12 ? value - 12 : value}:00 ${value >= 12 ? "PM" : "AM"}`}</option>
+                  >
+                    {formatTime(value)}
+                  </option>
                 ))}
               </select>
             </Field>

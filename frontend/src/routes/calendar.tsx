@@ -52,6 +52,11 @@ function JobsPage() {
   const selectedWeekDays = getWeekDays(selectedWeekStart);
   const week = isoWeekKey(selectedWeekStart);
 
+  const refreshCalendarJobs = async () => {
+    const items = await fetchCalendarJobs(week);
+    setCalendarJobs(items);
+  };
+
   useEffect(() => {
     let cancelled = false;
     setCalendarLoading(true);
@@ -140,7 +145,10 @@ function JobsPage() {
       >
         <div className="mb-3 flex justify-end">
           <AddJobDialog
-            onJobAdded={() => setUnassignedRefreshKey((key) => key + 1)}
+            onJobAdded={async () => {
+              await refreshCalendarJobs();
+              setUnassignedRefreshKey((key) => key + 1);
+            }}
           />
         </div>
         <div className="mb-3 flex items-center justify-between gap-3">
@@ -269,6 +277,7 @@ function JobsPage() {
       <JobDetailSheet
         job={detailJob}
         onOpenChange={(o) => !o && setDetailJob(null)}
+        onJobAdded={refreshCalendarJobs}
       />
     </PageShell>
   );

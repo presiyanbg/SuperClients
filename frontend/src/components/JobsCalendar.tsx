@@ -70,6 +70,7 @@ export function JobsCalendar({
   const { theme } = useTheme();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const draggedRef = useRef(false);
+  const resizeClickRef = useRef(false);
   const [over, setOver] = useState<{ date: string; hour: number } | null>(null);
   const resizeRef = useRef<{
     job: Job;
@@ -113,12 +114,13 @@ export function JobsCalendar({
       }
       resizeRef.current = { ...resize, job: { ...resize.job, hour, duration } };
       setResizePreview({ id: resize.job.id, hour, duration });
-      setOver({ date: resize.date, hour });
     };
     const handlePointerUp = () => {
       const resize = resizeRef.current;
       if (!resize) return;
       if (
+        (resize.job.hour !== resize.startHour ||
+          resize.job.duration !== resize.endHour - resize.startHour) &&
         !overlapsJob(
           jobs,
           resize.job.id,
@@ -138,6 +140,9 @@ export function JobsCalendar({
       setResizing(null);
       setResizePreview(null);
       setOver(null);
+      window.setTimeout(() => {
+        resizeClickRef.current = false;
+      }, 0);
     };
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
@@ -218,6 +223,7 @@ export function JobsCalendar({
                   );
                   if (
                     job &&
+                    (job.scheduledDate !== day.date || job.hour !== dropHour) &&
                     !overlapsJob(jobs, job.id, day.date, dropHour, job.duration)
                   ) {
                     onMove?.(job.id, day.date, dropHour);
@@ -294,8 +300,9 @@ export function JobsCalendar({
                         setOver(null);
                       }}
                       onClick={() => {
-                        if (draggedRef.current) {
+                        if (draggedRef.current || resizeClickRef.current) {
                           draggedRef.current = false;
+                          resizeClickRef.current = false;
                           return;
                         }
                         onSelect(job);
@@ -322,6 +329,7 @@ export function JobsCalendar({
                         onPointerDown={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
+                          resizeClickRef.current = true;
                           const column =
                             event.currentTarget.closest(".relative");
                           const columnTop =
@@ -372,6 +380,7 @@ export function JobsCalendar({
                         onPointerDown={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
+                          resizeClickRef.current = true;
                           const column =
                             event.currentTarget.closest(".relative");
                           const columnTop =
