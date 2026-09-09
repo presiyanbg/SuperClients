@@ -25,7 +25,6 @@ class DemoDataSeeder extends Seeder
 
         // pick first status ids if present
         $clientStatusId = DB::table('client_statuses')->value('id');
-        $paymentStatusId = DB::table('job_payment_statuses')->value('id');
         $workStatusId = DB::table('job_work_statuses')->value('id');
         $expenseStatusId = DB::table('expense_statuses')->value('id');
 
@@ -47,10 +46,7 @@ class DemoDataSeeder extends Seeder
             'number' => 1,
             'title' => 'Website Design',
             'info' => 'Landing page redesign',
-            'payment_status_id' => $paymentStatusId,
             'work_status_id' => $workStatusId,
-            'revenue' => 1200.00,
-            'expenses' => 50.00,
             'date' => now()->addDays(3)->toDateString(),
             'hour' => 10,
             'duration' => 120,

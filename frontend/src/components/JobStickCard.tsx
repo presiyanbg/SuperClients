@@ -17,11 +17,13 @@ export function JobStickCard({
   onSelect: (job: Job) => void;
 }) {
   const { clients, paintIndex } = useClients();
-  const { totalsForJobId } = useJobs();
+  const { jobs, totalsForJobId } = useJobs();
   const { theme } = useTheme();
   const totals = totalsForJobId(job.id);
   const client = clients.find((c) => c.id === job.clientId);
   const paint = paintForIndex(paintIndex(job.clientId), theme);
+  const groupedJobs = job.jobGroupId ? jobs.filter((item) => item.jobGroupId === job.jobGroupId) : [];
+  const completedCount = groupedJobs.filter((item) => item.status === "completed").length;
 
   const day = new Date(`${job.date}T00:00:00`).toLocaleDateString(undefined, {
     weekday: "short",
@@ -36,7 +38,7 @@ export function JobStickCard({
       aria-pressed={active}
       aria-label={`Job number ${job.number} for ${client?.name ?? "client"}`}
       className={cn(
-        "group relative flex h-full w-[10rem] shrink-0 snap-start flex-col items-center overflow-hidden",
+        "group relative flex h-full w-40 shrink-0 snap-start flex-col items-center overflow-hidden",
         "rounded-t-[1.75rem] rounded-b-[4.5rem] px-3 pt-4 pb-6 text-center",
         "craft-shadow transition-all duration-300 ease-out",
         "hover:-translate-y-1.5 hover:craft-shadow-lift",
@@ -51,7 +53,12 @@ export function JobStickCard({
         {client?.name ?? "Client"}
       </h3>
       <p className="mt-0.5 font-display text-xs font-bold opacity-80">#{job.number}</p>
-      <p className="mt-1 text-[11px] font-medium opacity-75">{job.title}</p>
+      <p className="mt-1 text-[11px] font-medium opacity-75">{job.jobGroup?.title ?? job.title}</p>
+      {job.jobGroup && (
+        <p className="text-[10px] font-semibold opacity-65">
+          {completedCount}/{job.jobGroup.quantity} complete
+        </p>
+      )}
       <div className="mt-2">
         <StatusPill status={job.status} className="bg-card/85" />
       </div>

@@ -6,6 +6,8 @@ export type Job = {
   /** Per-client job number, e.g. #1, #2 */
   number: number;
   title: string;
+  info?: string;
+  workStatusId?: string;
   status: ClientStatus;
   /** ISO date, yyyy-mm-dd */
   date: string;
@@ -13,6 +15,24 @@ export type Job = {
   hour: number | null;
   /** Length in hours (1 = a single block). Clamped to the end of the day. */
   duration: number;
+  jobGroupId?: string | null;
+  jobGroup?: JobGroup | null;
+};
+
+export type JobGroup = {
+  id: string;
+  title: string;
+  quantity: number;
+};
+
+export type JobPayment = {
+  id: string;
+  clientId: string;
+  jobId: string | null;
+  label: string;
+  amount: number;
+  date: string;
+  paid: boolean;
 };
 
 /** Working-hour blocks shown per day: 8am → 6pm, one block per hour. */

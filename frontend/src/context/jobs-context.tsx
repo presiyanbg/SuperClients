@@ -1,17 +1,21 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { type Job } from "@/data/jobs";
+import { type Job, type JobPayment } from "@/data/jobs";
 import {
   totalsForJob,
   type Expense,
   type JobExpenseTotals,
 } from "@/data/expenses";
-import { fetchJobs, fetchExpenses, createExpense, updateExpenseApi, deleteExpenseApi, patchJobScheduleApi } from "@/lib/api";
+import { fetchJobs, fetchExpenses, fetchPayments, createExpense, updateExpenseApi, deleteExpenseApi, patchJobScheduleApi, createJob, createJobGroup, updateJobApi, createPayment, updatePaymentApi, deletePaymentApi } from "@/lib/api";
 
 type JobsContextValue = {
   jobs: Job[];
   expenses: Expense[];
+  payments: JobPayment[];
   loading: boolean;
   moveJob: (jobId: string, date: string, hour: number) => Promise<void>;
+  addJob: (job: Omit<Job, "id" | "number"> & { number: number }) => Promise<void>;
+  addJobGroup: (job: Omit<Job, "id" | "number"> & { quantity: number }) => Promise<void>;
+  updateJob: (job: Job) => Promise<void>;
 
   expensesForJob: (jobId: string) => Expense[];
   totalsForJobId: (jobId: string) => JobExpenseTotals;
@@ -19,6 +23,9 @@ type JobsContextValue = {
   addExpense: (expense: Omit<Expense, "id">) => Promise<void>;
   updateExpense: (id: string, patch: Partial<Omit<Expense, "id" | "jobId">>) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
+  addPayment: (payment: Omit<JobPayment, "id">) => Promise<void>;
+  updatePayment: (id: string, patch: Partial<Omit<JobPayment, "id" | "clientId" | "jobId">>) => Promise<void>;
+  removePayment: (id: string) => Promise<void>;
   refreshData: () => Promise<void>;
 };
 
@@ -31,10 +38,14 @@ function normalizeJob(j: any): Job {
     clientId: j.clientId || j.client_id || "",
     number: j.number || 1,
     title: j.title || "Untitled Job",
+    info: j.info || "",
+    workStatusId: j.workStatusId || j.work_status_id || j.workStatus?.id,
     status: (typeof j.status === "string" ? j.status : j.workStatus?.key) || "pending-work",
     date: j.date || "2026-08-03",
     hour: j.hour == null ? null : Number(j.hour),
     duration: j.duration ?? 1,
+    jobGroupId: j.jobGroupId || j.job_group_id || null,
+    jobGroup: j.jobGroup || null,
   };
 }
 
@@ -52,24 +63,41 @@ function normalizeExpense(e: any): Expense {
   };
 }
 
+function normalizePayment(p: any): JobPayment {
+  return {
+    id: p.id,
+    clientId: p.clientId || p.client_id || "",
+    jobId: p.jobId || p.job_id || "",
+    label: p.label || "Payment",
+    amount: typeof p.amount === "number" ? p.amount : parseFloat(p.amount) || 0,
+    date: p.date || "",
+    paid: !!p.paid,
+  };
+}
+
 export function JobsProvider({ children }: { children: ReactNode }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [payments, setPayments] = useState<JobPayment[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refreshData = async () => {
     try {
       setLoading(true);
-      const [apiJobs, apiExpenses] = await Promise.all([fetchJobs(), fetchExpenses()]);
+      const [apiJobs, apiExpenses, apiPayments] = await Promise.all([fetchJobs(), fetchExpenses(), fetchPayments()]);
       if (Array.isArray(apiJobs)) {
         setJobs(apiJobs.map(normalizeJob));
       }
       if (Array.isArray(apiExpenses)) {
         setExpenses(apiExpenses.map(normalizeExpense));
       }
+      if (Array.isArray(apiPayments)) {
+        setPayments(apiPayments.map(normalizePayment));
+      }
     } catch {
       setJobs([]);
       setExpenses([]);
+      setPayments([]);
     } finally {
       setLoading(false);
     }
@@ -122,6 +150,36 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const addPayment = async (paymentData: Omit<JobPayment, "id">) => {
+    const created = await createPayment({
+      client_id: paymentData.clientId,
+      job_id: paymentData.jobId,
+      label: paymentData.label,
+      amount: paymentData.amount,
+      date: paymentData.date,
+      paid: paymentData.paid,
+    });
+    if (created?.id) setPayments((prev) => [...prev, normalizePayment({ ...created, ...paymentData })]);
+  };
+
+  const removePayment = async (id: string) => {
+    setPayments((prev) => prev.filter((payment) => payment.id !== id));
+    try {
+      await deletePaymentApi(id);
+    } catch {
+      // Ignore API error for optimistic update
+    }
+  };
+
+  const updatePayment = async (id: string, patch: Partial<Omit<JobPayment, "id" | "clientId" | "jobId">>) => {
+    setPayments((prev) => prev.map((payment) => payment.id === id ? { ...payment, ...patch } : payment));
+    try {
+      await updatePaymentApi(id, patch);
+    } catch {
+      // Ignore API error for optimistic update
+    }
+  };
+
   const moveJob = async (jobId: string, date: string, hour: number) => {
     setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, date, hour } : j)));
     try {
@@ -131,21 +189,70 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const addJob = async (jobData: Omit<Job, "id" | "number"> & { number: number }) => {
+    const created = await createJob({
+      client_id: jobData.clientId,
+      number: jobData.number,
+      title: jobData.title,
+      info: jobData.info,
+      work_status_id: jobData.workStatusId!,
+      date: jobData.date,
+      hour: jobData.hour,
+      duration: jobData.duration,
+    });
+    if (created?.id) setJobs((prev) => [...prev, normalizeJob({ ...created, ...jobData })]);
+  };
+
+  const addJobGroup = async (jobData: Omit<Job, "id" | "number"> & { quantity: number }) => {
+    const created = await createJobGroup({
+      client_id: jobData.clientId,
+      title: jobData.title,
+      quantity: jobData.quantity,
+      info: jobData.info,
+      work_status_id: jobData.workStatusId!,
+      date: jobData.date,
+      hour: jobData.hour,
+      duration: jobData.duration,
+    });
+    if (Array.isArray(created)) setJobs((prev) => [...prev, ...created.map(normalizeJob)]);
+  };
+
+  const updateJob = async (jobData: Job) => {
+    const updated = await updateJobApi(jobData.id, {
+      client_id: jobData.clientId,
+      number: jobData.number,
+      title: jobData.title,
+      info: jobData.info,
+      work_status_id: jobData.workStatusId,
+      date: jobData.date,
+      hour: jobData.hour,
+      duration: jobData.duration,
+    });
+    if (updated?.id) setJobs((prev) => prev.map((job) => job.id === jobData.id ? normalizeJob({ ...updated, ...jobData }) : job));
+  };
+
   const value = useMemo<JobsContextValue>(
     () => ({
       jobs,
       expenses,
+      payments,
       loading,
       moveJob,
+      addJob,
+      addJobGroup,
+      updateJob,
       expensesForJob: (jobId) => expenses.filter((e) => e.jobId === jobId),
       totalsForJobId: (jobId) => totalsForJob(expenses, jobId),
       jobsForClient: (clientId) => jobs.filter((j) => j.clientId === clientId),
       addExpense,
       updateExpense,
       removeExpense,
+      addPayment,
+      updatePayment,
+      removePayment,
       refreshData,
     }),
-    [jobs, expenses, loading],
+    [jobs, expenses, payments, loading],
   );
 
 

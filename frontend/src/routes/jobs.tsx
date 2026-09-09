@@ -5,6 +5,7 @@ import { PageShell } from "@/components/PageShell";
 import { JobsCalendar } from "@/components/JobsCalendar";
 import { JobStickCard } from "@/components/JobStickCard";
 import { JobDetailSheet } from "@/components/JobDetailSheet";
+import { AddJobDialog } from "@/components/AddJobDialog";
 import { useJobs } from "@/context/jobs-context";
 import { type Job, weekDays } from "@/data/jobs";
 
@@ -63,6 +64,7 @@ function JobsPage() {
     <PageShell title="Jobs" subtitle="This week's working hours, and every job stick in play.">
       <div className="flex h-[clamp(34rem,calc(100vh-14rem),44rem)] flex-col gap-5">
         <section aria-label="Job calendar" className="min-h-0 flex-[2]">
+          <div className="mb-3 flex justify-end"><AddJobDialog /></div>
           <JobsCalendar
             jobs={jobs}
             activeJobId={activeJobId}

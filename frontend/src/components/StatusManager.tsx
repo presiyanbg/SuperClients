@@ -14,7 +14,6 @@ import {
 const collections: Array<{ value: StatusCollection; label: string }> = [
     { value: "client-statuses", label: "Client statuses" },
     { value: "job-work-statuses", label: "Job work statuses" },
-    { value: "job-payment-statuses", label: "Job payment statuses" },
     { value: "expense-statuses", label: "Expense statuses" },
 ];
 

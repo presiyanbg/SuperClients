@@ -18,12 +18,6 @@ return new class extends Migration
             if (! Schema::hasColumn('jobs_main', 'info')) {
                 $table->text('info')->nullable()->after('title');
             }
-            if (! Schema::hasColumn('jobs_main', 'revenue')) {
-                $table->decimal('revenue', 12, 2)->default(0)->after('work_status_id');
-            }
-            if (! Schema::hasColumn('jobs_main', 'expenses')) {
-                $table->decimal('expenses', 12, 2)->default(0)->after('revenue');
-            }
             if (! Schema::hasColumn('jobs_main', 'hour')) {
                 $table->smallInteger('hour')->nullable()->after('date');
             }
@@ -36,7 +30,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('jobs_main', function (Blueprint $table) {
-            $table->dropColumn(['number', 'title', 'info', 'revenue', 'expenses', 'hour', 'duration']);
+            $table->dropColumn(['number', 'title', 'info', 'hour', 'duration']);
         });
     }
 };

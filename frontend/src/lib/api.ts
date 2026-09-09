@@ -130,7 +130,6 @@ export async function fetchClientStatuses() {
 export type StatusCollection =
   | "client-statuses"
   | "job-work-statuses"
-  | "job-payment-statuses"
   | "expense-statuses";
 export type ApiStatus = { id: string; key: string; label: string };
 
@@ -165,6 +164,30 @@ export async function deleteStatus(collection: StatusCollection, id: string) {
 export async function fetchPayments() {
   const res = await api.get("/v1/payments");
   return res?.data || res || [];
+}
+
+export async function createPayment(payload: {
+  client_id: string;
+  job_id?: string | null;
+  label: string;
+  amount: number;
+  date?: string;
+  paid?: boolean;
+}) {
+  const res = await api.post("/v1/payments", payload);
+  return res?.data || res;
+}
+
+export async function updatePaymentApi(
+  id: string,
+  payload: Partial<{ label: string; amount: number; date: string; paid: boolean }>,
+) {
+  const res = await api.patch(`/v1/payments/${id}`, payload);
+  return res?.data || res;
+}
+
+export async function deletePaymentApi(id: string) {
+  return await api.del(`/v1/payments/${id}`);
 }
 
 export async function createClient(payload: {
@@ -204,6 +227,39 @@ export async function restoreClient(id: string) {
 export async function fetchJobs() {
   const res = await api.get("/v1/jobs");
   return res?.data || res || [];
+}
+
+export async function createJob(payload: {
+  client_id: string;
+  number: number;
+  title: string;
+  info?: string;
+  work_status_id: string;
+  date: string;
+  hour?: number | null;
+  duration?: number;
+}) {
+  const res = await api.post("/v1/jobs", payload);
+  return res?.data || res;
+}
+
+export async function createJobGroup(payload: {
+  client_id: string;
+  title: string;
+  quantity: number;
+  info?: string;
+  work_status_id: string;
+  date: string;
+  hour?: number | null;
+  duration?: number;
+}) {
+  const res = await api.post("/v1/jobs/group", payload);
+  return res?.data || res;
+}
+
+export async function updateJobApi(id: string, payload: Partial<Parameters<typeof createJob>[0]>) {
+  const res = await api.patch(`/v1/jobs/${id}`, payload);
+  return res?.data || res;
 }
 
 export async function fetchExpenses() {

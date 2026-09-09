@@ -55,12 +55,6 @@ class StatusCrudTest extends TestCase
             ],
         ]);
 
-        $this->getJson('/api/v1/job-payment-statuses')->assertOk()->assertJsonStructure([
-            'data' => [
-                '*' => ['id', 'key', 'label'],
-            ],
-        ]);
-
         $this->getJson('/api/v1/expense-statuses')->assertOk()->assertJsonStructure([
             'data' => [
                 '*' => ['id', 'key', 'label'],

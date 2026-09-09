@@ -1,0 +1,85 @@
+import { useEffect, useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useJobs } from "@/context/jobs-context";
+import { categoryLabels, expenseCategories, type Expense, type ExpenseCategory } from "@/data/expenses";
+
+const fieldClass = "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
+
+export function AddExpenseDialog({ expense, jobTitle, trigger }: { expense?: Expense; jobTitle?: string; trigger?: React.ReactNode }) {
+    const { jobs, addExpense, updateExpense } = useJobs();
+    const [open, setOpen] = useState(false);
+    const [jobId, setJobId] = useState("");
+    const [label, setLabel] = useState("");
+    const [amount, setAmount] = useState("");
+    const [date, setDate] = useState("");
+    const [category, setCategory] = useState<ExpenseCategory>("materials");
+    const [billable, setBillable] = useState(true);
+    const [markup, setMarkup] = useState("");
+    const [rebillPaid, setRebillPaid] = useState(false);
+
+    useEffect(() => {
+        if (!open) return;
+        setJobId(expense?.jobId || jobs[0]?.id || "");
+        setLabel(expense?.label || "");
+        setAmount(expense ? String(expense.amount) : "");
+        setDate(expense?.date || jobs[0]?.date || new Date().toISOString().slice(0, 10));
+        setCategory(expense?.category || "materials");
+        setBillable(expense?.billable ?? true);
+        setMarkup(String(expense?.markup ?? 0));
+        setRebillPaid(!!expense?.rebillPaid);
+    }, [open, expense, jobs]);
+
+    const job = expense ? jobs.find((item) => item.id === expense.jobId) : undefined;
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        const value = Number.parseFloat(amount);
+        if (!jobId || !label.trim() || !Number.isFinite(value) || value <= 0) return;
+        const data = {
+            label: label.trim(),
+            amount: Math.round(value * 100) / 100,
+            date,
+            category,
+            billable,
+            markup: Math.max(0, Number.parseFloat(markup) || 0),
+            rebillPaid: billable && rebillPaid,
+        };
+        if (expense) {
+            await updateExpense(expense.id, data);
+        } else {
+            await addExpense({ jobId, ...data });
+        }
+        setOpen(false);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                {trigger || (expense ? <button type="button" aria-label={`Edit ${expense.label}`} className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><Pencil className="h-3.5 w-3.5" /></button> : <button type="button" className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"><Plus className="h-4 w-4" /> Add expense</button>)}
+            </DialogTrigger>
+            <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle className="font-display tracking-wide">{expense ? "Edit expense" : "Add expense"}</DialogTitle>
+                    <DialogDescription>{expense ? `Update this expense for ${jobTitle || job?.title || "the job"}.` : "Record a new expense for one of your jobs."}</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={submit} className="space-y-4">
+                    <Field label="Job"><select disabled={!!expense} className={fieldClass} value={jobId} onChange={(event) => setJobId(event.target.value)} required><option value="">Select a job</option>{jobs.map((item) => <option key={item.id} value={item.id}>#{item.number} · {item.title}</option>)}</select></Field>
+                    <Field label="Label"><input className={fieldClass} value={label} onChange={(event) => setLabel(event.target.value)} required /></Field>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <Field label="Amount"><input type="number" min="0.01" step="0.01" className={fieldClass} value={amount} onChange={(event) => setAmount(event.target.value)} required /></Field>
+                        <Field label="Date"><input type="date" className={fieldClass} value={date} onChange={(event) => setDate(event.target.value)} /></Field>
+                    </div>
+                    <Field label="Category"><select className={fieldClass} value={category} onChange={(event) => setCategory(event.target.value as ExpenseCategory)}>{expenseCategories.map((item) => <option key={item} value={item}>{categoryLabels[item]}</option>)}</select></Field>
+                    <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><input type="checkbox" checked={billable} onChange={(event) => setBillable(event.target.checked)} className="h-4 w-4 rounded-md accent-primary" /> Rebill this to the client</label>
+                    {billable && <div className="grid gap-4 sm:grid-cols-2"><Field label="Markup (%)"><input type="number" min="0" step="0.01" className={fieldClass} value={markup} onChange={(event) => setMarkup(event.target.value)} /></Field><label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold text-muted-foreground"><input type="checkbox" checked={rebillPaid} onChange={(event) => setRebillPaid(event.target.checked)} className="h-4 w-4 rounded-md accent-primary" /> Rebill paid</label></div>}
+                    <button type="submit" disabled={!jobId} className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">{expense ? "Save changes" : "Add expense"}</button>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+    return <label className="block space-y-1.5"><span className="text-xs font-semibold text-muted-foreground">{label}</span>{children}</label>;
+}

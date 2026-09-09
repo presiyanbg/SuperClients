@@ -11,7 +11,6 @@ return new class extends Migration
         Schema::create('jobs_main', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('client_id')->index();
-            $table->uuid('payment_status_id')->nullable()->index();
             $table->uuid('work_status_id')->nullable()->index();
             $table->date('date')->nullable();
             $table->time('time')->nullable();

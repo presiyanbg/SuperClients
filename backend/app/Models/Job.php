@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -20,13 +21,11 @@ class Job extends Model
     protected $fillable = [
         'id',
         'client_id',
+        'job_group_id',
         'number',
         'title',
         'info',
-        'payment_status_id',
         'work_status_id',
-        'revenue',
-        'expenses',
         'date',
         'hour',
         'duration',
@@ -34,14 +33,16 @@ class Job extends Model
 
     protected $casts = [
         'date' => 'date',
-        'revenue' => 'decimal:2',
-        'expenses' => 'decimal:2',
         'hour' => 'integer',
         'duration' => 'integer',
     ];
 
     protected static function booted()
     {
+        static::creating(function (self $job) {
+            $job->id ??= (string) Str::uuid();
+        });
+
         static::addGlobalScope('owned', function (Builder $builder) {
             if (auth()->check()) {
                 $builder->whereHas('client', function ($q) {
@@ -57,9 +58,9 @@ class Job extends Model
         return $this->belongsTo(Client::class);
     }
 
-    public function paymentStatus()
+    public function group()
     {
-        return $this->belongsTo(JobPaymentStatus::class);
+        return $this->belongsTo(JobGroup::class, 'job_group_id');
     }
 
     public function workStatus()
@@ -81,10 +82,6 @@ class Job extends Model
     {
         if ($this->workStatus) {
             return $this->workStatus->key;
-        }
-
-        if ($this->paymentStatus) {
-            return $this->paymentStatus->key;
         }
 
         return null;

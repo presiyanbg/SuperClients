@@ -13,9 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FinancesRouteImport } from './routes/finances'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SettingsRouteImport } from './routes/settings'
 
@@ -39,6 +39,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinancesRoute = FinancesRouteImport.update({
+  id: '/finances',
+  path: '/finances',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JobsRoute = JobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
@@ -47,11 +52,6 @@ const JobsRoute = JobsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PaymentsRoute = PaymentsRouteImport.update({
-  id: '/payments',
-  path: '/payments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -70,9 +70,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
+  '/finances': typeof FinancesRoute
   '/jobs': typeof JobsRoute
   '/login': typeof LoginRoute
-  '/payments': typeof PaymentsRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
 }
@@ -81,9 +81,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
+  '/finances': typeof FinancesRoute
   '/jobs': typeof JobsRoute
   '/login': typeof LoginRoute
-  '/payments': typeof PaymentsRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
 }
@@ -93,9 +93,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
+  '/finances': typeof FinancesRoute
   '/jobs': typeof JobsRoute
   '/login': typeof LoginRoute
-  '/payments': typeof PaymentsRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
 }
@@ -106,9 +106,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clients'
     | '/dashboard'
+    | '/finances'
     | '/jobs'
     | '/login'
-    | '/payments'
     | '/register'
     | '/settings'
   fileRoutesByTo: FileRoutesByTo
@@ -117,9 +117,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clients'
     | '/dashboard'
+    | '/finances'
     | '/jobs'
     | '/login'
-    | '/payments'
     | '/register'
     | '/settings'
   id:
@@ -128,9 +128,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clients'
     | '/dashboard'
+    | '/finances'
     | '/jobs'
     | '/login'
-    | '/payments'
     | '/register'
     | '/settings'
   fileRoutesById: FileRoutesById
@@ -140,9 +140,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ClientsRoute: typeof ClientsRoute
   DashboardRoute: typeof DashboardRoute
+  FinancesRoute: typeof FinancesRoute
   JobsRoute: typeof JobsRoute
   LoginRoute: typeof LoginRoute
-  PaymentsRoute: typeof PaymentsRoute
   RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
 }
@@ -177,6 +177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/finances': {
+      id: '/finances'
+      path: '/finances'
+      fullPath: '/finances'
+      preLoaderRoute: typeof FinancesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/jobs': {
       id: '/jobs'
       path: '/jobs'
@@ -189,13 +196,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/payments': {
-      id: '/payments'
-      path: '/payments'
-      fullPath: '/payments'
-      preLoaderRoute: typeof PaymentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -220,9 +220,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ClientsRoute: ClientsRoute,
   DashboardRoute: DashboardRoute,
+  FinancesRoute: FinancesRoute,
   JobsRoute: JobsRoute,
   LoginRoute: LoginRoute,
-  PaymentsRoute: PaymentsRoute,
   RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
 }

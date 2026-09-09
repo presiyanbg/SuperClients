@@ -9,7 +9,7 @@ const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
   { title: "Clients", url: "/clients", icon: Users },
   { title: "Jobs", url: "/jobs", icon: CalendarClock },
-  { title: "Payments", url: "/payments", icon: Wallet },
+  { title: "Finances", url: "/finances", icon: Wallet },
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
 

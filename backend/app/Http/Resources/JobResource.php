@@ -11,16 +11,17 @@ class JobResource extends JsonResource
         return [
             'id' => $this->id,
             'clientId' => $this->client_id,
+            'jobGroupId' => $this->job_group_id,
+            'jobGroup' => $this->whenLoaded('group', function () {
+                return $this->group ? [
+                    'id' => $this->group->id,
+                    'title' => $this->group->title,
+                    'quantity' => $this->group->quantity,
+                ] : null;
+            }),
             'number' => $this->number,
             'title' => $this->title,
             'info' => $this->info,
-            'paymentStatus' => $this->whenLoaded('paymentStatus', function () {
-                return $this->paymentStatus ? [
-                    'id' => $this->paymentStatus->id,
-                    'key' => $this->paymentStatus->key,
-                    'label' => $this->paymentStatus->label,
-                ] : null;
-            }),
             'workStatus' => $this->whenLoaded('workStatus', function () {
                 return $this->workStatus ? [
                     'id' => $this->workStatus->id,
@@ -28,8 +29,6 @@ class JobResource extends JsonResource
                     'label' => $this->workStatus->label,
                 ] : null;
             }),
-            'revenue' => $this->revenue,
-            'expenses' => $this->expenses,
             'date' => $this->date?->toDateString(),
             'hour' => $this->hour,
             'duration' => $this->duration,

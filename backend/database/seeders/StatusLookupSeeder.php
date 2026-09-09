@@ -17,11 +17,6 @@ class StatusLookupSeeder extends Seeder
             ['id' => Str::uuid()->toString(), 'key' => 'archived', 'label' => 'Archived'],
         ];
 
-        $paymentStatuses = [
-            ['id' => Str::uuid()->toString(), 'key' => 'unpaid', 'label' => 'Unpaid'],
-            ['id' => Str::uuid()->toString(), 'key' => 'paid', 'label' => 'Paid'],
-        ];
-
         $workStatuses = [
             ['id' => Str::uuid()->toString(), 'key' => 'open', 'label' => 'Open'],
             ['id' => Str::uuid()->toString(), 'key' => 'complete', 'label' => 'Complete'],
@@ -34,12 +29,6 @@ class StatusLookupSeeder extends Seeder
 
         foreach ($clientStatuses as $row) {
             DB::table('client_statuses')->updateOrInsert(
-                ['key' => $row['key']],
-                array_merge($row, ['created_at' => $now, 'updated_at' => $now])
-            );
-        }
-        foreach ($paymentStatuses as $row) {
-            DB::table('job_payment_statuses')->updateOrInsert(
                 ['key' => $row['key']],
                 array_merge($row, ['created_at' => $now, 'updated_at' => $now])
             );

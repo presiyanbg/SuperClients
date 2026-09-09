@@ -56,8 +56,22 @@ export function ClientDetailSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { archiveClient, paintIndex, restoreClient } = useClients();
+  const { refreshData } = useJobs();
   const { theme } = useTheme();
   const paint = client ? paintForIndex(paintIndex(client.id), theme) : null;
+
+  const handleArchive = async () => {
+    if (!client) return;
+
+    if (client.archived) {
+      await restoreClient(client.id);
+      return;
+    }
+
+    await archiveClient(client.id);
+    await refreshData();
+    onOpenChange(false);
+  };
 
   return (
     <Sheet open={!!client} onOpenChange={onOpenChange}>
@@ -147,7 +161,7 @@ export function ClientDetailSheet({
 
             <button
               type="button"
-              onClick={() => void (client.archived ? restoreClient(client.id) : archiveClient(client.id))}
+              onClick={() => void handleArchive()}
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-semibold text-muted-foreground craft-shadow hover:bg-accent"
             >
               {client.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
