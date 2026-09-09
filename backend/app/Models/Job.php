@@ -26,13 +26,15 @@ class Job extends Model
         'title',
         'info',
         'work_status_id',
-        'date',
+        'scheduled_date',
+        'due_date',
         'hour',
         'duration',
     ];
 
     protected $casts = [
-        'date' => 'date',
+        'scheduled_date' => 'date',
+        'due_date' => 'date',
         'hour' => 'integer',
         'duration' => 'integer',
     ];
@@ -50,6 +52,16 @@ class Job extends Model
                 });
             }
         });
+    }
+
+    public function setAttribute($key, $value)
+    {
+        return parent::setAttribute($key === 'date' ? 'scheduled_date' : $key, $value);
+    }
+
+    public function getDateAttribute()
+    {
+        return $this->getAttribute('scheduled_date');
     }
 
 

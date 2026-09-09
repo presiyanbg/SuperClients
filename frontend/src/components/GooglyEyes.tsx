@@ -34,16 +34,25 @@ function Eye({
     const dy = pointer.y - (r.top + r.height / 2);
     const dist = Math.hypot(dx, dy) || 1;
     const scale = Math.min(1, dist / 120);
-    setOffset({ x: (dx / dist) * travel * scale, y: (dy / dist) * travel * scale });
+    setOffset({
+      x: (dx / dist) * travel * scale,
+      y: (dy / dist) * travel * scale,
+    });
   }, [pointer, travel]);
 
   return (
     <span
       ref={ref}
-      className={cn("grid place-items-center rounded-full bg-card ring-1 ring-border/60", eyeClass)}
+      className={cn(
+        "grid place-items-center rounded-full bg-card ring-1 ring-border/60",
+        eyeClass,
+      )}
     >
       <span
-        className={cn("rounded-full bg-foreground transition-transform duration-100 ease-out", pupilClass)}
+        className={cn(
+          "rounded-full bg-foreground transition-transform duration-100 ease-out",
+          pupilClass,
+        )}
         style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
       />
     </span>
@@ -64,7 +73,8 @@ export function GooglyEyes({
       : size === "sm"
         ? "h-4 w-4 craft-shadow"
         : "h-7 w-7 craft-shadow";
-  const pupil = size === "xs" ? "h-1 w-1" : size === "sm" ? "h-1.5 w-1.5" : "h-3 w-3";
+  const pupil =
+    size === "xs" ? "h-1 w-1" : size === "sm" ? "h-1.5 w-1.5" : "h-3 w-3";
   const travel = size === "xs" ? 0.7 : size === "sm" ? 1.2 : 2.2;
 
   return (
@@ -76,7 +86,13 @@ export function GooglyEyes({
       )}
     >
       {[0, 1].map((i) => (
-        <Eye key={i} eyeClass={eye} pupilClass={pupil} travel={travel} pointer={pointer} />
+        <Eye
+          key={i}
+          eyeClass={eye}
+          pupilClass={pupil}
+          travel={travel}
+          pointer={pointer}
+        />
       ))}
     </div>
   );

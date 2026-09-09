@@ -1,14 +1,29 @@
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Users, CalendarClock, Wallet, Settings, Menu, LogOut } from "lucide-react";
+import {
+  LayoutGrid,
+  Users,
+  CalendarClock,
+  ClipboardList,
+  Wallet,
+  Settings,
+  Menu,
+  LogOut,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { useAuth } from "@/context/auth-context";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
   { title: "Clients", url: "/clients", icon: Users },
-  { title: "Jobs", url: "/jobs", icon: CalendarClock },
+  { title: "Calendar", url: "/calendar", icon: CalendarClock },
+  { title: "Jobs", url: "/jobs", icon: ClipboardList },
   { title: "Finances", url: "/finances", icon: Wallet },
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
@@ -65,7 +80,6 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-
 function Brand() {
   return (
     <div className="flex items-center gap-3 px-2">
@@ -102,14 +116,20 @@ export function AppSidebar() {
       </aside>
 
       <div className="sticky top-0 z-30 flex items-center gap-3 bg-sidebar px-4 py-3 craft-shadow md:hidden">
-        <Sheet open={open} onOpenChange={setOpen}>
+        <Sheet
+          open={open}
+          onOpenChange={setOpen}
+        >
           <SheetTrigger
             aria-label="Open navigation"
             className="grid h-10 w-10 place-items-center rounded-full bg-card craft-shadow"
           >
             <Menu className="h-5 w-5" />
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 border-none bg-sidebar px-4 py-7">
+          <SheetContent
+            side="left"
+            className="w-64 border-none bg-sidebar px-4 py-7"
+          >
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <div className="flex flex-col gap-8">
               <Brand />
@@ -117,7 +137,9 @@ export function AppSidebar() {
             </div>
           </SheetContent>
         </Sheet>
-        <span className="font-display text-base font-bold tracking-[0.08em]">Stickly</span>
+        <span className="font-display text-base font-bold tracking-[0.08em]">
+          Stickly
+        </span>
       </div>
     </>
   );

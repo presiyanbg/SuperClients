@@ -21,7 +21,8 @@ export const Route = createFileRoute("/clients")({
       { property: "og:title", content: "Clients — Stickly Client Manager" },
       {
         property: "og:description",
-        content: "Every client as a hand-painted craft stick, searchable and filterable.",
+        content:
+          "Every client as a hand-painted craft stick, searchable and filterable.",
       },
     ],
   }),
@@ -76,7 +77,11 @@ function ClientsPage() {
             onClick={() => void setArchived(!archived)}
             className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-accent"
           >
-            {archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+            {archived ? (
+              <ArchiveRestore className="h-3.5 w-3.5" />
+            ) : (
+              <Archive className="h-3.5 w-3.5" />
+            )}
             {archived ? "Active clients" : "Archived clients"}
           </button>
           {filters.map((f) => (
@@ -104,12 +109,19 @@ function ClientsPage() {
       ) : (
         <div className="mt-10 flex flex-wrap justify-center gap-6 sm:justify-start">
           {visible.map((client) => (
-            <StickCard key={client.id} client={client} onSelect={setSelected} />
+            <StickCard
+              key={client.id}
+              client={client}
+              onSelect={setSelected}
+            />
           ))}
         </div>
       )}
 
-      <ClientDetailSheet client={selected} onOpenChange={(o) => !o && setSelected(null)} />
+      <ClientDetailSheet
+        client={selected}
+        onOpenChange={(o) => !o && setSelected(null)}
+      />
     </PageShell>
   );
 }

@@ -32,21 +32,22 @@ class JobController extends Controller
                 abort(422, 'The week must use the YYYY-WW format.');
             }
 
-            $query->whereBetween('date', [$start->toDateString(), $start->endOfWeek()->toDateString()]);
+            $query->whereBetween('scheduled_date', [$start->toDateString(), $start->endOfWeek()->toDateString()]);
         } elseif ($request->filled('from') || $request->filled('to')) {
             $from = $request->query('from');
             $to = $request->query('to');
-            if ($from) $query->where('date', '>=', $from);
-            if ($to) $query->where('date', '<=', $to);
+            if ($from) $query->where('scheduled_date', '>=', $from);
+            if ($to) $query->where('scheduled_date', '<=', $to);
         }
 
-        $jobs = $query->orderBy('date')->get();
+        $jobs = $query->orderBy('scheduled_date')->get();
         return JobResource::collection($jobs);
     }
 
     public function store(StoreJobRequest $request)
     {
         $data = $request->validated();
+        $data['due_date'] ??= $data['scheduled_date'];
         $job = Job::create($data);
         $job->load(['workStatus']);
         return new JobResource($job);
@@ -56,8 +57,14 @@ class JobController extends Controller
     {
         $data = $request->validated();
         $quantity = $data['quantity'];
+        $dueDate = isset($data['due_date'])
+            ? CarbonImmutable::parse($data['due_date'])
+            : CarbonImmutable::parse($data['scheduled_date']);
+        $today = CarbonImmutable::today();
+        $dueDate = $dueDate->lessThan($today) ? $today : $dueDate;
+        $spacing = max(1, intdiv($this->weekdayCount($today, $dueDate), $quantity));
 
-        $jobs = DB::transaction(function () use ($data, $quantity) {
+        $jobs = DB::transaction(function () use ($data, $quantity, $dueDate, $spacing, $today) {
             $group = JobGroup::create([
                 'client_id' => $data['client_id'],
                 'title' => $data['title'],
@@ -65,7 +72,11 @@ class JobController extends Controller
             ]);
             $nextNumber = ((int) Job::where('client_id', $data['client_id'])->max('number')) + 1;
 
-            return collect(range(1, $quantity))->map(function (int $index) use ($data, $group, $quantity, $nextNumber) {
+            return collect(range(1, $quantity))->map(function (int $index) use ($data, $group, $quantity, $nextNumber, $dueDate, $spacing, $today) {
+                $jobDueDate = $data['distribute_due_dates'] ?? false
+                    ? $this->distributedDueDate($dueDate, $today, $spacing, $index - 1)
+                    : ($data['due_date'] ?? $data['scheduled_date']);
+
                 return Job::create([
                     'client_id' => $data['client_id'],
                     'job_group_id' => $group->id,
@@ -73,7 +84,8 @@ class JobController extends Controller
                     'title' => sprintf('%s %02d', $data['title'], $index),
                     'info' => $data['info'] ?? null,
                     'work_status_id' => $data['work_status_id'],
-                    'date' => $data['date'],
+                    'scheduled_date' => $data['scheduled_date'],
+                    'due_date' => $jobDueDate instanceof CarbonImmutable ? $jobDueDate->toDateString() : $jobDueDate,
                     'hour' => $data['hour'] ?? null,
                     'duration' => $data['duration'] ?? 1,
                 ]);
@@ -85,6 +97,40 @@ class JobController extends Controller
             ->get();
 
         return JobResource::collection($jobs)->response()->setStatusCode(201);
+    }
+
+    private function distributedDueDate(CarbonImmutable $dueDate, CarbonImmutable $today, int $spacing, int $offset): CarbonImmutable
+    {
+        $date = $dueDate;
+        for ($step = 0; $step < $spacing * $offset; $step++) {
+            $date = $date->subDay();
+            while ($date->isWeekend()) {
+                $date = $date->subDay();
+            }
+        }
+
+        return $this->weekdayDueDate($date->lessThan($today) ? $today : $date);
+    }
+
+    private function weekdayDueDate(CarbonImmutable $date): CarbonImmutable
+    {
+        while ($date->isWeekend()) {
+            $date = $date->subDay();
+        }
+
+        return $date;
+    }
+
+    private function weekdayCount(CarbonImmutable $start, CarbonImmutable $end): int
+    {
+        $count = 0;
+        for ($date = $start; $date->lessThanOrEqualTo($end); $date = $date->addDay()) {
+            if (! $date->isWeekend()) {
+                $count++;
+            }
+        }
+
+        return max(1, $count);
     }
 
     public function show(Job $job)
@@ -105,7 +151,7 @@ class JobController extends Controller
     public function patchDate(PatchJobDateRequest $request, Job $job)
     {
         $this->authorize('update', $job);
-        $job->date = $request->validated()['date'];
+        $job->scheduled_date = $request->validated()['scheduled_date'];
         $job->save();
         $job->load(['workStatus', 'group']);
         return new JobResource($job);

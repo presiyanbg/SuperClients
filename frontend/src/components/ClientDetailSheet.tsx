@@ -1,5 +1,18 @@
-import { Archive, ArchiveRestore, Mail, Phone, Briefcase, StickyNote, Pencil } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Archive,
+  ArchiveRestore,
+  Mail,
+  Phone,
+  Briefcase,
+  StickyNote,
+  Pencil,
+} from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { StatusPill } from "./StatusPill";
 import { GooglyEyes } from "./GooglyEyes";
 import { type Client } from "@/data/clients";
@@ -24,25 +37,33 @@ function ClientJobExpenses({ clientId }: { clientId: string }) {
 
   return (
     <section className="mt-4 rounded-3xl bg-card p-5 craft-shadow">
-      <h4 className="font-display text-sm font-bold tracking-wide">Job expenses</h4>
+      <h4 className="font-display text-sm font-bold tracking-wide">
+        Job expenses
+      </h4>
       <ul className="mt-3 space-y-2.5">
         {rows.map(({ job, totals }) => (
-          <li key={job.id} className="flex items-center justify-between gap-3">
+          <li
+            key={job.id}
+            className="flex items-center justify-between gap-3"
+          >
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">
                 #{job.number} · {job.title}
               </span>
               <span className="block text-[11px] text-muted-foreground">
-                ${totals.billable.toLocaleString()} rebilled ·{" "}
-                ${totals.absorbed.toLocaleString()} absorbed
+                ${totals.billable.toLocaleString()} rebilled · $
+                {totals.absorbed.toLocaleString()} absorbed
               </span>
             </span>
-            <span className="shrink-0 text-sm font-bold">${totals.spend.toLocaleString()}</span>
+            <span className="shrink-0 text-sm font-bold">
+              ${totals.spend.toLocaleString()}
+            </span>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-[11px] font-semibold text-muted-foreground">
-        Total spend ${spend.toLocaleString()} · rebilled ${billable.toLocaleString()}
+        Total spend ${spend.toLocaleString()} · rebilled $
+        {billable.toLocaleString()}
       </p>
     </section>
   );
@@ -74,7 +95,10 @@ export function ClientDetailSheet({
   };
 
   return (
-    <Sheet open={!!client} onOpenChange={onOpenChange}>
+    <Sheet
+      open={!!client}
+      onOpenChange={onOpenChange}
+    >
       <SheetContent
         side="right"
         className="w-full overflow-y-auto border-none bg-background p-0 sm:max-w-md"
@@ -95,12 +119,23 @@ export function ClientDetailSheet({
                 </SheetTitle>
               </SheetHeader>
               <p className="text-xs font-medium opacity-80">{client.company}</p>
-              <StatusPill status={client.status} className="mt-3 bg-card/80" />
+              <StatusPill
+                status={client.status}
+                className="mt-3 bg-card/80"
+              />
             </div>
 
             <div className="mt-6 space-y-3">
-              <Row icon={<Mail className="h-4 w-4" />} label="Email" value={client.email} />
-              <Row icon={<Phone className="h-4 w-4" />} label="Phone" value={client.phone} />
+              <Row
+                icon={<Mail className="h-4 w-4" />}
+                label="Email"
+                value={client.email}
+              />
+              <Row
+                icon={<Phone className="h-4 w-4" />}
+                label="Phone"
+                value={client.phone}
+              />
               <Row
                 icon={<Briefcase className="h-4 w-4" />}
                 label="Project"
@@ -109,19 +144,32 @@ export function ClientDetailSheet({
             </div>
 
             <section className="mt-6 rounded-3xl bg-card p-5 craft-shadow">
-              <h4 className="font-display text-sm font-bold tracking-wide">Payment history</h4>
+              <h4 className="font-display text-sm font-bold tracking-wide">
+                Payment history
+              </h4>
               {client.payments.length === 0 ? (
-                <p className="mt-3 text-xs text-muted-foreground">No payments recorded yet.</p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  No payments recorded yet.
+                </p>
               ) : (
                 <ul className="mt-3 space-y-2.5">
                   {client.payments.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between gap-3">
+                    <li
+                      key={p.id}
+                      className="flex items-center justify-between gap-3"
+                    >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">{p.label}</span>
-                        <span className="block text-[11px] text-muted-foreground">{p.date}</span>
+                        <span className="block truncate text-sm font-semibold">
+                          {p.label}
+                        </span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {p.date}
+                        </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
-                        <span className="text-sm font-bold">${p.amount.toLocaleString()}</span>
+                        <span className="text-sm font-bold">
+                          ${p.amount.toLocaleString()}
+                        </span>
                         <span
                           className={cn(
                             "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
@@ -156,7 +204,9 @@ export function ClientDetailSheet({
               <h4 className="flex items-center gap-2 font-display text-sm font-bold tracking-wide">
                 <StickyNote className="h-4 w-4" /> Notes
               </h4>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{client.notes}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {client.notes}
+              </p>
             </section>
 
             <button
@@ -164,7 +214,11 @@ export function ClientDetailSheet({
               onClick={() => void handleArchive()}
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-semibold text-muted-foreground craft-shadow hover:bg-accent"
             >
-              {client.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+              {client.archived ? (
+                <ArchiveRestore className="h-4 w-4" />
+              ) : (
+                <Archive className="h-4 w-4" />
+              )}
               {client.archived ? "Restore client" : "Archive client"}
             </button>
           </div>
@@ -183,9 +237,6 @@ function Row({
   label: string;
   value: string;
 }) {
-
-
-
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 craft-shadow">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent/60 text-foreground/70">

@@ -60,10 +60,15 @@ export function StickCard({
       <h3 className="mt-4 font-display text-base leading-tight font-bold tracking-wide">
         {client.name}
       </h3>
-      <p className="mt-1 text-[11px] font-medium opacity-75">{client.company}</p>
+      <p className="mt-1 text-[11px] font-medium opacity-75">
+        {client.company}
+      </p>
 
       <div className="mt-3">
-        <StatusPill status={client.status} className="bg-card/80" />
+        <StatusPill
+          status={client.status}
+          className="bg-card/80"
+        />
       </div>
 
       <span
@@ -72,7 +77,10 @@ export function StickCard({
       >
         <span className="grid grid-cols-2 gap-[3px]">
           {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="h-1 w-1 rounded-full bg-foreground/60" />
+            <span
+              key={i}
+              className="h-1 w-1 rounded-full bg-foreground/60"
+            />
           ))}
         </span>
       </span>

@@ -34,7 +34,9 @@ export const categoryLabels: Record<ExpenseCategory, string> = {
 
 /** Amount charged to the client for a billable expense (cost + markup). */
 export function rebillAmount(expense: Expense) {
-  return Math.round(expense.amount * (1 + (expense.markup ?? 0) / 100) * 100) / 100;
+  return (
+    Math.round(expense.amount * (1 + (expense.markup ?? 0) / 100) * 100) / 100
+  );
 }
 
 export type JobExpenseTotals = {
@@ -46,7 +48,10 @@ export type JobExpenseTotals = {
   absorbed: number;
 };
 
-export function totalsForJob(expenses: Expense[], jobId: string): JobExpenseTotals {
+export function totalsForJob(
+  expenses: Expense[],
+  jobId: string,
+): JobExpenseTotals {
   return expenses
     .filter((e) => e.jobId === jobId)
     .reduce<JobExpenseTotals>(
@@ -60,7 +65,9 @@ export function totalsForJob(expenses: Expense[], jobId: string): JobExpenseTota
 }
 
 export function billableTotal(expenses: Expense[]) {
-  return expenses.filter((e) => e.billable).reduce((sum, e) => sum + rebillAmount(e), 0);
+  return expenses
+    .filter((e) => e.billable)
+    .reduce((sum, e) => sum + rebillAmount(e), 0);
 }
 
 /** True when a job carries billable expenses the client hasn't paid yet. */
@@ -69,13 +76,89 @@ export function hasUnbilledExpenses(expenses: Expense[], jobId: string) {
 }
 
 export const demoExpenses: Expense[] = [
-  { id: "e1", jobId: "j1", label: "Kraft board samples", amount: 64, date: "2026-08-03", category: "materials", billable: true, markup: 10 },
-  { id: "e2", jobId: "j1", label: "Studio courier", amount: 18, date: "2026-08-03", category: "travel", billable: false },
-  { id: "e3", jobId: "j2", label: "Proof prints", amount: 42.5, date: "2026-08-05", category: "printing", billable: true, rebillPaid: true },
-  { id: "e4", jobId: "j3", label: "Stock photo licence", amount: 89, date: "2026-08-02", category: "software", billable: true },
-  { id: "e5", jobId: "j4", label: "Ink and gouache", amount: 55, date: "2026-08-04", category: "materials", billable: false },
-  { id: "e6", jobId: "j6", label: "Paper stock pack", amount: 120, date: "2026-08-06", category: "materials", billable: true, markup: 15 },
-  { id: "e7", jobId: "j7", label: "Van hire for shoot", amount: 95, date: "2026-08-05", category: "travel", billable: true },
-  { id: "e8", jobId: "j7", label: "Lighting gels", amount: 27.4, date: "2026-08-05", category: "materials", billable: false },
-  { id: "e9", jobId: "j9", label: "Vinyl test cut", amount: 38, date: "2026-08-07", category: "printing", billable: true, markup: 20 },
+  {
+    id: "e1",
+    jobId: "j1",
+    label: "Kraft board samples",
+    amount: 64,
+    date: "2026-08-03",
+    category: "materials",
+    billable: true,
+    markup: 10,
+  },
+  {
+    id: "e2",
+    jobId: "j1",
+    label: "Studio courier",
+    amount: 18,
+    date: "2026-08-03",
+    category: "travel",
+    billable: false,
+  },
+  {
+    id: "e3",
+    jobId: "j2",
+    label: "Proof prints",
+    amount: 42.5,
+    date: "2026-08-05",
+    category: "printing",
+    billable: true,
+    rebillPaid: true,
+  },
+  {
+    id: "e4",
+    jobId: "j3",
+    label: "Stock photo licence",
+    amount: 89,
+    date: "2026-08-02",
+    category: "software",
+    billable: true,
+  },
+  {
+    id: "e5",
+    jobId: "j4",
+    label: "Ink and gouache",
+    amount: 55,
+    date: "2026-08-04",
+    category: "materials",
+    billable: false,
+  },
+  {
+    id: "e6",
+    jobId: "j6",
+    label: "Paper stock pack",
+    amount: 120,
+    date: "2026-08-06",
+    category: "materials",
+    billable: true,
+    markup: 15,
+  },
+  {
+    id: "e7",
+    jobId: "j7",
+    label: "Van hire for shoot",
+    amount: 95,
+    date: "2026-08-05",
+    category: "travel",
+    billable: true,
+  },
+  {
+    id: "e8",
+    jobId: "j7",
+    label: "Lighting gels",
+    amount: 27.4,
+    date: "2026-08-05",
+    category: "materials",
+    billable: false,
+  },
+  {
+    id: "e9",
+    jobId: "j9",
+    label: "Vinyl test cut",
+    amount: 38,
+    date: "2026-08-07",
+    category: "printing",
+    billable: true,
+    markup: 20,
+  },
 ];

@@ -28,7 +28,10 @@ export function ThemeSwitcher() {
                 : "bg-secondary/60 hover:bg-accent/60",
             )}
           >
-            <span aria-hidden className="flex shrink-0 gap-1">
+            <span
+              aria-hidden
+              className="flex shrink-0 gap-1"
+            >
               {preset.swatches.map((c) => (
                 <span
                   key={c}
@@ -38,7 +41,9 @@ export function ThemeSwitcher() {
               ))}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold">{preset.label}</span>
+              <span className="block truncate text-sm font-bold">
+                {preset.label}
+              </span>
               <span className="block text-[11px] text-muted-foreground">
                 {preset.paintCount} card shades
               </span>

@@ -62,12 +62,14 @@ function SettingsPage() {
 
   const togglePaymentNudges = (v: boolean) => {
     setPaymentNudges(v);
-    if (typeof window !== "undefined") localStorage.setItem("payment_nudges", String(v));
+    if (typeof window !== "undefined")
+      localStorage.setItem("payment_nudges", String(v));
   };
 
   const toggleWeeklyDigest = (v: boolean) => {
     setWeeklyDigest(v);
-    if (typeof window !== "undefined") localStorage.setItem("weekly_digest", String(v));
+    if (typeof window !== "undefined")
+      localStorage.setItem("weekly_digest", String(v));
   };
 
   const handleLogout = async () => {
@@ -76,11 +78,16 @@ function SettingsPage() {
   };
 
   return (
-    <PageShell title="Settings" subtitle="Tidy up your corner of the craft table.">
+    <PageShell
+      title="Settings"
+      subtitle="Tidy up your corner of the craft table."
+    >
       <div className="grid gap-5 lg:grid-cols-2">
         <StatusManager />
         <section className="rounded-3xl bg-card p-6 craft-shadow">
-          <h2 className="font-display text-base font-bold tracking-wide">Your details</h2>
+          <h2 className="font-display text-base font-bold tracking-wide">
+            Your details
+          </h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -89,7 +96,9 @@ function SettingsPage() {
             className="mt-4 space-y-3"
           >
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">Display name</span>
+              <span className="text-xs font-semibold text-muted-foreground">
+                Display name
+              </span>
               <div className="flex gap-2">
                 <input
                   value={displayName}
@@ -109,7 +118,10 @@ function SettingsPage() {
           </form>
           {user && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Signed in as <span className="font-semibold text-foreground">{user.email}</span>
+              Signed in as{" "}
+              <span className="font-semibold text-foreground">
+                {user.email}
+              </span>
             </p>
           )}
           <button
@@ -121,18 +133,21 @@ function SettingsPage() {
           </button>
         </section>
 
-
-
         <section className="rounded-3xl bg-card p-6 craft-shadow">
-          <h2 className="font-display text-base font-bold tracking-wide">Theme</h2>
+          <h2 className="font-display text-base font-bold tracking-wide">
+            Theme
+          </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Sets the app accents and the fixed palette every client stick is painted with.
+            Sets the app accents and the fixed palette every client stick is
+            painted with.
           </p>
           <ThemeSwitcher />
         </section>
 
         <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
-          <h2 className="font-display text-base font-bold tracking-wide">Gentle reminders</h2>
+          <h2 className="font-display text-base font-bold tracking-wide">
+            Gentle reminders
+          </h2>
           <div className="mt-4 space-y-4">
             <Toggle
               label="Payment nudges"
@@ -146,7 +161,6 @@ function SettingsPage() {
               checked={weeklyDigest}
               onChange={toggleWeeklyDigest}
             />
-
           </div>
         </section>
       </div>
@@ -171,7 +185,10 @@ function Toggle({
         <p className="text-sm font-semibold">{label}</p>
         <p className="text-xs text-muted-foreground">{hint}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} />
+      <Switch
+        checked={checked}
+        onCheckedChange={onChange}
+      />
     </div>
   );
 }

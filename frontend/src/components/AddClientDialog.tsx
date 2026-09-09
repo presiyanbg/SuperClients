@@ -12,7 +12,11 @@ import { cn } from "@/lib/utils";
 import { useClients } from "@/context/clients-context";
 import { statusLabels, type Client, type ClientStatus } from "@/data/clients";
 
-const statuses: ClientStatus[] = ["pending-work", "pending-payment", "completed"];
+const statuses: ClientStatus[] = [
+  "pending-work",
+  "pending-payment",
+  "completed",
+];
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -79,9 +83,11 @@ export function AddClientDialog({
     onSuccess?.();
   };
 
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+    >
       <DialogTrigger asChild>
         {trigger || (
           <button
@@ -98,11 +104,16 @@ export function AddClientDialog({
             {client ? "Edit client" : "New client"}
           </DialogTitle>
           <DialogDescription>
-            {client ? "Update this client on your craft table." : "Paint a fresh stick for your craft table."}
+            {client
+              ? "Update this client on your craft table."
+              : "Paint a fresh stick for your craft table."}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} className="space-y-4">
+        <form
+          onSubmit={submit}
+          className="space-y-4"
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Name">
               <input
@@ -178,7 +189,6 @@ export function AddClientDialog({
             </div>
           </Field>
 
-
           <button
             type="submit"
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
@@ -191,10 +201,18 @@ export function AddClientDialog({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+      <span className="text-xs font-semibold text-muted-foreground">
+        {label}
+      </span>
       {children}
     </label>
   );

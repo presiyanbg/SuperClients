@@ -14,7 +14,8 @@ export const Route = createFileRoute("/auth")({
       { title: "Login — Stickly" },
       {
         name: "description",
-        content: "Sign in or create a Stickly account to manage your clients on craft-stick cards.",
+        content:
+          "Sign in or create a Stickly account to manage your clients on craft-stick cards.",
       },
       { property: "og:title", content: "Login — Stickly" },
       {
@@ -30,30 +31,30 @@ function AuthPage() {
   const navigate = useNavigate({ from: "/auth" });
   const { login, register } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<"login" | "register">("login");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      if (mode === 'login') {
+      if (mode === "login") {
         await login(email, password);
       } else {
         await register(name, email, password, passwordConfirmation);
       }
-      navigate({ to: '/dashboard' });
+      navigate({ to: "/dashboard" });
     } catch (err: any) {
-      setError(err?.data?.message || err?.message || 'Authentication failed');
+      setError(err?.data?.message || err?.message || "Authentication failed");
     } finally {
       setLoading(false);
     }
@@ -90,7 +91,12 @@ function AuthPage() {
             </p>
           </div>
 
-          <Tabs defaultValue="login" value={mode} onValueChange={(v) => setMode(v as any)} className="w-full">
+          <Tabs
+            defaultValue="login"
+            value={mode}
+            onValueChange={(v) => setMode(v as any)}
+            className="w-full"
+          >
             <TabsList className="grid w-full grid-cols-2 rounded-full bg-accent p-1">
               <TabsTrigger
                 value="login"
@@ -107,7 +113,10 @@ function AuthPage() {
             </TabsList>
 
             <TabsContent value="login">
-              <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <form
+                onSubmit={handleSubmit}
+                className="mt-4 space-y-4"
+              >
                 {error && <div className="text-sm text-rose-500">{error}</div>}
                 <div className="space-y-1.5">
                   <Label htmlFor="login-email">Email</Label>
@@ -137,7 +146,9 @@ function AuthPage() {
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
                       className="absolute inset-y-0 right-0 flex items-center justify-center px-3 text-muted-foreground hover:text-foreground"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -152,13 +163,16 @@ function AuthPage() {
                   disabled={loading}
                   className="w-full rounded-full bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/90"
                 >
-                  {loading ? 'Signing in…' : 'Sign in'}
+                  {loading ? "Signing in…" : "Sign in"}
                 </Button>
               </form>
             </TabsContent>
 
             <TabsContent value="register">
-              <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <form
+                onSubmit={handleSubmit}
+                className="mt-4 space-y-4"
+              >
                 {error && <div className="text-sm text-rose-500">{error}</div>}
                 <div className="space-y-1.5">
                   <Label htmlFor="register-name">Full name</Label>
@@ -200,7 +214,9 @@ function AuthPage() {
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
                       className="absolute inset-y-0 right-0 flex items-center justify-center px-3 text-muted-foreground hover:text-foreground"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -211,7 +227,9 @@ function AuthPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="register-password-confirmation">Confirm password</Label>
+                  <Label htmlFor="register-password-confirmation">
+                    Confirm password
+                  </Label>
                   <Input
                     id="register-password-confirmation"
                     type="password"
@@ -227,12 +245,11 @@ function AuthPage() {
                   disabled={loading}
                   className="w-full rounded-full bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/90"
                 >
-                  {loading ? 'Creating…' : 'Create account'}
+                  {loading ? "Creating…" : "Create account"}
                 </Button>
               </form>
             </TabsContent>
           </Tabs>
-
         </div>
       </main>
     </div>

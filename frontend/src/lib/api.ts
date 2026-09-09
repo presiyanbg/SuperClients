@@ -59,7 +59,9 @@ async function request(method: string, path: string, body?: any) {
     }
 
     if (!res.ok) {
-      const err = new Error(data?.message || res.statusText || "Request failed");
+      const err = new Error(
+        data?.message || res.statusText || "Request failed",
+      );
       throw Object.assign(err, { status: res.status, data });
     }
 
@@ -128,9 +130,7 @@ export async function fetchClientStatuses() {
 }
 
 export type StatusCollection =
-  | "client-statuses"
-  | "job-work-statuses"
-  | "expense-statuses";
+  "client-statuses" | "job-work-statuses" | "expense-statuses";
 export type ApiStatus = { id: string; key: string; label: string };
 
 export async function fetchStatuses(
@@ -180,7 +180,12 @@ export async function createPayment(payload: {
 
 export async function updatePaymentApi(
   id: string,
-  payload: Partial<{ label: string; amount: number; date: string; paid: boolean }>,
+  payload: Partial<{
+    label: string;
+    amount: number;
+    date: string;
+    paid: boolean;
+  }>,
 ) {
   const res = await api.patch(`/v1/payments/${id}`, payload);
   return res?.data || res;
@@ -235,7 +240,8 @@ export async function createJob(payload: {
   title: string;
   info?: string;
   work_status_id: string;
-  date: string;
+  scheduled_date: string;
+  due_date: string;
   hour?: number | null;
   duration?: number;
 }) {
@@ -247,9 +253,11 @@ export async function createJobGroup(payload: {
   client_id: string;
   title: string;
   quantity: number;
+  distribute_due_dates?: boolean;
   info?: string;
   work_status_id: string;
-  date: string;
+  scheduled_date: string;
+  due_date: string;
   hour?: number | null;
   duration?: number;
 }) {
@@ -257,9 +265,16 @@ export async function createJobGroup(payload: {
   return res?.data || res;
 }
 
-export async function updateJobApi(id: string, payload: Partial<Parameters<typeof createJob>[0]>) {
+export async function updateJobApi(
+  id: string,
+  payload: Partial<Parameters<typeof createJob>[0]>,
+) {
   const res = await api.patch(`/v1/jobs/${id}`, payload);
   return res?.data || res;
+}
+
+export async function deleteJobApi(id: string) {
+  return await api.del(`/v1/jobs/${id}`);
 }
 
 export async function fetchExpenses() {
@@ -305,16 +320,21 @@ export async function updateUser(payload: { name?: string }) {
   return await api.put("/v1/user", payload);
 }
 
-export async function patchJobDateApi(id: string, date: string) {
-  const res = await api.patch(`/v1/jobs/${id}/date`, { date });
+export async function patchJobDateApi(id: string, scheduledDate: string) {
+  const res = await api.patch(`/v1/jobs/${id}/date`, {
+    scheduled_date: scheduledDate,
+  });
   return res?.data || res;
 }
 
 export async function patchJobScheduleApi(
   id: string,
-  date: string,
+  scheduledDate: string,
   hour: number,
 ) {
-  const res = await api.patch(`/v1/jobs/${id}/schedule`, { date, hour });
+  const res = await api.patch(`/v1/jobs/${id}/schedule`, {
+    scheduled_date: scheduledDate,
+    hour,
+  });
   return res?.data || res;
 }

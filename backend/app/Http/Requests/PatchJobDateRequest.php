@@ -6,6 +6,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class PatchJobDateRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('date') && ! $this->has('scheduled_date')) {
+            $this->merge(['scheduled_date' => $this->input('date')]);
+        }
+    }
+
     public function authorize(): bool
     {
         $job = $this->route('job');
@@ -15,7 +22,7 @@ class PatchJobDateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date' => 'required|date_format:Y-m-d',
+            'scheduled_date' => 'required|date_format:Y-m-d',
         ];
     }
 }

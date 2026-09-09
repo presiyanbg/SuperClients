@@ -6,6 +6,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateJobRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('date') && ! $this->has('scheduled_date')) {
+            $this->merge(['scheduled_date' => $this->input('date')]);
+        }
+    }
+
     public function authorize(): bool
     {
         $job = $this->route('job');
@@ -19,7 +26,8 @@ class UpdateJobRequest extends FormRequest
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'info' => ['sometimes', 'nullable', 'string'],
             'work_status_id' => ['sometimes', 'required', 'uuid', 'exists:job_work_statuses,id'],
-            'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'scheduled_date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'hour' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:23'],
             'duration' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ];

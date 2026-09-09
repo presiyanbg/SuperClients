@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Users, Hammer, Wallet, CircleDollarSign, Receipt, ArrowRight } from "lucide-react";
+import {
+  Users,
+  Hammer,
+  Wallet,
+  CircleDollarSign,
+  Receipt,
+  ArrowRight,
+} from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { StatCard } from "@/components/StatCard";
 import { StickCard } from "@/components/StickCard";
@@ -23,7 +30,8 @@ export const Route = createFileRoute("/dashboard")({
       { property: "og:title", content: "Dashboard — Stickly Client Manager" },
       {
         property: "og:description",
-        content: "Total clients, pending work and outstanding payments at a glance.",
+        content:
+          "Total clients, pending work and outstanding payments at a glance.",
       },
     ],
   }),
@@ -36,7 +44,9 @@ function Dashboard() {
   const [selected, setSelected] = useState<Client | null>(null);
 
   const pendingWork = clients.filter((c) => c.status === "pending-work").length;
-  const pendingPayment = clients.filter((c) => c.status === "pending-payment").length;
+  const pendingPayment = clients.filter(
+    (c) => c.status === "pending-payment",
+  ).length;
   const month = weekStart.slice(0, 7);
   const monthSpend = expenses
     .filter((e) => e.date.startsWith(month))
@@ -51,11 +61,29 @@ function Dashboard() {
       .reduce((sum, e) => sum + rebillAmount(e), 0);
 
   return (
-    <PageShell title="Dashboard" subtitle="A quick look at your craft table today.">
+    <PageShell
+      title="Dashboard"
+      subtitle="A quick look at your craft table today."
+    >
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard label="Total clients" value={`${clients.length}`} icon={Users} tint="bg-sage/45" />
-        <StatCard label="Pending work" value={`${pendingWork}`} icon={Hammer} tint="bg-amber-soft/45" />
-        <StatCard label="Pending payment" value={`${pendingPayment}`} icon={Wallet} tint="bg-rose/45" />
+        <StatCard
+          label="Total clients"
+          value={`${clients.length}`}
+          icon={Users}
+          tint="bg-sage/45"
+        />
+        <StatCard
+          label="Pending work"
+          value={`${pendingWork}`}
+          icon={Hammer}
+          tint="bg-amber-soft/45"
+        />
+        <StatCard
+          label="Pending payment"
+          value={`${pendingPayment}`}
+          icon={Wallet}
+          tint="bg-rose/45"
+        />
         <StatCard
           label="Outstanding"
           value={`$${outstanding.toLocaleString()}`}
@@ -72,7 +100,9 @@ function Dashboard() {
 
       <section className="mt-10">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="font-display text-lg font-bold tracking-wide">Recent sticks</h2>
+          <h2 className="font-display text-lg font-bold tracking-wide">
+            Recent sticks
+          </h2>
           <Link
             to="/clients"
             className="inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-semibold craft-shadow"
@@ -82,12 +112,19 @@ function Dashboard() {
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-6 sm:justify-start">
           {clients.slice(0, 4).map((client) => (
-            <StickCard key={client.id} client={client} onSelect={setSelected} />
+            <StickCard
+              key={client.id}
+              client={client}
+              onSelect={setSelected}
+            />
           ))}
         </div>
       </section>
 
-      <ClientDetailSheet client={selected} onOpenChange={(o) => !o && setSelected(null)} />
+      <ClientDetailSheet
+        client={selected}
+        onOpenChange={(o) => !o && setSelected(null)}
+      />
     </PageShell>
   );
 }

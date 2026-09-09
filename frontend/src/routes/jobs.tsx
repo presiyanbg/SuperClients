@@ -1,142 +1,260 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PageShell } from "@/components/PageShell";
-import { JobsCalendar } from "@/components/JobsCalendar";
-import { JobStickCard } from "@/components/JobStickCard";
-import { JobDetailSheet } from "@/components/JobDetailSheet";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 import { AddJobDialog } from "@/components/AddJobDialog";
+import { JobDetailSheet } from "@/components/JobDetailSheet";
+import { PageShell } from "@/components/PageShell";
+import { StatusPill } from "@/components/StatusPill";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
-import { type Job, weekDays } from "@/data/jobs";
+import { type Job } from "@/data/jobs";
+
+const PAGE_SIZE = 10;
 
 export const Route = createFileRoute("/jobs")({
   head: () => ({
     meta: [
       { title: "Jobs — Stickly Client Manager" },
-      {
-        name: "description",
-        content:
-          "A weekly working-hours calendar of scheduled jobs, plus a carousel of job sticks coloured by client.",
-      },
-      { property: "og:title", content: "Jobs — Stickly Client Manager" },
-      {
-        property: "og:description",
-        content: "Schedule jobs across the week and browse them as painted job sticks.",
-      },
+      { name: "description", content: "Browse every job sorted by due date." },
     ],
   }),
   component: JobsPage,
 });
 
+function formatDate(date: string) {
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 function JobsPage() {
-  const { jobs: allJobs, moveJob } = useJobs();
-  const [activeJobId, setActiveJobId] = useState<string | null>(null);
-  const [detailJob, setDetailJob] = useState<Job | null>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const jobs = [...allJobs].sort((a, b) =>
-    a.date === b.date ? (a.hour ?? 99) - (b.hour ?? 99) : a.date < b.date ? -1 : 1,
+  const { jobs, loading, removeJob } = useJobs();
+  const { clients } = useClients();
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Job | null>(null);
+
+  const sortedJobs = useMemo(
+    () =>
+      [...jobs].sort(
+        (a, b) =>
+          a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title),
+      ),
+    [jobs],
   );
-  const unassignedJobs = jobs.filter(
-    (job) => job.hour === null && weekDays.some((day) => day.date === job.date),
+  const pageCount = Math.max(1, Math.ceil(sortedJobs.length / PAGE_SIZE));
+  const visibleJobs = sortedJobs.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE,
   );
 
-  const select = (job: Job) => {
-    setActiveJobId(job.id);
-    setDetailJob(job);
-  };
-
-  const move = (jobId: string, date: string, hour: number) => {
-    moveJob(jobId, date, hour);
-    setActiveJobId(jobId);
-  };
-
-  // Scroll the carousel to whichever job was picked (calendar or card).
   useEffect(() => {
-    if (!activeJobId || !trackRef.current) return;
-    const el = trackRef.current.querySelector<HTMLElement>(`[data-job="${activeJobId}"]`);
-    el?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-  }, [activeJobId]);
-
-  const nudge = (dir: -1 | 1) =>
-    trackRef.current?.scrollBy({ left: dir * 340, behavior: "smooth" });
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
 
   return (
-    <PageShell title="Jobs" subtitle="This week's working hours, and every job stick in play.">
-      <div className="flex h-[clamp(34rem,calc(100vh-14rem),44rem)] flex-col gap-5">
-        <section aria-label="Job calendar" className="min-h-0 flex-[2]">
-          <div className="mb-3 flex justify-end"><AddJobDialog /></div>
-          <JobsCalendar
-            jobs={jobs}
-            activeJobId={activeJobId}
-            onSelect={select}
-            onMove={move}
-          />
-        </section>
-
-        <section aria-label="Unassigned weekly jobs" className="rounded-3xl bg-card p-4 craft-shadow">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-sm font-bold tracking-[0.08em]">Unassigned this week</h2>
-            <span className="text-xs text-muted-foreground">Drag a job onto the calendar</span>
+    <PageShell
+      title="Jobs"
+      subtitle="Every job, lined up by its due date."
+      action={<AddJobDialog />}
+    >
+      {loading ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">
+          Loading jobs…
+        </p>
+      ) : sortedJobs.length === 0 ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">
+          No jobs yet.
+        </p>
+      ) : (
+        <>
+          <div className="overflow-hidden rounded-3xl bg-card craft-shadow">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-5">Job</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Due date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-5 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visibleJobs.map((job) => {
+                  const client = clients.find(
+                    (item) => item.id === job.clientId,
+                  );
+                  return (
+                    <TableRow key={job.id}>
+                      <TableCell className="max-w-56 pl-5">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(job)}
+                          className="text-left font-semibold hover:underline"
+                        >
+                          <span className="block truncate">{job.title}</span>
+                          <span className="text-xs font-normal text-muted-foreground">
+                            #{job.number}
+                          </span>
+                        </button>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {client?.name ?? "Unknown client"}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap font-medium">
+                        {formatDate(job.dueDate)}
+                      </TableCell>
+                      <TableCell>
+                        <StatusPill status={job.status} />
+                      </TableCell>
+                      <TableCell className="pr-5">
+                        <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            title="Check job"
+                            aria-label={`Check ${job.title}`}
+                            onClick={() => setSelected(job)}
+                            className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <AddJobDialog
+                            job={job}
+                            trigger={
+                              <button
+                                type="button"
+                                title="Edit job"
+                                aria-label={`Edit ${job.title}`}
+                                className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                            }
+                          />
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <button
+                                type="button"
+                                title="Delete job"
+                                aria-label={`Delete ${job.title}`}
+                                className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-rose/20 hover:text-rose-700"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent className="rounded-3xl border-none bg-card">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete job?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will permanently remove “{job.title}”
+                                  from your jobs.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel className="rounded-full">
+                                  Cancel
+                                </AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => {
+                                    void removeJob(job.id);
+                                    if (selected?.id === job.id)
+                                      setSelected(null);
+                                  }}
+                                  className="rounded-full bg-rose/70 text-foreground hover:bg-rose"
+                                >
+                                  Delete job
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </div>
-          {unassignedJobs.length === 0 ? (
-            <p className="mt-3 text-xs text-muted-foreground">No unassigned jobs this week.</p>
-          ) : (
-            <div className="mt-3 flex gap-4 overflow-x-auto pb-1">
-              {unassignedJobs.map((job) => (
-                <div
-                  key={job.id}
-                  draggable
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", job.id);
-                  }}
-                  className="h-36 shrink-0 cursor-grab active:cursor-grabbing"
-                >
-                  <JobStickCard job={job} active={activeJobId === job.id} onSelect={select} />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-
-        <section aria-label="Job carousel" className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-sm font-bold tracking-[0.08em]">All jobs</h2>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                aria-label="Scroll jobs left"
-                onClick={() => nudge(-1)}
-                className="grid h-9 w-9 place-items-center rounded-full bg-card craft-shadow transition-transform hover:scale-105"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Scroll jobs right"
-                onClick={() => nudge(1)}
-                className="grid h-9 w-9 place-items-center rounded-full bg-card craft-shadow transition-transform hover:scale-105"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <span className="text-xs text-muted-foreground">
+              Showing {visibleJobs.length} of {sortedJobs.length} jobs
+            </span>
+            {pageCount > 1 && (
+              <Pagination className="mx-0 w-auto">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setPage((current) => Math.max(1, current - 1));
+                      }}
+                    />
+                  </PaginationItem>
+                  {Array.from(
+                    { length: pageCount },
+                    (_, index) => index + 1,
+                  ).map((number) => (
+                    <PaginationItem key={number}>
+                      <PaginationLink
+                        href="#"
+                        isActive={page === number}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          setPage(number);
+                        }}
+                      >
+                        {number}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setPage((current) => Math.min(pageCount, current + 1));
+                      }}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
           </div>
-
-          <div
-            ref={trackRef}
-            className="mt-3 flex min-h-0 flex-1 snap-x snap-mandatory gap-5 overflow-x-auto overflow-y-hidden px-1 pb-3"
-          >
-            {jobs.map((job) => (
-              <div key={job.id} data-job={job.id} className="h-full py-1">
-                <JobStickCard job={job} active={activeJobId === job.id} onSelect={select} />
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      <JobDetailSheet job={detailJob} onOpenChange={(o) => !o && setDetailJob(null)} />
+        </>
+      )}
+      <JobDetailSheet
+        job={selected}
+        onOpenChange={(open) => !open && setSelected(null)}
+      />
     </PageShell>
   );
 }

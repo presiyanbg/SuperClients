@@ -71,12 +71,13 @@
   --color-paint-4: var(--paint-4);
   --color-paint-4-foreground: var(--paint-4-foreground);
 
-
   --font-display: "Quicksand", ui-rounded, system-ui, sans-serif;
   --font-sans: "Nunito", ui-rounded, system-ui, sans-serif;
 
-  --shadow-soft: 0 2px 6px oklch(0.4 0.08 15 / 0.07), 0 10px 24px oklch(0.4 0.08 15 / 0.1);
-  --shadow-lift: 0 6px 12px oklch(0.4 0.08 15 / 0.1), 0 22px 42px oklch(0.4 0.1 12 / 0.16);
+  --shadow-soft:
+    0 2px 6px oklch(0.4 0.08 15 / 0.07), 0 10px 24px oklch(0.4 0.08 15 / 0.1);
+  --shadow-lift:
+    0 6px 12px oklch(0.4 0.08 15 / 0.1), 0 22px 42px oklch(0.4 0.1 12 / 0.16);
 }
 
 :root {
@@ -194,18 +195,22 @@ html {
   min-height: 42px;
   border: 3px solid var(--accent);
   border-radius: 999px;
-  background: linear-gradient(180deg,
-      var(--paint-1),
-      var(--paint-2) 34%,
-      var(--paint-3) 68%,
-      var(--paint-4));
+  background: linear-gradient(
+    180deg,
+    var(--paint-1),
+    var(--paint-2) 34%,
+    var(--paint-3) 68%,
+    var(--paint-4)
+  );
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg,
-      var(--paint-2),
-      var(--paint-3) 50%,
-      var(--paint-1));
+  background: linear-gradient(
+    180deg,
+    var(--paint-2),
+    var(--paint-3) 50%,
+    var(--paint-1)
+  );
 }
 
 *::-webkit-scrollbar-corner {
@@ -213,7 +218,6 @@ html {
 }
 
 @keyframes client-stick-jiggle {
-
   0%,
   100% {
     transform: translateY(-0.5rem) rotate(0deg);
@@ -270,7 +274,11 @@ html {
   border: 0.35rem solid color-mix(in oklch, var(--foreground) 12%, transparent);
   border-radius: 2.5rem;
   background: var(--card);
-  box-shadow: 0 0.35rem 0.4rem color-mix(in oklch, var(--foreground) 12%, transparent), 0 1.2rem 2rem color-mix(in oklch, var(--foreground) 12%, transparent), inset 0 0.15rem 1.2rem color-mix(in oklch, var(--primary-foreground) 75%, transparent);
+  box-shadow:
+    0 0.35rem 0.4rem color-mix(in oklch, var(--foreground) 12%, transparent),
+    0 1.2rem 2rem color-mix(in oklch, var(--foreground) 12%, transparent),
+    inset 0 0.15rem 1.2rem
+      color-mix(in oklch, var(--primary-foreground) 75%, transparent);
 }
 
 .global-loader-ray {
@@ -356,7 +364,6 @@ html {
 }
 
 @keyframes global-loader-dot {
-
   0%,
   100% {
     transform: scale(0.82);

@@ -20,7 +20,9 @@ export function StatCard({
       >
         <Icon className="h-5 w-5 text-foreground/70" />
       </span>
-      <p className="mt-4 font-display text-2xl font-bold tracking-wide">{value}</p>
+      <p className="mt-4 font-display text-2xl font-bold tracking-wide">
+        {value}
+      </p>
       <p className="mt-1 text-xs font-medium text-muted-foreground">{label}</p>
     </div>
   );

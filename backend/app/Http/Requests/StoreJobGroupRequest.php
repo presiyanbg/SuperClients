@@ -7,6 +7,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreJobGroupRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('date') && ! $this->has('scheduled_date')) {
+            $this->merge(['scheduled_date' => $this->input('date')]);
+        }
+    }
+
     public function authorize(): bool
     {
         return $this->user() && Client::where('id', $this->input('client_id'))
@@ -20,9 +27,11 @@ class StoreJobGroupRequest extends FormRequest
             'client_id' => ['required', 'uuid', 'exists:clients,id'],
             'title' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:2', 'max:100'],
+            'distribute_due_dates' => ['sometimes', 'boolean'],
             'info' => ['nullable', 'string'],
             'work_status_id' => ['required', 'uuid', 'exists:job_work_statuses,id'],
-            'date' => ['required', 'date_format:Y-m-d'],
+            'scheduled_date' => ['required', 'date_format:Y-m-d'],
+            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'hour' => ['nullable', 'integer', 'min:0', 'max:23'],
             'duration' => ['nullable', 'integer', 'min:1'],
         ];

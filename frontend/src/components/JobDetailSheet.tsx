@@ -1,6 +1,17 @@
 import { useState } from "react";
-import { CalendarClock, Pencil, Plus, Trash2 } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  CalendarCheck,
+  CalendarClock,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { StatusPill } from "./StatusPill";
 import { GooglyEyes } from "./GooglyEyes";
 import { formatHour, type Job, type JobPayment } from "@/data/jobs";
@@ -22,7 +33,10 @@ const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
 
 const money = (n: number) =>
-  n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  n.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
 export function JobDetailSheet({
   job,
@@ -37,11 +51,20 @@ export function JobDetailSheet({
   const client = job ? clients.find((c) => c.id === job.clientId) : null;
   const paint = job ? paintForIndex(paintIndex(job.clientId), theme) : null;
   const rows = job ? expensesForJob(job.id) : [];
-  const paymentRows = job ? payments.filter((payment) => payment.jobId === job.id) : [];
+  const paymentRows = job
+    ? payments.filter((payment) => payment.jobId === job.id)
+    : [];
   const totals = job ? totalsForJobId(job.id) : null;
 
   const day = job
-    ? new Date(`${job.date}T00:00:00`).toLocaleDateString(undefined, {
+    ? new Date(`${job.scheduledDate}T00:00:00`).toLocaleDateString(undefined, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    })
+    : "";
+  const dueDay = job
+    ? new Date(`${job.dueDate}T00:00:00`).toLocaleDateString(undefined, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -49,7 +72,10 @@ export function JobDetailSheet({
     : "";
 
   return (
-    <Sheet open={!!job} onOpenChange={onOpenChange}>
+    <Sheet
+      open={!!job}
+      onOpenChange={onOpenChange}
+    >
       <SheetContent
         side="right"
         className="w-full overflow-y-auto border-none bg-background p-0 sm:max-w-md"
@@ -70,7 +96,10 @@ export function JobDetailSheet({
                 </SheetTitle>
               </SheetHeader>
               <p className="text-xs font-medium opacity-80">{job.title}</p>
-              <StatusPill status={job.status} className="mt-3 bg-card/80" />
+              <StatusPill
+                status={job.status}
+                className="mt-3 bg-card/80"
+              />
               <AddJobDialog
                 job={job}
                 trigger={
@@ -89,7 +118,9 @@ export function JobDetailSheet({
                 <CalendarClock className="h-4 w-4" />
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] text-muted-foreground">Scheduled</span>
+                <span className="block text-[11px] text-muted-foreground">
+                  Scheduled
+                </span>
                 <span className="block truncate text-sm font-semibold">
                   {job.hour === null
                     ? `${day} · Unassigned`
@@ -98,45 +129,94 @@ export function JobDetailSheet({
               </span>
             </div>
 
-            <AddPaymentForm jobId={job.id} clientId={job.clientId} defaultDate={job.date} />
+            <div className="mt-3 flex items-center gap-3 rounded-2xl bg-card px-4 py-3 craft-shadow">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rose/35 text-foreground/70">
+                <CalendarCheck className="h-4 w-4" />
+              </span>
+
+              <span className="min-w-0">
+                <span className="block text-[11px] text-muted-foreground">
+                  Due
+                </span>
+
+                <span className="block truncate text-sm font-semibold">
+                  {dueDay}
+                </span>
+              </span>
+            </div>
+
+            <AddPaymentForm
+              jobId={job.id}
+              clientId={job.clientId}
+              defaultDate={job.scheduledDate}
+            />
 
             <section className="mt-4 rounded-3xl bg-card p-5 craft-shadow">
-              <h4 className="font-display text-sm font-bold tracking-wide">Payments</h4>
+              <h4 className="font-display text-sm font-bold tracking-wide">
+                Payments
+              </h4>
 
               {paymentRows.length === 0 ? (
-                <p className="mt-3 text-xs text-muted-foreground">No payments recorded yet.</p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  No payments recorded yet.
+                </p>
               ) : (
                 <ul className="mt-3 space-y-2.5">
                   {paymentRows.map((payment) => (
-                    <PaymentRow key={payment.id} payment={payment} />
+                    <PaymentRow
+                      key={payment.id}
+                      payment={payment}
+                    />
                   ))}
                 </ul>
               )}
             </section>
 
+            <AddExpenseForm
+              jobId={job.id}
+              defaultDate={job.scheduledDate}
+            />
+
             <section className="mt-4 rounded-3xl bg-card p-5 craft-shadow">
-              <h4 className="font-display text-sm font-bold tracking-wide">Expenses</h4>
+              <h4 className="font-display text-sm font-bold tracking-wide">
+                Expenses
+              </h4>
 
               {rows.length === 0 ? (
-                <p className="mt-3 text-xs text-muted-foreground">No expenses on this job yet.</p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  No expenses on this job yet.
+                </p>
               ) : (
                 <ul className="mt-3 space-y-2.5">
                   {rows.map((expense) => (
-                    <ExpenseRow key={expense.id} expense={expense} />
+                    <ExpenseRow
+                      key={expense.id}
+                      expense={expense}
+                    />
                   ))}
                 </ul>
               )}
 
               {totals && (
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                  <Total label="Spend" value={totals.spend} tint="bg-accent/50" />
-                  <Total label="Billable" value={totals.billable} tint="bg-sage/40" />
-                  <Total label="Absorbed" value={totals.absorbed} tint="bg-rose/35" />
+                  <Total
+                    label="Spend"
+                    value={totals.spend}
+                    tint="bg-accent/50"
+                  />
+                  <Total
+                    label="Billable"
+                    value={totals.billable}
+                    tint="bg-sage/40"
+                  />
+                  <Total
+                    label="Absorbed"
+                    value={totals.absorbed}
+                    tint="bg-rose/35"
+                  />
                 </div>
               )}
             </section>
-
-            <AddExpenseForm jobId={job.id} defaultDate={job.date} />
           </div>
         )}
       </SheetContent>
@@ -144,7 +224,15 @@ export function JobDetailSheet({
   );
 }
 
-function Total({ label, value, tint }: { label: string; value: number; tint: string }) {
+function Total({
+  label,
+  value,
+  tint,
+}: {
+  label: string;
+  value: number;
+  tint: string;
+}) {
   return (
     <div className={cn("rounded-2xl px-2 py-3", tint)}>
       <p className="text-[10px] font-semibold text-muted-foreground">{label}</p>
@@ -160,13 +248,17 @@ function ExpenseRow({ expense }: { expense: Expense }) {
     <li className="rounded-2xl bg-secondary/70 px-3.5 py-3">
       <div className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold">{expense.label}</span>
+          <span className="block truncate text-sm font-semibold">
+            {expense.label}
+          </span>
           <span className="block text-[11px] text-muted-foreground">
             {categoryLabels[expense.category]} · {expense.date}
           </span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block font-display text-sm font-bold">${money(expense.amount)}</span>
+          <span className="block font-display text-sm font-bold">
+            ${money(expense.amount)}
+          </span>
           {expense.billable && (expense.markup ?? 0) > 0 && (
             <span className="block text-[10px] text-muted-foreground">
               rebill ${money(rebillAmount(expense))}
@@ -179,7 +271,9 @@ function ExpenseRow({ expense }: { expense: Expense }) {
         <button
           type="button"
           aria-pressed={expense.billable}
-          onClick={() => updateExpense(expense.id, { billable: !expense.billable })}
+          onClick={() =>
+            updateExpense(expense.id, { billable: !expense.billable })
+          }
           className={cn(
             "rounded-full px-3 py-1 text-[10px] font-semibold transition-colors",
             expense.billable
@@ -193,7 +287,9 @@ function ExpenseRow({ expense }: { expense: Expense }) {
         {expense.billable && (
           <button
             type="button"
-            onClick={() => updateExpense(expense.id, { rebillPaid: !expense.rebillPaid })}
+            onClick={() =>
+              updateExpense(expense.id, { rebillPaid: !expense.rebillPaid })
+            }
             className={cn(
               "rounded-full px-3 py-1 text-[10px] font-semibold transition-colors",
               expense.rebillPaid ? "bg-sage/55" : "bg-rose/45",
@@ -223,11 +319,17 @@ function PaymentRow({ payment }: { payment: JobPayment }) {
     <li className="rounded-2xl bg-secondary/70 px-3.5 py-3">
       <div className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold">{payment.label}</span>
-          <span className="block text-[11px] text-muted-foreground">{payment.date || "No date"}</span>
+          <span className="block truncate text-sm font-semibold">
+            {payment.label}
+          </span>
+          <span className="block text-[11px] text-muted-foreground">
+            {payment.date || "No date"}
+          </span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block font-display text-sm font-bold">${money(payment.amount)}</span>
+          <span className="block font-display text-sm font-bold">
+            ${money(payment.amount)}
+          </span>
         </span>
       </div>
 
@@ -256,7 +358,15 @@ function PaymentRow({ payment }: { payment: JobPayment }) {
   );
 }
 
-function AddPaymentForm({ jobId, clientId, defaultDate }: { jobId: string; clientId: string; defaultDate: string }) {
+function AddPaymentForm({
+  jobId,
+  clientId,
+  defaultDate,
+}: {
+  jobId: string;
+  clientId: string;
+  defaultDate: string;
+}) {
   const { addPayment } = useJobs();
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
@@ -282,8 +392,13 @@ function AddPaymentForm({ jobId, clientId, defaultDate }: { jobId: string; clien
   };
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-3 rounded-3xl bg-sage/35 p-5">
-      <h4 className="font-display text-sm font-bold tracking-wide">Add payment</h4>
+    <form
+      onSubmit={submit}
+      className="mt-4 space-y-3 rounded-3xl bg-sage/35 p-5"
+    >
+      <h4 className="font-display text-sm font-bold tracking-wide">
+        Add payment
+      </h4>
 
       <input
         className={fieldClass}
@@ -333,7 +448,13 @@ function AddPaymentForm({ jobId, clientId, defaultDate }: { jobId: string; clien
   );
 }
 
-function AddExpenseForm({ jobId, defaultDate }: { jobId: string; defaultDate: string }) {
+function AddExpenseForm({
+  jobId,
+  defaultDate,
+}: {
+  jobId: string;
+  defaultDate: string;
+}) {
   const { addExpense } = useJobs();
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
@@ -359,10 +480,14 @@ function AddExpenseForm({ jobId, defaultDate }: { jobId: string; defaultDate: st
     setBillable(true);
   };
 
-
   return (
-    <form onSubmit={submit} className="mt-4 space-y-3 rounded-3xl bg-accent/50 p-5">
-      <h4 className="font-display text-sm font-bold tracking-wide">Add expense</h4>
+    <form
+      onSubmit={submit}
+      className="mt-4 space-y-3 rounded-3xl bg-accent/50 p-5"
+    >
+      <h4 className="font-display text-sm font-bold tracking-wide">
+        Add expense
+      </h4>
 
       <input
         className={fieldClass}

@@ -1,6 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { GooglyEyes } from "@/components/GooglyEyes";
+import { useAuth } from "@/context/auth-context";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,6 +25,17 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingPage() {
+  const navigate = useNavigate({ from: "/" });
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && user) {
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [loading, navigate, user]);
+
+  if (loading || user) return null;
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
       <div
@@ -44,9 +57,9 @@ function LandingPage() {
           </p>
 
           <p className="mt-6 text-base leading-relaxed text-muted-foreground">
-            A cozy client manager for small creative businesses. Keep track of your
-            clients, jobs, rebillable expenses and payments — all on colourful,
-            googly-eyed craft-stick cards.
+            A cozy client manager for small creative businesses. Keep track of
+            your clients, jobs, rebillable expenses and payments — all on
+            colourful, googly-eyed craft-stick cards.
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

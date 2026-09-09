@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { type Client } from "@/data/clients";
 import {
   archiveClient as archiveClientApi,
@@ -32,7 +39,9 @@ function normalizeClient(c: any, archived = false): Client {
     company: c.company || "Independent",
     email: c.email || "",
     phone: c.phone || "",
-    status: (typeof c.status === "string" ? c.status : c.status?.key) || "pending-work",
+    status:
+      (typeof c.status === "string" ? c.status : c.status?.key) ||
+      "pending-work",
     project: c.project || "General Work",
     notes: c.notes || "",
     payments: c.payments || [],
@@ -49,7 +58,11 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
     try {
       setLoading(true);
       const apiData = await fetchClients(archivedOverride);
-      setClients(Array.isArray(apiData) ? apiData.map((client) => normalizeClient(client, archivedOverride)) : []);
+      setClients(
+        Array.isArray(apiData)
+          ? apiData.map((client) => normalizeClient(client, archivedOverride))
+          : [],
+      );
     } catch {
       setClients([]);
     } finally {
@@ -63,7 +76,8 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
 
   const addClient = async (clientData: Omit<Client, "id" | "payments">) => {
     const statuses = await fetchClientStatuses();
-    const defaultStatus = statuses.find((status: any) => status.key === "active") || statuses[0];
+    const defaultStatus =
+      statuses.find((status: any) => status.key === "active") || statuses[0];
     const created = await createClient({
       name: clientData.name,
       email: clientData.email,
@@ -89,7 +103,11 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
     });
     if (updated?.id) {
       const normalized = normalizeClient({ ...updated, ...clientData });
-      setClients((prev) => prev.map((client) => (client.id === normalized.id ? normalized : client)));
+      setClients((prev) =>
+        prev.map((client) =>
+          client.id === normalized.id ? normalized : client,
+        ),
+      );
     }
   };
 
@@ -119,14 +137,19 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
       addClient,
       updateClient,
       refreshClients,
-      paintIndex: (clientId) => Math.max(0, clients.findIndex((c) => c.id === clientId)),
+      paintIndex: (clientId) =>
+        Math.max(
+          0,
+          clients.findIndex((c) => c.id === clientId),
+        ),
     }),
     [clients, loading],
   );
 
-  return <ClientsContext.Provider value={value}>{children}</ClientsContext.Provider>;
+  return (
+    <ClientsContext.Provider value={value}>{children}</ClientsContext.Provider>
+  );
 }
-
 
 export function useClients() {
   const ctx = useContext(ClientsContext);

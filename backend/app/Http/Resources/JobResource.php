@@ -29,7 +29,9 @@ class JobResource extends JsonResource
                     'label' => $this->workStatus->label,
                 ] : null;
             }),
-            'date' => $this->date?->toDateString(),
+            'date' => $this->scheduled_date?->toDateString(),
+            'scheduledDate' => $this->scheduled_date?->toDateString(),
+            'dueDate' => $this->due_date?->toDateString(),
             'hour' => $this->hour,
             'duration' => $this->duration,
             'status' => $this->status ?? null,

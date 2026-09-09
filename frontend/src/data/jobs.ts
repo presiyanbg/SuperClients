@@ -9,8 +9,10 @@ export type Job = {
   info?: string;
   workStatusId?: string;
   status: ClientStatus;
-  /** ISO date, yyyy-mm-dd */
-  date: string;
+  /** Planned work date, ISO yyyy-mm-dd. */
+  scheduledDate: string;
+  /** Deadline, ISO yyyy-mm-dd. */
+  dueDate: string;
   /** Start hour in 24h time — calendar covers 8..17 (8am–6pm). */
   hour: number | null;
   /** Length in hours (1 = a single block). Clamped to the end of the day. */
@@ -56,14 +58,114 @@ export const weekDays: Array<{ date: string; label: string; short: string }> = [
 ];
 
 export const demoJobs: Job[] = [
-  { id: "j1", clientId: "c1", number: 1, title: "Packaging mockups", status: "pending-work", date: "2026-08-03", hour: 9, duration: 2 },
-  { id: "j2", clientId: "c1", number: 2, title: "Label print check", status: "pending-payment", date: "2026-08-05", hour: 14, duration: 1 },
-  { id: "j3", clientId: "c2", number: 1, title: "Portfolio build", status: "pending-payment", date: "2026-08-03", hour: 13, duration: 3 },
-  { id: "j4", clientId: "c3", number: 1, title: "Menu illustrations", status: "completed", date: "2026-08-04", hour: 10, duration: 2 },
-  { id: "j5", clientId: "c4", number: 1, title: "Zine spreads", status: "pending-work", date: "2026-08-04", hour: 16, duration: 1 },
-  { id: "j6", clientId: "c4", number: 2, title: "Paper stock samples", status: "pending-work", date: "2026-08-06", hour: 8, duration: 2 },
-  { id: "j7", clientId: "c5", number: 1, title: "Shop photo session", status: "pending-payment", date: "2026-08-05", hour: 11, duration: 4 },
-  { id: "j8", clientId: "c6", number: 1, title: "Winter menu chat", status: "completed", date: "2026-08-06", hour: 15, duration: 1 },
-  { id: "j9", clientId: "c7", number: 1, title: "Signage artwork", status: "pending-work", date: "2026-08-07", hour: 9, duration: 2 },
-  { id: "j10", clientId: "c2", number: 2, title: "Handover call", status: "pending-work", date: "2026-08-07", hour: 12, duration: 1 },
+  {
+    id: "j1",
+    clientId: "c1",
+    number: 1,
+    title: "Packaging mockups",
+    status: "pending-work",
+    scheduledDate: "2026-08-03",
+    dueDate: "2026-08-07",
+    hour: 9,
+    duration: 2,
+  },
+  {
+    id: "j2",
+    clientId: "c1",
+    number: 2,
+    title: "Label print check",
+    status: "pending-payment",
+    scheduledDate: "2026-08-05",
+    dueDate: "2026-08-05",
+    hour: 14,
+    duration: 1,
+  },
+  {
+    id: "j3",
+    clientId: "c2",
+    number: 1,
+    title: "Portfolio build",
+    status: "pending-payment",
+    scheduledDate: "2026-08-03",
+    dueDate: "2026-08-14",
+    hour: 13,
+    duration: 3,
+  },
+  {
+    id: "j4",
+    clientId: "c3",
+    number: 1,
+    title: "Menu illustrations",
+    status: "completed",
+    scheduledDate: "2026-08-04",
+    dueDate: "2026-08-07",
+    hour: 10,
+    duration: 2,
+  },
+  {
+    id: "j5",
+    clientId: "c4",
+    number: 1,
+    title: "Zine spreads",
+    status: "pending-work",
+    scheduledDate: "2026-08-04",
+    dueDate: "2026-08-11",
+    hour: 16,
+    duration: 1,
+  },
+  {
+    id: "j6",
+    clientId: "c4",
+    number: 2,
+    title: "Paper stock samples",
+    status: "pending-work",
+    scheduledDate: "2026-08-06",
+    dueDate: "2026-08-08",
+    hour: 8,
+    duration: 2,
+  },
+  {
+    id: "j7",
+    clientId: "c5",
+    number: 1,
+    title: "Shop photo session",
+    status: "pending-payment",
+    scheduledDate: "2026-08-05",
+    dueDate: "2026-08-05",
+    hour: 11,
+    duration: 4,
+  },
+  {
+    id: "j8",
+    clientId: "c6",
+    number: 1,
+    title: "Winter menu chat",
+    status: "completed",
+    scheduledDate: "2026-08-06",
+    dueDate: "2026-08-06",
+    hour: 15,
+    duration: 1,
+  },
+  {
+    id: "j9",
+    clientId: "c7",
+    number: 1,
+    title: "Signage artwork",
+    status: "pending-work",
+    scheduledDate: "2026-08-07",
+    dueDate: "2026-08-21",
+    hour: 9,
+    duration: 2,
+  },
+  {
+    id: "j10",
+    clientId: "c2",
+    number: 2,
+    title: "Handover call",
+    status: "pending-work",
+    scheduledDate: "2026-08-07",
+    dueDate: "2026-08-07",
+    hour: 12,
+    duration: 1,
+  },
 ];

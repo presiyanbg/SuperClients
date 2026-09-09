@@ -19,7 +19,7 @@ class JobFactory extends Factory
             'title' => $this->faker->sentence(3),
             'info' => $this->faker->paragraph,
             'work_status_id' => null,
-            'date' => now()->toDateString(),
+            'scheduled_date' => now()->toDateString(),
             'hour' => $this->faker->numberBetween(8, 17),
             'duration' => $this->faker->numberBetween(30, 240),
         ];
