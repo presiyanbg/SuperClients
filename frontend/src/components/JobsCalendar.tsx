@@ -6,6 +6,7 @@ import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
 import { hasUnbilledExpenses } from "@/data/expenses";
 import { formatHour, workingHours, type Job } from "@/data/jobs";
+import type { Moment } from "@/data/moments";
 import { GooglyEyes } from "./GooglyEyes";
 
 const ROW = 60;
@@ -13,8 +14,12 @@ const GAP = 8;
 const HALF_HOUR = (ROW + GAP) / 2;
 
 function jobEnd(job: Job) {
+  return calendarEnd(job.hour!, job.duration);
+}
+
+function calendarEnd(hour: number, duration: number) {
   const last = workingHours[workingHours.length - 1]!;
-  return Math.min(job.hour! + Math.max(0.5, job.duration), last + 1);
+  return Math.min(hour + Math.max(0.5, duration), last + 1);
 }
 
 function hourAtPointer(clientY: number, columnTop: number) {
@@ -45,21 +50,56 @@ function overlapsJob(
   });
 }
 
+function overlapsMoment(
+  moments: Moment[],
+  movingMomentId: string,
+  date: string,
+  hour: number,
+  duration: number,
+) {
+  const end = hour + Math.max(0.5, duration);
+  return moments.some((moment) => {
+    if (
+      moment.id === movingMomentId ||
+      moment.scheduledDate !== date ||
+      moment.hour === null
+    )
+      return false;
+    const otherEnd = moment.hour + Math.max(0.5, moment.duration);
+    return moment.hour < end && otherEnd > hour;
+  });
+}
+
 export function JobsCalendar({
   jobs,
+  moments,
   weekDays,
   activeJobId,
+  activeMomentId,
   onSelect,
+  onSelectMoment,
   onMove,
+  onMoveMoment,
   onResize,
+  onResizeMoment,
 }: {
   jobs: Job[];
+  moments: Moment[];
   weekDays: Array<{ date: string; label: string; short: string }>;
   activeJobId: string | null;
+  activeMomentId: string | null;
   onSelect: (job: Job) => void;
+  onSelectMoment: (moment: Moment) => void;
   onMove?: (jobId: string, date: string, hour: number) => void;
+  onMoveMoment?: (momentId: string, date: string, hour: number) => void;
   onResize?: (
     jobId: string,
+    date: string,
+    hour: number,
+    duration: number,
+  ) => void;
+  onResizeMoment?: (
+    momentId: string,
     date: string,
     hour: number,
     duration: number,
@@ -73,7 +113,8 @@ export function JobsCalendar({
   const resizeClickRef = useRef(false);
   const [over, setOver] = useState<{ date: string; hour: number } | null>(null);
   const resizeRef = useRef<{
-    job: Job;
+    item: Pick<Job, "id" | "hour" | "duration">;
+    kind: "job" | "moment";
     date: string;
     edge: "top" | "bottom";
     gridTop: number;
@@ -112,29 +153,52 @@ export function JobsCalendar({
         hour = Math.min(resize.endHour - 0.5, gridHour);
         duration = resize.endHour - hour;
       }
-      resizeRef.current = { ...resize, job: { ...resize.job, hour, duration } };
-      setResizePreview({ id: resize.job.id, hour, duration });
+      resizeRef.current = {
+        ...resize,
+        item: { ...resize.item, hour, duration },
+      };
+      setResizePreview({ id: resize.item.id, hour, duration });
     };
     const handlePointerUp = () => {
       const resize = resizeRef.current;
       if (!resize) return;
       if (
-        (resize.job.hour !== resize.startHour ||
-          resize.job.duration !== resize.endHour - resize.startHour) &&
-        !overlapsJob(
-          jobs,
-          resize.job.id,
-          resize.date,
-          resize.job.hour!,
-          resize.job.duration,
-        )
+        resize.item.hour !== resize.startHour ||
+        resize.item.duration !== resize.endHour - resize.startHour
       ) {
-        onResize?.(
-          resize.job.id,
-          resize.date,
-          resize.job.hour!,
-          resize.job.duration,
-        );
+        const overlaps =
+          resize.kind === "job"
+            ? overlapsJob(
+                jobs,
+                resize.item.id,
+                resize.date,
+                resize.item.hour!,
+                resize.item.duration,
+              )
+            : overlapsMoment(
+                moments,
+                resize.item.id,
+                resize.date,
+                resize.item.hour!,
+                resize.item.duration,
+              );
+        if (!overlaps) {
+          if (resize.kind === "job") {
+            onResize?.(
+              resize.item.id,
+              resize.date,
+              resize.item.hour!,
+              resize.item.duration,
+            );
+          } else {
+            onResizeMoment?.(
+              resize.item.id,
+              resize.date,
+              resize.item.hour!,
+              resize.item.duration,
+            );
+          }
+        }
       }
       resizeRef.current = null;
       setResizing(null);
@@ -150,7 +214,7 @@ export function JobsCalendar({
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
     };
-  }, [firstHour, jobs, onResize]);
+  }, [firstHour, jobs, moments, onResize, onResizeMoment]);
 
   return (
     <div className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4">
@@ -185,6 +249,10 @@ export function JobsCalendar({
             const dayJobs = jobs.filter(
               (job) => job.scheduledDate === day.date && job.hour !== null,
             );
+            const dayMoments = moments.filter(
+              (moment) =>
+                moment.scheduledDate === day.date && moment.hour !== null,
+            );
             return (
               <div
                 key={day.date}
@@ -214,9 +282,17 @@ export function JobsCalendar({
                 }}
                 onDrop={(event) => {
                   event.preventDefault();
-                  const id =
+                  const dragData =
                     draggingId ?? event.dataTransfer.getData("text/plain");
-                  const job = jobs.find((item) => item.id === id);
+                  const [dragKind, draggedId] = dragData.split(":");
+                  const kind = draggedId ? dragKind : "job";
+                  const id = draggedId || dragKind;
+                  const job =
+                    kind === "job" ? jobs.find((item) => item.id === id) : null;
+                  const moment =
+                    kind === "moment"
+                      ? moments.find((item) => item.id === id)
+                      : null;
                   const dropHour = hourAtPointer(
                     event.clientY,
                     event.currentTarget.getBoundingClientRect().top,
@@ -228,6 +304,20 @@ export function JobsCalendar({
                   ) {
                     onMove?.(job.id, day.date, dropHour);
                   }
+                  if (
+                    moment &&
+                    (moment.scheduledDate !== day.date ||
+                      moment.hour !== dropHour) &&
+                    !overlapsMoment(
+                      moments,
+                      moment.id,
+                      day.date,
+                      dropHour,
+                      moment.duration,
+                    )
+                  ) {
+                    onMoveMoment?.(moment.id, day.date, dropHour);
+                  }
                   setDraggingId(null);
                   setOver(null);
                 }}
@@ -236,31 +326,33 @@ export function JobsCalendar({
                   className="flex flex-col"
                   style={{ gap: GAP }}
                 >
-                  {workingHours.map((hour) => (
-                    <div
-                      key={hour}
-                      aria-hidden
-                      className="flex flex-col overflow-hidden rounded-2xl bg-muted/45"
-                      style={{ height: ROW }}
-                    >
-                      <span
-                        className={cn(
-                          "h-1/2 rounded-t-2xl border-b border-card/50 transition-colors hover:bg-accent/60",
-                          over?.date === day.date &&
-                          over.hour === hour &&
-                          "bg-primary/25 ring-2 ring-inset ring-primary/40",
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          "h-1/2 rounded-b-2xl transition-colors hover:bg-accent/60",
-                          over?.date === day.date &&
-                          over.hour === hour + 0.5 &&
-                          "bg-primary/25 ring-2 ring-inset ring-primary/40",
-                        )}
-                      />
-                    </div>
-                  ))}
+                  {workingHours.map((hour) => {
+                    return (
+                      <div
+                        key={hour}
+                        aria-hidden
+                        className="flex flex-col overflow-hidden rounded-2xl bg-muted/45"
+                        style={{ height: ROW }}
+                      >
+                        <span
+                          className={cn(
+                            "h-1/2 rounded-t-2xl border-b border-card/50",
+                            over?.date === day.date &&
+                              over.hour === hour &&
+                              "bg-primary/25 ring-2 ring-inset ring-primary/40",
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "h-1/2 rounded-b-2xl",
+                            over?.date === day.date &&
+                              over.hour === hour + 0.5 &&
+                              "bg-primary/25 ring-2 ring-inset ring-primary/40",
+                          )}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
                 {dayJobs.map((job) => {
                   const client = clients.find(
@@ -291,9 +383,12 @@ export function JobsCalendar({
                       draggable
                       onDragStart={(event) => {
                         draggedRef.current = true;
-                        setDraggingId(job.id);
+                        setDraggingId(`job:${job.id}`);
                         event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData("text/plain", job.id);
+                        event.dataTransfer.setData(
+                          "text/plain",
+                          `job:${job.id}`,
+                        );
                       }}
                       onDragEnd={() => {
                         setDraggingId(null);
@@ -313,8 +408,8 @@ export function JobsCalendar({
                         "craft-shadow transition-all duration-200 hover:-translate-y-0.5 hover:craft-shadow-lift",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
-                        "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
-                        draggingId === job.id && "opacity-50",
+                          "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
+                        draggingId === `job:${job.id}` && "opacity-50",
                         resizing === job.id && "z-10",
                         paint.bg,
                         paint.text,
@@ -336,7 +431,8 @@ export function JobsCalendar({
                             column?.getBoundingClientRect().top ?? 0;
                           const startHour = job.hour!;
                           resizeRef.current = {
-                            job,
+                            item: job,
+                            kind: "job",
                             date: day.date,
                             edge: "top",
                             gridTop: columnTop,
@@ -387,7 +483,8 @@ export function JobsCalendar({
                             column?.getBoundingClientRect().top ?? 0;
                           const startHour = job.hour!;
                           resizeRef.current = {
-                            job,
+                            item: job,
+                            kind: "job",
                             date: day.date,
                             edge: "bottom",
                             gridTop: columnTop,
@@ -399,6 +496,131 @@ export function JobsCalendar({
                             event.pointerId,
                           );
                           setResizing(job.id);
+                        }}
+                        className="absolute inset-x-0 bottom-0 z-10 h-3 cursor-ns-resize"
+                      />
+                    </button>
+                  );
+                })}
+                {dayMoments.map((moment) => {
+                  const displayHour =
+                    resizePreview?.id === moment.id
+                      ? resizePreview.hour
+                      : moment.hour!;
+                  const displayDuration =
+                    resizePreview?.id === moment.id
+                      ? resizePreview.duration
+                      : moment.duration;
+                  const span = Math.min(
+                    calendarEnd(displayHour, displayDuration) - displayHour,
+                    workingHours[workingHours.length - 1]! + 1 - displayHour,
+                  );
+                  return (
+                    <button
+                      key={moment.id}
+                      type="button"
+                      draggable
+                      onDragStart={(event) => {
+                        draggedRef.current = true;
+                        setDraggingId(`moment:${moment.id}`);
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData(
+                          "text/plain",
+                          `moment:${moment.id}`,
+                        );
+                      }}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setOver(null);
+                      }}
+                      onClick={() => {
+                        if (draggedRef.current || resizeClickRef.current) {
+                          draggedRef.current = false;
+                          resizeClickRef.current = false;
+                          return;
+                        }
+                        onSelectMoment(moment);
+                      }}
+                      aria-pressed={activeMomentId === moment.id}
+                      className={cn(
+                        "absolute inset-x-0 z-20 flex flex-col items-start overflow-hidden rounded-2xl border-2 border-primary/60 bg-primary/50 px-2.5 py-1.5 text-left text-foreground",
+                        "craft-shadow transition-all duration-200 hover:-translate-y-0.5 hover:craft-shadow-lift",
+                        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
+                        activeMomentId === moment.id &&
+                          "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
+                      )}
+                      style={{
+                        top: (displayHour - firstHour) * (ROW + GAP),
+                        height: span * ROW + Math.max(0, span - 1) * GAP,
+                      }}
+                    >
+                      <span
+                        aria-label="Resize moment start"
+                        onPointerDown={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          resizeClickRef.current = true;
+                          const column =
+                            event.currentTarget.closest(".relative");
+                          const columnTop =
+                            column?.getBoundingClientRect().top ?? 0;
+                          const startHour = moment.hour!;
+                          resizeRef.current = {
+                            item: moment,
+                            kind: "moment",
+                            date: day.date,
+                            edge: "top",
+                            gridTop: columnTop,
+                            pointerId: event.pointerId,
+                            startHour,
+                            endHour: startHour + Math.max(0.5, moment.duration),
+                          };
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          setResizing(moment.id);
+                        }}
+                        className="absolute inset-x-0 top-0 z-10 h-3 cursor-ns-resize"
+                      />
+                      <GooglyEyes
+                        size="xs"
+                        className="justify-start"
+                      />
+                      <span className="block w-full truncate text-[11px] font-semibold opacity-90">
+                        {moment.title}
+                      </span>
+
+                      {span >= 1 && (
+                        <span className="mt-auto block w-full truncate text-[10px] font-semibold opacity-90">
+                          {formatHour(displayHour)} –{" "}
+                          {formatHour(displayHour + span)}
+                        </span>
+                      )}
+                      <span
+                        aria-label="Resize moment duration"
+                        onPointerDown={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          resizeClickRef.current = true;
+                          const column =
+                            event.currentTarget.closest(".relative");
+                          const columnTop =
+                            column?.getBoundingClientRect().top ?? 0;
+                          const startHour = moment.hour!;
+                          resizeRef.current = {
+                            item: moment,
+                            kind: "moment",
+                            date: day.date,
+                            edge: "bottom",
+                            gridTop: columnTop,
+                            pointerId: event.pointerId,
+                            startHour,
+                            endHour: startHour + Math.max(0.5, moment.duration),
+                          };
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          setResizing(moment.id);
                         }}
                         className="absolute inset-x-0 bottom-0 z-10 h-3 cursor-ns-resize"
                       />

@@ -21,6 +21,7 @@ import { rebillAmount, type Expense } from "@/data/expenses";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/finances")({
   head: () => ({
@@ -62,6 +63,7 @@ function FinancesPage() {
     jobs,
     expenses,
     payments,
+    loading,
     updateExpense,
     removeExpense,
     removePayment,
@@ -323,8 +325,12 @@ function FinancesPage() {
       <div className="mt-8 grid items-start gap-8 md:grid-cols-2">
         <section>
           <h2 className="mb-3 font-display text-lg font-bold">Payments</h2>
-          <ul className="space-y-3">{paymentRows.map(renderRow)}</ul>
-          {paymentRows.length === 0 && (
+          {loading ? (
+            <LedgerSkeleton />
+          ) : (
+            <ul className="space-y-3">{paymentRows.map(renderRow)}</ul>
+          )}
+          {!loading && paymentRows.length === 0 && (
             <p className="rounded-3xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
               No payments recorded yet.
             </p>
@@ -332,8 +338,12 @@ function FinancesPage() {
         </section>
         <section>
           <h2 className="mb-3 font-display text-lg font-bold">Expenses</h2>
-          <ul className="space-y-3">{expenseRows.map(renderRow)}</ul>
-          {expenseRows.length === 0 && (
+          {loading ? (
+            <LedgerSkeleton />
+          ) : (
+            <ul className="space-y-3">{expenseRows.map(renderRow)}</ul>
+          )}
+          {!loading && expenseRows.length === 0 && (
             <p className="rounded-3xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
               No rebillable expenses recorded yet.
             </p>
@@ -341,5 +351,33 @@ function FinancesPage() {
         </section>
       </div>
     </PageShell>
+  );
+}
+
+function LedgerSkeleton() {
+  return (
+    <ul className="space-y-3">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <li
+          key={index}
+          className="flex items-center gap-3 rounded-3xl bg-card px-5 py-4 craft-shadow"
+        >
+          <Skeleton
+            variant="circle"
+            className="h-9 w-9"
+          />
+          <div className="flex-1 space-y-2">
+            <Skeleton
+              variant="line"
+              className="h-3 w-2/5"
+            />
+            <Skeleton
+              variant="line"
+              className="h-2.5 w-3/5"
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

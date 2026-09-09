@@ -13,6 +13,7 @@ import { useJobs } from "@/context/jobs-context";
 import { fetchStatuses, type ApiStatus } from "@/lib/api";
 import { weekStart, type Job } from "@/data/jobs";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -37,6 +38,7 @@ export function AddJobDialog({
   const { addJob, addJobGroup, updateJob } = useJobs();
   const [open, setOpen] = useState(false);
   const [workStatuses, setWorkStatuses] = useState<ApiStatus[]>([]);
+  const [statusesLoading, setStatusesLoading] = useState(false);
   const [clientId, setClientId] = useState("");
   const [number, setNumber] = useState("1");
   const [quantity, setQuantity] = useState("1");
@@ -51,12 +53,15 @@ export function AddJobDialog({
 
   useEffect(() => {
     if (!open) return;
-    fetchStatuses("job-work-statuses").then((work) => {
-      setWorkStatuses(work);
-      if (!job) {
-        setWorkStatusId((current) => current || work[0]?.id || "");
-      }
-    });
+    setStatusesLoading(true);
+    void fetchStatuses("job-work-statuses")
+      .then((work) => {
+        setWorkStatuses(work);
+        if (!job) {
+          setWorkStatusId((current) => current || work[0]?.id || "");
+        }
+      })
+      .finally(() => setStatusesLoading(false));
   }, [open, job]);
 
   useEffect(() => {
@@ -218,22 +223,29 @@ export function AddJobDialog({
               />
             </Field>
             <Field label="Work status">
-              <select
-                className={fieldClass}
-                value={workStatusId}
-                onChange={(event) => setWorkStatusId(event.target.value)}
-                required
-              >
-                <option value="">Select work status</option>
-                {workStatuses.map((status) => (
-                  <option
-                    key={status.id}
-                    value={status.id}
-                  >
-                    {status.label}
-                  </option>
-                ))}
-              </select>
+              {statusesLoading ? (
+                <Skeleton
+                  variant="row"
+                  className="h-10 w-full"
+                />
+              ) : (
+                <select
+                  className={fieldClass}
+                  value={workStatusId}
+                  onChange={(event) => setWorkStatusId(event.target.value)}
+                  required
+                >
+                  <option value="">Select work status</option>
+                  {workStatuses.map((status) => (
+                    <option
+                      key={status.id}
+                      value={status.id}
+                    >
+                      {status.label}
+                    </option>
+                  ))}
+                </select>
+              )}
             </Field>
             <Field label="Due date">
               <input

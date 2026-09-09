@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClientStatusController;
 use App\Http\Controllers\Api\V1\JobController;
+use App\Http\Controllers\Api\V1\MomentController;
 use App\Http\Controllers\Api\V1\JobWorkStatusController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\ExpenseStatusController;
@@ -21,6 +22,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
     Route::get('jobs/calendar', [JobController::class, 'calendar']);
     Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);
+    Route::apiResource('moments', MomentController::class)->except(['show']);
     Route::post('jobs/group', [JobController::class, 'storeGroup']);
     Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
     Route::patch('jobs/{job}/schedule', [JobController::class, 'patchSchedule']);
@@ -52,6 +54,7 @@ Route::middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(func
     Route::get('jobs/calendar', [JobController::class, 'calendar']);
     Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);
+    Route::apiResource('moments', MomentController::class)->except(['show']);
     Route::post('jobs/group', [JobController::class, 'storeGroup']);
     Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
     Route::patch('jobs/{job}/schedule', [JobController::class, 'patchSchedule']);

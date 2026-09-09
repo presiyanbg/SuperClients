@@ -6,9 +6,19 @@ import { JobsCalendar } from "@/components/JobsCalendar";
 import { JobStickCard } from "@/components/JobStickCard";
 import { JobDetailSheet } from "@/components/JobDetailSheet";
 import { AddJobDialog } from "@/components/AddJobDialog";
+import { AddMomentDialog } from "@/components/AddMomentDialog";
 import { useJobs } from "@/context/jobs-context";
-import { fetchCalendarJobs, fetchUnassignedJobs } from "@/lib/api";
+import {
+  fetchCalendarJobs,
+  fetchUnassignedJobs,
+  getMoments,
+  createMoment,
+  deleteMoment,
+  updateMoment,
+  type MomentPayload,
+} from "@/lib/api";
 import { getWeekDays, isoWeekKey, weekStart, type Job } from "@/data/jobs";
+import type { Moment } from "@/data/moments";
 import {
   Pagination,
   PaginationContent,
@@ -16,6 +26,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/calendar")({
   head: () => ({
@@ -39,6 +51,7 @@ function JobsPage() {
   const { moveJob, resizeJob } = useJobs();
   const [selectedWeekStart, setSelectedWeekStart] = useState(weekStart);
   const [calendarJobs, setCalendarJobs] = useState<Job[]>([]);
+  const [calendarMoments, setCalendarMoments] = useState<Moment[]>([]);
   const [calendarLoading, setCalendarLoading] = useState(true);
   const [unassignedJobs, setUnassignedJobs] = useState<Job[]>([]);
   const [unassignedLoading, setUnassignedLoading] = useState(true);
@@ -48,27 +61,42 @@ function JobsPage() {
   const [unassignedTotal, setUnassignedTotal] = useState(0);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [detailJob, setDetailJob] = useState<Job | null>(null);
+  const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
   const draggedUnassignedJobRef = useRef<string | null>(null);
+  const hasLoadedCalendarRef = useRef(false);
   const selectedWeekDays = getWeekDays(selectedWeekStart);
   const week = isoWeekKey(selectedWeekStart);
 
-  const refreshCalendarJobs = async () => {
-    const items = await fetchCalendarJobs(week);
-    setCalendarJobs(items);
+  const refreshCalendar = async () => {
+    const [jobs, moments] = await Promise.all([
+      fetchCalendarJobs(week),
+      getMoments(week),
+    ]);
+    setCalendarJobs(jobs);
+    setCalendarMoments(moments);
   };
 
   useEffect(() => {
     let cancelled = false;
-    setCalendarLoading(true);
-    void fetchCalendarJobs(week)
-      .then((items) => {
-        if (!cancelled) setCalendarJobs(items);
+    setCalendarLoading(!hasLoadedCalendarRef.current);
+    void Promise.all([fetchCalendarJobs(week), getMoments(week)])
+      .then(([jobs, moments]) => {
+        if (!cancelled) {
+          setCalendarJobs(jobs);
+          setCalendarMoments(moments);
+        }
       })
       .catch(() => {
-        if (!cancelled) setCalendarJobs([]);
+        if (!cancelled) {
+          setCalendarJobs([]);
+          setCalendarMoments([]);
+        }
       })
       .finally(() => {
-        if (!cancelled) setCalendarLoading(false);
+        if (!cancelled) {
+          hasLoadedCalendarRef.current = true;
+          setCalendarLoading(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -101,16 +129,29 @@ function JobsPage() {
     setDetailJob(job);
   };
 
+  const selectMoment = (moment: Moment) => {
+    setDetailMoment(moment);
+  };
+
   const move = (jobId: string, date: string, hour: number) => {
-    void moveJob(jobId, date, hour).then(async () => {
-      const [calendarItems, unassignedResult] = await Promise.all([
-        fetchCalendarJobs(week),
-        fetchUnassignedJobs(unassignedPage),
-      ]);
-      setCalendarJobs(calendarItems);
-      setUnassignedJobs(unassignedResult.jobs);
-      setUnassignedLastPage(unassignedResult.lastPage);
-      setUnassignedTotal(unassignedResult.total);
+    const job = [...calendarJobs, ...unassignedJobs].find(
+      (item) => item.id === jobId,
+    );
+    if (!job) return;
+    const previousCalendar = calendarJobs;
+    const previousUnassigned = unassignedJobs;
+    const movedJob = { ...job, scheduledDate: date, hour };
+    setCalendarJobs((current) => {
+      const hasJob = current.some((item) => item.id === jobId);
+      return hasJob
+        ? current.map((item) => (item.id === jobId ? movedJob : item))
+        : [...current, movedJob];
+    });
+    setUnassignedJobs((current) => current.filter((item) => item.id !== jobId));
+    void moveJob(jobId, date, hour).catch(() => {
+      setCalendarJobs(previousCalendar);
+      setUnassignedJobs(previousUnassigned);
+      toast.error("Couldn’t move the job. It has been restored.");
     });
     setActiveJobId(jobId);
   };
@@ -121,11 +162,138 @@ function JobsPage() {
     hour: number,
     duration: number,
   ) => {
-    void resizeJob(jobId, date, hour, duration).then(async () => {
-      const calendarItems = await fetchCalendarJobs(week);
-      setCalendarJobs(calendarItems);
+    const previousCalendar = calendarJobs;
+    setCalendarJobs((current) =>
+      current.map((item) =>
+        item.id === jobId
+          ? { ...item, scheduledDate: date, hour, duration }
+          : item,
+      ),
+    );
+    void resizeJob(jobId, date, hour, duration).catch(() => {
+      setCalendarJobs(previousCalendar);
+      toast.error("Couldn’t resize the job. It has been restored.");
     });
     setActiveJobId(jobId);
+  };
+
+  const moveMoment = (momentId: string, date: string, hour: number) => {
+    const moment = calendarMoments.find((item) => item.id === momentId);
+    if (moment && moment.scheduledDate === date && moment.hour === hour) {
+      return;
+    }
+    const previousMoments = calendarMoments;
+    setCalendarMoments((current) =>
+      current.map((item) =>
+        item.id === momentId ? { ...item, scheduledDate: date, hour } : item,
+      ),
+    );
+    void updateMoment(momentId, { scheduled_date: date, hour }).catch(() => {
+      setCalendarMoments(previousMoments);
+      toast.error("Couldn’t move the moment. It has been restored.");
+    });
+  };
+
+  const resizeMoment = (
+    momentId: string,
+    date: string,
+    hour: number,
+    duration: number,
+  ) => {
+    const moment = calendarMoments.find((item) => item.id === momentId);
+    if (
+      moment &&
+      moment.scheduledDate === date &&
+      moment.hour === hour &&
+      moment.duration === duration
+    ) {
+      return;
+    }
+    const previousMoments = calendarMoments;
+    setCalendarMoments((current) =>
+      current.map((item) =>
+        item.id === momentId
+          ? { ...item, scheduledDate: date, hour, duration }
+          : item,
+      ),
+    );
+    void updateMoment(momentId, {
+      scheduled_date: date,
+      hour,
+      duration,
+    }).catch(() => {
+      setCalendarMoments(previousMoments);
+      toast.error("Couldn’t resize the moment. It has been restored.");
+    });
+  };
+
+  const saveMoment = (payload: MomentPayload, moment?: Moment) => {
+    if (moment) {
+      const previousMoments = calendarMoments;
+      const nextMoment: Moment = {
+        ...moment,
+        title: payload.title,
+        info: payload.info,
+        scheduledDate: payload.scheduled_date,
+        hour: payload.hour ?? null,
+        duration: payload.duration ?? 1,
+      };
+      setCalendarMoments((current) =>
+        current.map((item) => (item.id === moment.id ? nextMoment : item)),
+      );
+      void updateMoment(moment.id, payload).catch(() => {
+        setCalendarMoments(previousMoments);
+        toast.error("Couldn’t save the moment. It has been restored.");
+      });
+      return;
+    }
+
+    const temporaryMoment: Moment = {
+      id: `temporary-${crypto.randomUUID()}`,
+      title: payload.title,
+      info: payload.info,
+      scheduledDate: payload.scheduled_date,
+      hour: payload.hour ?? null,
+      duration: payload.duration ?? 1,
+    };
+    setCalendarMoments((current) => [...current, temporaryMoment]);
+    void createMoment(payload)
+      .then((created) => {
+        const savedMoment: Moment = {
+          ...temporaryMoment,
+          id: created.id,
+          title: created.title ?? temporaryMoment.title,
+          info: created.info ?? temporaryMoment.info,
+          scheduledDate:
+            created.scheduledDate ??
+            created.scheduled_date ??
+            temporaryMoment.scheduledDate,
+          hour: created.hour ?? temporaryMoment.hour,
+          duration: created.duration ?? temporaryMoment.duration,
+        };
+        setCalendarMoments((current) =>
+          current.map((item) =>
+            item.id === temporaryMoment.id ? savedMoment : item,
+          ),
+        );
+      })
+      .catch(() => {
+        setCalendarMoments((current) =>
+          current.filter((item) => item.id !== temporaryMoment.id),
+        );
+        toast.error("Couldn’t add the moment. It has been removed.");
+      });
+  };
+
+  const removeMoment = (moment: Moment) => {
+    const previousMoments = calendarMoments;
+    setCalendarMoments((current) =>
+      current.filter((item) => item.id !== moment.id),
+    );
+    void deleteMoment(moment.id).catch(() => {
+      setCalendarMoments(previousMoments);
+      toast.error("Couldn’t delete the moment. It has been restored.");
+    });
   };
 
   const shiftWeek = (days: number) => {
@@ -143,13 +311,14 @@ function JobsPage() {
         aria-label="Job calendar"
         className="min-h-0 pb-20"
       >
-        <div className="mb-3 flex justify-end">
+        <div className="mb-3 flex justify-end gap-3">
           <AddJobDialog
             onJobAdded={async () => {
-              await refreshCalendarJobs();
+              await refreshCalendar();
               setUnassignedRefreshKey((key) => key + 1);
             }}
           />
+          <AddMomentDialog onMomentChange={saveMoment} />
         </div>
         <div className="mb-3 flex items-center justify-between gap-3">
           <button
@@ -175,17 +344,20 @@ function JobsPage() {
           </button>
         </div>
         {calendarLoading ? (
-          <p className="py-16 text-center text-sm text-muted-foreground">
-            Loading calendar…
-          </p>
+          <CalendarSkeleton />
         ) : (
           <JobsCalendar
             jobs={calendarJobs}
+            moments={calendarMoments}
             weekDays={selectedWeekDays}
             activeJobId={activeJobId}
+            activeMomentId={detailMoment?.id || null}
             onSelect={select}
+            onSelectMoment={selectMoment}
             onMove={move}
+            onMoveMoment={moveMoment}
             onResize={resize}
+            onResizeMoment={resizeMoment}
           />
         )}
       </section>
@@ -203,7 +375,15 @@ function JobsPage() {
           </span>
         </div>
         {unassignedLoading ? (
-          <p className="mt-3 text-xs text-muted-foreground">Loading jobs…</p>
+          <div className="mt-3 flex gap-4 overflow-hidden pb-1">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton
+                key={index}
+                variant="box"
+                className="h-36 w-40 shrink-0"
+              />
+            ))}
+          </div>
         ) : unassignedJobs.length === 0 ? (
           <p className="mt-3 text-xs text-muted-foreground">
             No unassigned jobs.
@@ -277,8 +457,58 @@ function JobsPage() {
       <JobDetailSheet
         job={detailJob}
         onOpenChange={(o) => !o && setDetailJob(null)}
-        onJobAdded={refreshCalendarJobs}
+        onJobAdded={refreshCalendar}
       />
+      {detailMoment && (
+        <AddMomentDialog
+          moment={detailMoment}
+          trigger={<span className="hidden" />}
+          onMomentChange={saveMoment}
+          onMomentRemove={removeMoment}
+        />
+      )}
     </PageShell>
+  );
+}
+
+function CalendarSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-3xl bg-card p-3 craft-shadow sm:p-4">
+      <div className="grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2">
+        <span />
+        {Array.from({ length: 5 }).map((_, index) => (
+          <Skeleton
+            key={index}
+            variant="line"
+            className="h-7 rounded-full"
+          />
+        ))}
+      </div>
+      <div className="mt-2 grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2">
+        <div className="space-y-2">
+          {Array.from({ length: 10 }).map((_, index) => (
+            <Skeleton
+              key={index}
+              variant="line"
+              className="h-15"
+            />
+          ))}
+        </div>
+        {Array.from({ length: 5 }).map((_, column) => (
+          <div
+            key={column}
+            className="space-y-2"
+          >
+            {Array.from({ length: 10 }).map((_, row) => (
+              <Skeleton
+                key={row}
+                variant="row"
+                className="h-15"
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

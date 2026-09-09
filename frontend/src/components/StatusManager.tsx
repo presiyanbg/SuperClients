@@ -10,6 +10,7 @@ import {
   type StatusCollection,
   type ApiStatus,
 } from "@/lib/api";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const collections: Array<{ value: StatusCollection; label: string }> = [
   { value: "client-statuses", label: "Client statuses" },
@@ -27,10 +28,12 @@ export function StatusManager() {
   const [newKey, setNewKey] = useState("");
   const [newLabel, setNewLabel] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadStatuses = async (nextCollection = collection) => {
     try {
+      setLoading(true);
       setBusy(true);
       setError(null);
       setStatuses(await fetchStatuses(nextCollection));
@@ -38,6 +41,7 @@ export function StatusManager() {
       setError(loadError?.message || "Unable to load statuses.");
     } finally {
       setBusy(false);
+      setLoading(false);
     }
   };
 
@@ -156,79 +160,101 @@ export function StatusManager() {
       </form>
 
       <div className="mt-4 divide-y divide-border rounded-2xl bg-secondary/50">
-        {statuses.map((status) => (
-          <div
-            key={status.id}
-            className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center"
-          >
-            {editingId === status.id ? (
-              <>
-                <Input
-                  value={draftKey}
-                  onChange={(event) => setDraftKey(event.target.value)}
-                  aria-label="Edit status key"
+        {loading
+          ? Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-3 px-4 py-3"
+              >
+                <Skeleton
+                  variant="circle"
+                  className="h-8 w-8"
                 />
-                <Input
-                  value={draftLabel}
-                  onChange={(event) => setDraftLabel(event.target.value)}
-                  aria-label="Edit status label"
-                />
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => void saveEdit()}
-                    disabled={busy}
-                    aria-label="Save status"
-                  >
-                    <Save className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => setEditingId(null)}
-                    aria-label="Cancel edit"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                <div className="flex-1 space-y-2">
+                  <Skeleton
+                    variant="line"
+                    className="h-3 w-2/5"
+                  />
+                  <Skeleton
+                    variant="line"
+                    className="h-2.5 w-1/4"
+                  />
                 </div>
-              </>
-            ) : (
-              <>
-                <span className="min-w-0 flex-1 text-sm font-semibold">
-                  {status.label}
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    {status.key}
-                  </span>
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => beginEdit(status)}
-                    aria-label={`Edit ${status.label}`}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => void removeStatus(status)}
-                    disabled={busy}
-                    aria-label={`Delete ${status.label}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
-        ))}
-        {!busy && statuses.length === 0 && (
+              </div>
+            ))
+          : statuses.map((status) => (
+              <div
+                key={status.id}
+                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center"
+              >
+                {editingId === status.id ? (
+                  <>
+                    <Input
+                      value={draftKey}
+                      onChange={(event) => setDraftKey(event.target.value)}
+                      aria-label="Edit status key"
+                    />
+                    <Input
+                      value={draftLabel}
+                      onChange={(event) => setDraftLabel(event.target.value)}
+                      aria-label="Edit status label"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => void saveEdit()}
+                        disabled={busy}
+                        aria-label="Save status"
+                      >
+                        <Save className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setEditingId(null)}
+                        aria-label="Cancel edit"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="min-w-0 flex-1 text-sm font-semibold">
+                      {status.label}
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {status.key}
+                      </span>
+                    </span>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => beginEdit(status)}
+                        aria-label={`Edit ${status.label}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => void removeStatus(status)}
+                        disabled={busy}
+                        aria-label={`Delete ${status.label}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+        {!loading && !busy && statuses.length === 0 && (
           <p className="px-4 py-5 text-sm text-muted-foreground">
             No statuses yet.
           </p>

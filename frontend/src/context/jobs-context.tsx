@@ -249,6 +249,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   };
 
   const moveJob = async (jobId: string, date: string, hour: number) => {
+    const previous = jobs.find((job) => job.id === jobId);
     setJobs((prev) =>
       prev.map((j) =>
         j.id === jobId ? { ...j, scheduledDate: date, hour } : j,
@@ -257,7 +258,12 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     try {
       await patchJobScheduleApi(jobId, date, hour);
     } catch {
-      // Ignore API error for optimistic update
+      if (previous) {
+        setJobs((prev) =>
+          prev.map((job) => (job.id === jobId ? previous : job)),
+        );
+      }
+      throw new Error("Unable to move job.");
     }
   };
 
@@ -267,6 +273,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     hour: number,
     duration: number,
   ) => {
+    const previous = jobs.find((job) => job.id === jobId);
     setJobs((prev) =>
       prev.map((job) =>
         job.id === jobId
@@ -277,7 +284,12 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     try {
       await patchJobScheduleApi(jobId, date, hour, duration);
     } catch {
-      // Ignore API error for optimistic update
+      if (previous) {
+        setJobs((prev) =>
+          prev.map((job) => (job.id === jobId ? previous : job)),
+        );
+      }
+      throw new Error("Unable to resize job.");
     }
   };
 

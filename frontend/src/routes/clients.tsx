@@ -8,6 +8,7 @@ import { AddClientDialog } from "@/components/AddClientDialog";
 import { useClients } from "@/context/clients-context";
 import { statusLabels, type Client, type ClientStatus } from "@/data/clients";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/clients")({
   head: () => ({
@@ -37,7 +38,7 @@ const filters: Array<{ key: ClientStatus | "all"; label: string }> = [
 ];
 
 function ClientsPage() {
-  const { archived, clients, setArchived } = useClients();
+  const { archived, clients, loading, setArchived } = useClients();
   const [selected, setSelected] = useState<Client | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ClientStatus | "all">("all");
@@ -102,7 +103,17 @@ function ClientsPage() {
         </div>
       </div>
 
-      {visible.length === 0 ? (
+      {loading ? (
+        <div className="mt-10 flex flex-wrap justify-center gap-6 sm:justify-start">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton
+              key={index}
+              variant="box"
+              className="h-64 w-40"
+            />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
         <p className="mt-16 text-center text-sm text-muted-foreground">
           No sticks match that search yet.
         </p>

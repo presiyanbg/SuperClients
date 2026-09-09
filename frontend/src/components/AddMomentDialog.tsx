@@ -1,0 +1,234 @@
+import { useEffect, useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  createMoment,
+  deleteMoment,
+  updateMoment,
+  type MomentPayload,
+} from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { weekStart } from "@/data/jobs";
+import type { Moment } from "@/data/moments";
+
+type MomentChangeHandler = (payload: MomentPayload, moment?: Moment) => void;
+
+const fieldClass =
+  "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
+const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
+
+function formatTime(value: number) {
+  const hour = Math.floor(value) % 12 || 12;
+  const minutes = value % 1 === 0.5 ? "30" : "00";
+  return `${hour}:${minutes} ${value >= 12 ? "PM" : "AM"}`;
+}
+
+export function AddMomentDialog({
+  moment,
+  trigger,
+  onMomentSaved,
+  onMomentDeleted,
+  onMomentChange,
+  onMomentRemove,
+}: {
+  moment?: Moment;
+  trigger?: React.ReactNode;
+  onMomentSaved?: () => void | Promise<void>;
+  onMomentDeleted?: () => void | Promise<void>;
+  onMomentChange?: MomentChangeHandler;
+  onMomentRemove?: (moment: Moment) => void;
+}) {
+  const [open, setOpen] = useState(Boolean(moment));
+  const [title, setTitle] = useState("");
+  const [info, setInfo] = useState("");
+  const [scheduledDate, setScheduledDate] = useState(weekStart);
+  const [hour, setHour] = useState("");
+  const [duration, setDuration] = useState("1");
+
+  useEffect(() => {
+    if (!open) return;
+    setTitle(moment?.title || "");
+    setInfo(moment?.info || "");
+    setScheduledDate(moment?.scheduledDate || weekStart);
+    setHour(moment?.hour == null ? "" : String(moment.hour));
+    setDuration(String(moment?.duration || 1));
+  }, [open, moment]);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+    const data = {
+      title: title.trim(),
+      info: info.trim(),
+      scheduled_date: scheduledDate,
+      hour: hour === "" ? null : Number(hour),
+      duration: Math.max(0.5, Number(duration) || 1),
+    };
+    if (onMomentChange) onMomentChange(data, moment);
+    else {
+      if (moment) await updateMoment(moment.id, data);
+      else await createMoment(data);
+      await onMomentSaved?.();
+    }
+    setOpen(false);
+  };
+
+  const remove = async () => {
+    if (!moment) return;
+    if (onMomentRemove) onMomentRemove(moment);
+    else {
+      await deleteMoment(moment.id);
+      await onMomentDeleted?.();
+    }
+    setOpen(false);
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+    >
+      <DialogTrigger asChild>
+        {trigger || (
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
+          >
+            <Plus className="h-4 w-4" /> New moment
+          </button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle className="font-display tracking-wide">
+            {moment ? "Edit moment" : "New moment"}
+          </DialogTitle>
+
+          <DialogDescription>
+            {moment ? "Update this personal moment." : "Add time for yourself."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          onSubmit={submit}
+          className="space-y-4"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Title"
+              className="sm:col-span-2"
+            >
+              <input
+                className={fieldClass}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Dance class"
+                required
+              />
+            </Field>
+
+            <Field label="Date">
+              <input
+                type="date"
+                className={fieldClass}
+                value={scheduledDate}
+                onChange={(event) => setScheduledDate(event.target.value)}
+                required
+              />
+            </Field>
+
+            <Field label="Start time">
+              <select
+                className={fieldClass}
+                value={hour}
+                onChange={(event) => setHour(event.target.value)}
+              >
+                <option value="">Unassigned</option>
+                {hours.map((value) => (
+                  <option
+                    key={value}
+                    value={value}
+                  >
+                    {formatTime(value)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Duration (hours)">
+              <input
+                type="number"
+                min="0.5"
+                max="10"
+                step="0.5"
+                className={fieldClass}
+                value={duration}
+                onChange={(event) => setDuration(event.target.value)}
+              />
+            </Field>
+          </div>
+
+          <Field label="Notes">
+            <textarea
+              className={cn(fieldClass, "min-h-24 resize-none")}
+              value={info}
+              onChange={(event) => setInfo(event.target.value)}
+              placeholder="Notes about this moment"
+            />
+          </Field>
+
+          <div className="flex gap-3">
+            {moment && (
+              <button
+                type="button"
+                onClick={remove}
+                className="inline-flex items-center gap-2 rounded-full bg-destructive px-5 py-3 text-sm font-bold text-destructive-foreground craft-shadow"
+              >
+                <Trash2 className="h-4 w-4" /> Delete
+              </button>
+            )}
+
+            <button
+              type="submit"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
+            >
+              {moment ? (
+                <Pencil className="h-4 w-4" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}
+              {moment ? "Save changes" : "Add moment"}
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Field({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={cn("block space-y-1.5", className)}>
+      <span className="text-xs font-semibold text-muted-foreground">
+        {label}
+      </span>
+
+      {children}
+    </label>
+  );
+}

@@ -17,6 +17,7 @@ import { useJobs } from "@/context/jobs-context";
 import { rebillAmount } from "@/data/expenses";
 import { weekStart } from "@/data/jobs";
 import type { Client } from "@/data/clients";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -39,8 +40,8 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Dashboard() {
-  const { clients } = useClients();
-  const { expenses } = useJobs();
+  const { clients, loading: clientsLoading } = useClients();
+  const { expenses, loading: jobsLoading } = useJobs();
   const [selected, setSelected] = useState<Client | null>(null);
 
   const pendingWork = clients.filter((c) => c.status === "pending-work").length;
@@ -65,38 +66,50 @@ function Dashboard() {
       title="Dashboard"
       subtitle="A quick look at your craft table today."
     >
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard
-          label="Total clients"
-          value={`${clients.length}`}
-          icon={Users}
-          tint="bg-sage/45"
-        />
-        <StatCard
-          label="Pending work"
-          value={`${pendingWork}`}
-          icon={Hammer}
-          tint="bg-amber-soft/45"
-        />
-        <StatCard
-          label="Pending payment"
-          value={`${pendingPayment}`}
-          icon={Wallet}
-          tint="bg-rose/45"
-        />
-        <StatCard
-          label="Outstanding"
-          value={`$${outstanding.toLocaleString()}`}
-          icon={CircleDollarSign}
-          tint="bg-bluebell/45"
-        />
-        <StatCard
-          label="Spend this month"
-          value={`$${monthSpend.toLocaleString()}`}
-          icon={Receipt}
-          tint="bg-accent/60"
-        />
-      </div>
+      {clientsLoading || jobsLoading ? (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton
+              key={index}
+              variant="box"
+              className="h-28"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <StatCard
+            label="Total clients"
+            value={`${clients.length}`}
+            icon={Users}
+            tint="bg-sage/45"
+          />
+          <StatCard
+            label="Pending work"
+            value={`${pendingWork}`}
+            icon={Hammer}
+            tint="bg-amber-soft/45"
+          />
+          <StatCard
+            label="Pending payment"
+            value={`${pendingPayment}`}
+            icon={Wallet}
+            tint="bg-rose/45"
+          />
+          <StatCard
+            label="Outstanding"
+            value={`$${outstanding.toLocaleString()}`}
+            icon={CircleDollarSign}
+            tint="bg-bluebell/45"
+          />
+          <StatCard
+            label="Spend this month"
+            value={`$${monthSpend.toLocaleString()}`}
+            icon={Receipt}
+            tint="bg-accent/60"
+          />
+        </div>
+      )}
 
       <section className="mt-10">
         <div className="flex items-center justify-between gap-4">
@@ -110,15 +123,27 @@ function Dashboard() {
             All clients <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <div className="mt-6 flex flex-wrap justify-center gap-6 sm:justify-start">
-          {clients.slice(0, 4).map((client) => (
-            <StickCard
-              key={client.id}
-              client={client}
-              onSelect={setSelected}
-            />
-          ))}
-        </div>
+        {clientsLoading ? (
+          <div className="mt-6 flex flex-wrap gap-6">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton
+                key={index}
+                variant="box"
+                className="h-64 w-40"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 flex flex-wrap justify-center gap-6 sm:justify-start">
+            {clients.slice(0, 4).map((client) => (
+              <StickCard
+                key={client.id}
+                client={client}
+                onSelect={setSelected}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <ClientDetailSheet

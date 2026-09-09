@@ -11,20 +11,7 @@ export function setToken(token: string | null) {
   }
 }
 
-let activeRequestCount = 0;
-
-function notifyRequestState(delta: 1 | -1) {
-  activeRequestCount = Math.max(0, activeRequestCount + delta);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent("stickly:request-state", { detail: activeRequestCount }),
-    );
-  }
-}
-
-export function getActiveRequestCount() {
-  return activeRequestCount;
-}
+const pendingGetRequests = new Map<string, Promise<any>>();
 
 async function request(method: string, path: string, body?: any) {
   // Prefer explicit API base from env for dev/prod, fallback to same-origin relative path.
@@ -42,37 +29,44 @@ async function request(method: string, path: string, body?: any) {
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  notifyRequestState(1);
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  const text = await res.text();
+  let data: any = null;
   try {
-    const res = await fetch(url, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-
-    const text = await res.text();
-    let data: any = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch (e) {
-      data = text;
-    }
-
-    if (!res.ok) {
-      const err = new Error(
-        data?.message || res.statusText || "Request failed",
-      );
-      throw Object.assign(err, { status: res.status, data });
-    }
-
-    return data;
-  } finally {
-    notifyRequestState(-1);
+    data = text ? JSON.parse(text) : null;
+  } catch (e) {
+    data = text;
   }
+
+  if (!res.ok) {
+    const err = new Error(data?.message || res.statusText || "Request failed");
+    throw Object.assign(err, { status: res.status, data });
+  }
+
+  return data;
+}
+
+function get(path: string) {
+  const key = `${getToken() ?? ""}:${path}`;
+  const pending = pendingGetRequests.get(key);
+  if (pending) return pending;
+
+  const requestPromise = request("GET", path);
+  pendingGetRequests.set(key, requestPromise);
+  void requestPromise.then(
+    () => pendingGetRequests.delete(key),
+    () => pendingGetRequests.delete(key),
+  );
+  return requestPromise;
 }
 
 export const api = {
-  get: (path: string) => request("GET", path),
+  get,
   post: (path: string, body?: any) => request("POST", path, body),
   put: (path: string, body?: any) => request("PUT", path, body),
   patch: (path: string, body?: any) => request("PATCH", path, body),
@@ -313,6 +307,37 @@ export async function updateJobApi(
 
 export async function deleteJobApi(id: string) {
   return await api.del(`/v1/jobs/${id}`);
+}
+
+export type MomentPayload = {
+  title: string;
+  info?: string;
+  scheduled_date: string;
+  hour?: number | null;
+  duration?: number;
+};
+
+export async function getMoments(week?: string) {
+  const query = week ? `?week=${encodeURIComponent(week)}` : "";
+  const res = await api.get(`/v1/moments${query}`);
+  return res?.data || res || [];
+}
+
+export async function createMoment(payload: MomentPayload) {
+  const res = await api.post("/v1/moments", payload);
+  return res?.data || res;
+}
+
+export async function updateMoment(
+  id: string,
+  payload: Partial<MomentPayload>,
+) {
+  const res = await api.patch(`/v1/moments/${id}`, payload);
+  return res?.data || res;
+}
+
+export async function deleteMoment(id: string) {
+  return await api.del(`/v1/moments/${id}`);
 }
 
 export async function fetchExpenses() {
