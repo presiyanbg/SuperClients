@@ -30,8 +30,8 @@ class StoreJobRequest extends FormRequest
             'work_status_id' => ['required', 'uuid', 'exists:job_work_statuses,id'],
             'scheduled_date' => ['required', 'date_format:Y-m-d'],
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'hour' => ['nullable', 'integer', 'min:0', 'max:23'],
-            'duration' => ['nullable', 'integer', 'min:0'],
+            'hour' => ['nullable', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
+            'duration' => ['nullable', 'numeric', 'min:0.5', 'multiple_of:0.5'],
         ];
     }
 }

@@ -17,6 +17,42 @@ use Illuminate\Http\Request;
 
 class JobController extends Controller
 {
+    public function calendar(Request $request)
+    {
+        $week = (string) $request->query('week');
+        preg_match('/^(\d{4})-W(\d{2})$/', $week, $parts);
+        $start = count($parts) === 3
+            ? CarbonImmutable::now()->setISODate((int) $parts[1], (int) $parts[2], 1)
+            : null;
+
+        if (! $start || $start->format('o-\\WW') !== $week) {
+            abort(422, 'The week must use the YYYY-WW format.');
+        }
+
+        $jobs = Job::with(['workStatus', 'group'])
+            ->whereNotNull('hour')
+            ->whereBetween('scheduled_date', [
+                $start->toDateString(),
+                $start->endOfWeek()->toDateString(),
+            ])
+            ->orderBy('scheduled_date')
+            ->orderBy('hour')
+            ->get();
+
+        return JobResource::collection($jobs);
+    }
+
+    public function unassigned()
+    {
+        $jobs = Job::with(['workStatus', 'group'])
+            ->whereNull('hour')
+            ->orderBy('scheduled_date')
+            ->orderBy('created_at')
+            ->paginate(10);
+
+        return JobResource::collection($jobs);
+    }
+
     public function index(Request $request)
     {
         $query = Job::with(['workStatus', 'group']);
@@ -38,6 +74,44 @@ class JobController extends Controller
             $to = $request->query('to');
             if ($from) $query->where('scheduled_date', '>=', $from);
             if ($to) $query->where('scheduled_date', '<=', $to);
+        }
+
+        if ($request->filled('client_id')) {
+            $query->where('client_id', $request->query('client_id'));
+        }
+
+        if ($request->filled('due_month')) {
+            $month = (string) $request->query('due_month');
+            $start = CarbonImmutable::createFromFormat('!Y-m', $month);
+
+            if (! $start || $start->format('Y-m') !== $month) {
+                abort(422, 'The month must use the YYYY-MM format.');
+            }
+
+            $query->whereBetween('due_date', [
+                $start->startOfMonth()->toDateString(),
+                $start->endOfMonth()->toDateString(),
+            ]);
+        }
+
+        if ($request->filled('scheduled_month')) {
+            $month = (string) $request->query('scheduled_month');
+            $start = CarbonImmutable::createFromFormat('!Y-m', $month);
+
+            if (! $start || $start->format('Y-m') !== $month) {
+                abort(422, 'The scheduled month must use the YYYY-MM format.');
+            }
+
+            $query->whereBetween('scheduled_date', [
+                $start->startOfMonth()->toDateString(),
+                $start->endOfMonth()->toDateString(),
+            ]);
+        }
+
+        if ($request->filled('page')) {
+            return JobResource::collection(
+                $query->orderBy('due_date')->orderBy('title')->paginate(10),
+            );
         }
 
         $jobs = $query->orderBy('scheduled_date')->get();

@@ -28,8 +28,8 @@ class UpdateJobRequest extends FormRequest
             'work_status_id' => ['sometimes', 'required', 'uuid', 'exists:job_work_statuses,id'],
             'scheduled_date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'hour' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:23'],
-            'duration' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'hour' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
+            'duration' => ['sometimes', 'nullable', 'numeric', 'min:0.5', 'multiple_of:0.5'],
         ];
     }
 }

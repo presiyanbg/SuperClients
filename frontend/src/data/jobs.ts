@@ -57,6 +57,34 @@ export const weekDays: Array<{ date: string; label: string; short: string }> = [
   { date: "2026-08-07", label: "Friday", short: "Fri 7" },
 ];
 
+const weekdayLabels = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const weekdayShortLabels = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+export function getWeekDays(start: string) {
+  const date = new Date(`${start}T00:00:00Z`);
+  return weekdayLabels.map((label, index) => {
+    const day = new Date(date);
+    day.setUTCDate(date.getUTCDate() + index);
+    const dateString = day.toISOString().slice(0, 10);
+    return {
+      date: dateString,
+      label,
+      short: `${weekdayShortLabels[index]} ${day.getUTCDate()}`,
+    };
+  });
+}
+
+export function isoWeekKey(dateString: string) {
+  const date = new Date(`${dateString}T00:00:00Z`);
+  const day = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(
+    (((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7,
+  );
+  return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
 export const demoJobs: Job[] = [
   {
     id: "j1",

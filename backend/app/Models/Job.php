@@ -35,8 +35,8 @@ class Job extends Model
     protected $casts = [
         'scheduled_date' => 'date',
         'due_date' => 'date',
-        'hour' => 'integer',
-        'duration' => 'integer',
+        'hour' => 'float',
+        'duration' => 'float',
     ];
 
     protected static function booted()

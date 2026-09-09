@@ -35,6 +35,12 @@ type JobsContextValue = {
   payments: JobPayment[];
   loading: boolean;
   moveJob: (jobId: string, date: string, hour: number) => Promise<void>;
+  resizeJob: (
+    jobId: string,
+    date: string,
+    hour: number,
+    duration: number,
+  ) => Promise<void>;
   addJob: (
     job: Omit<Job, "id" | "number"> & { number: number },
   ) => Promise<void>;
@@ -123,8 +129,11 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   const refreshData = async () => {
     try {
       setLoading(true);
+      const shouldLoadJobs =
+        typeof window === "undefined" ||
+        !["/jobs", "/calendar"].includes(window.location.pathname);
       const [apiJobs, apiExpenses, apiPayments] = await Promise.all([
-        fetchJobs(),
+        shouldLoadJobs ? fetchJobs() : Promise.resolve([]),
         fetchExpenses(),
         fetchPayments(),
       ]);
@@ -252,6 +261,26 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const resizeJob = async (
+    jobId: string,
+    date: string,
+    hour: number,
+    duration: number,
+  ) => {
+    setJobs((prev) =>
+      prev.map((job) =>
+        job.id === jobId
+          ? { ...job, scheduledDate: date, hour, duration }
+          : job,
+      ),
+    );
+    try {
+      await patchJobScheduleApi(jobId, date, hour, duration);
+    } catch {
+      // Ignore API error for optimistic update
+    }
+  };
+
   const addJob = async (
     jobData: Omit<Job, "id" | "number"> & { number: number },
   ) => {
@@ -330,6 +359,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       payments,
       loading,
       moveJob,
+      resizeJob,
       addJob,
       addJobGroup,
       updateJob,

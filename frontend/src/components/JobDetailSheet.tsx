@@ -58,17 +58,17 @@ export function JobDetailSheet({
 
   const day = job
     ? new Date(`${job.scheduledDate}T00:00:00`).toLocaleDateString(undefined, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    })
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      })
     : "";
   const dueDay = job
     ? new Date(`${job.dueDate}T00:00:00`).toLocaleDateString(undefined, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    })
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      })
     : "";
 
   return (

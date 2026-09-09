@@ -234,6 +234,44 @@ export async function fetchJobs() {
   return res?.data || res || [];
 }
 
+export async function fetchJobsPage(
+  page: number,
+  clientId?: string,
+  dueMonth?: string,
+  scheduledMonth?: string,
+) {
+  const clientQuery = clientId ? `&client_id=${clientId}` : "";
+  const dueMonthQuery = dueMonth
+    ? `&due_month=${encodeURIComponent(dueMonth)}`
+    : "";
+  const scheduledMonthQuery = scheduledMonth
+    ? `&scheduled_month=${encodeURIComponent(scheduledMonth)}`
+    : "";
+  const res = await api.get(
+    `/v1/jobs?page=${page}${clientQuery}${dueMonthQuery}${scheduledMonthQuery}`,
+  );
+  return {
+    jobs: res?.data || [],
+    lastPage: res?.meta?.last_page || 1,
+    total: res?.meta?.total || 0,
+  };
+}
+
+export async function fetchCalendarJobs(week: string) {
+  const res = await api.get(`/v1/jobs/calendar?week=${week}`);
+  return res?.data || res || [];
+}
+
+export async function fetchUnassignedJobs(page: number) {
+  const res = await api.get(`/v1/jobs/unassigned?page=${page}`);
+  return {
+    jobs: res?.data || [],
+    currentPage: res?.meta?.current_page || page,
+    lastPage: res?.meta?.last_page || 1,
+    total: res?.meta?.total || 0,
+  };
+}
+
 export async function createJob(payload: {
   client_id: string;
   number: number;
@@ -331,10 +369,12 @@ export async function patchJobScheduleApi(
   id: string,
   scheduledDate: string,
   hour: number,
+  duration?: number,
 ) {
   const res = await api.patch(`/v1/jobs/${id}/schedule`, {
     scheduled_date: scheduledDate,
     hour,
+    ...(duration === undefined ? {} : { duration }),
   });
   return res?.data || res;
 }

@@ -21,9 +21,11 @@ const hours = Array.from({ length: 10 }, (_, index) => index + 8);
 export function AddJobDialog({
   job,
   trigger,
+  onJobAdded,
 }: {
   job?: Job;
   trigger?: React.ReactNode;
+  onJobAdded?: () => void | Promise<void>;
 }) {
   const { clients } = useClients();
   const { addJob, addJobGroup, updateJob } = useJobs();
@@ -104,6 +106,7 @@ export function AddJobDialog({
     else if (itemCount > 1)
       await addJobGroup({ ...data, quantity: itemCount, distributeDueDates });
     else await addJob(data);
+    if (!job) await onJobAdded?.();
     reset();
     setOpen(false);
   };
@@ -262,8 +265,9 @@ export function AddJobDialog({
             <Field label="Duration (hours)">
               <input
                 type="number"
-                min="1"
+                min="0.5"
                 max="10"
+                step="0.5"
                 className={fieldClass}
                 value={duration}
                 onChange={(event) => setDuration(event.target.value)}

@@ -29,15 +29,48 @@ class JobSchedulePatchTest extends TestCase
 
         $response = $this->patchJson('/api/v1/jobs/' . $job->id . '/schedule', [
             'date' => '2026-09-10',
-            'hour' => 14,
+            'hour' => 12.5,
         ]);
 
         $response->assertOk()
             ->assertJsonPath('data.date', '2026-09-10')
-            ->assertJsonPath('data.hour', 14);
+            ->assertJsonPath('data.hour', 12.5);
         $this->assertDatabaseHas('jobs_main', [
             'id' => $job->id,
-            'hour' => 14,
+            'hour' => 12.5,
+        ]);
+    }
+
+    public function test_schedule_patch_rejects_overlapping_jobs(): void
+    {
+        $this->seed(StatusLookupSeeder::class);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $job = Job::factory()->create([
+            'client_id' => $client->id,
+            'scheduled_date' => '2026-09-10',
+            'hour' => 9,
+            'duration' => 3,
+        ]);
+        Job::factory()->create([
+            'client_id' => $client->id,
+            'scheduled_date' => '2026-09-10',
+            'hour' => 13,
+            'duration' => 1,
+        ]);
+
+        $response = $this->patchJson('/api/v1/jobs/' . $job->id . '/schedule', [
+            'scheduled_date' => '2026-09-10',
+            'hour' => 11,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('hour');
+        $this->assertDatabaseHas('jobs_main', [
+            'id' => $job->id,
+            'hour' => 9,
         ]);
     }
 }

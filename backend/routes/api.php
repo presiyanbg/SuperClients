@@ -18,6 +18,8 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
     Route::apiResource('client-statuses', ClientStatusController::class);
     Route::apiResource('job-work-statuses', JobWorkStatusController::class);
     Route::apiResource('expense-statuses', ExpenseStatusController::class);
+    Route::get('jobs/calendar', [JobController::class, 'calendar']);
+    Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);
     Route::post('jobs/group', [JobController::class, 'storeGroup']);
     Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
@@ -47,6 +49,8 @@ Route::middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(func
     Route::apiResource('client-statuses', ClientStatusController::class);
     Route::apiResource('job-work-statuses', JobWorkStatusController::class);
     Route::apiResource('expense-statuses', ExpenseStatusController::class);
+    Route::get('jobs/calendar', [JobController::class, 'calendar']);
+    Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);
     Route::post('jobs/group', [JobController::class, 'storeGroup']);
     Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
