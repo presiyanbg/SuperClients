@@ -24,8 +24,8 @@ function Register() {
     try {
       await register(name, email, password, passwordConfirmation);
       navigate({ to: "/dashboard" });
-    } catch (err: any) {
-      setError(err?.data?.message || err?.message || "Registration failed");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
       setLoading(false);
     }

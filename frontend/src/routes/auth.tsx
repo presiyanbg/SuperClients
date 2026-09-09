@@ -53,8 +53,8 @@ function AuthPage() {
         await register(name, email, password, passwordConfirmation);
       }
       navigate({ to: "/dashboard" });
-    } catch (err: any) {
-      setError(err?.data?.message || err?.message || "Authentication failed");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
       setLoading(false);
     }
@@ -94,7 +94,9 @@ function AuthPage() {
           <Tabs
             defaultValue="login"
             value={mode}
-            onValueChange={(v) => setMode(v as any)}
+            onValueChange={(value) =>
+              setMode(value === "register" ? "register" : "login")
+            }
             className="w-full"
           >
             <TabsList className="grid w-full grid-cols-2 rounded-full bg-accent p-1">

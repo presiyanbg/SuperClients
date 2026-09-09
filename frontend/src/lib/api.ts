@@ -11,9 +11,9 @@ export function setToken(token: string | null) {
   }
 }
 
-const pendingGetRequests = new Map<string, Promise<any>>();
+const pendingGetRequests = new Map();
 
-async function request(method: string, path: string, body?: any) {
+async function request(method: string, path: string, body?: unknown) {
   // Prefer explicit API base from env for dev/prod, fallback to same-origin relative path.
   const apiBase = (import.meta.env.VITE_API_BASE as string) || "";
   const relativePath = path.startsWith("/api")
@@ -36,7 +36,7 @@ async function request(method: string, path: string, body?: any) {
   });
 
   const text = await res.text();
-  let data: any = null;
+  let data = null;
   try {
     data = text ? JSON.parse(text) : null;
   } catch (e) {
@@ -67,9 +67,9 @@ function get(path: string) {
 
 export const api = {
   get,
-  post: (path: string, body?: any) => request("POST", path, body),
-  put: (path: string, body?: any) => request("PUT", path, body),
-  patch: (path: string, body?: any) => request("PATCH", path, body),
+  post: (path: string, body?: unknown) => request("POST", path, body),
+  put: (path: string, body?: unknown) => request("PUT", path, body),
+  patch: (path: string, body?: unknown) => request("PATCH", path, body),
   del: (path: string) => request("DELETE", path),
   setToken,
   getToken,

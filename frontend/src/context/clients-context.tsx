@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Client } from "@/data/clients";
+import { type Client, type ClientStatus } from "@/data/clients";
 import {
   archiveClient as archiveClientApi,
   fetchClientStatuses,
@@ -16,6 +16,18 @@ import {
   updateClient as updateClientApi,
 } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+
+type ApiClient = {
+  id: string;
+  name?: string;
+  company?: string;
+  email?: string;
+  phone?: string;
+  status?: ClientStatus | { key?: ClientStatus };
+  project?: string;
+  notes?: string;
+  payments?: Client["payments"];
+};
 
 type ClientsContextValue = {
   clients: Client[];
@@ -33,7 +45,7 @@ type ClientsContextValue = {
 
 const ClientsContext = createContext<ClientsContextValue | null>(null);
 
-function normalizeClient(c: any, archived = false): Client {
+function normalizeClient(c: ApiClient, archived = false): Client {
   return {
     id: c.id,
     name: c.name || "Untitled Client",
@@ -82,7 +94,8 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
       }),
     );
     const defaultStatus =
-      statuses.find((status: any) => status.key === "active") || statuses[0];
+      statuses.find((status: { key: string }) => status.key === "active") ||
+      statuses[0];
     const created = await createClient({
       name: clientData.name,
       email: clientData.email,
@@ -91,7 +104,7 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
       client_status_id: defaultStatus?.id,
     });
     if (created?.id) {
-      queryClient.setQueryData<any[]>(
+      queryClient.setQueryData<ApiClient[]>(
         queryKeys.clients(false),
         (current = []) => [{ ...created, ...clientData }, ...current],
       );
@@ -106,7 +119,9 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
         queryFn: fetchClientStatuses,
       }),
     );
-    const status = statuses.find((item: any) => item.key === clientData.status);
+    const status = statuses.find(
+      (item: { key: string }) => item.key === clientData.status,
+    );
     const updated = await updateClientApi(clientData.id, {
       name: clientData.name,
       email: clientData.email,
@@ -115,12 +130,14 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
       client_status_id: status?.id,
     });
     if (updated?.id) {
-      queryClient.setQueriesData<any[]>({ queryKey: ["clients"] }, (current) =>
-        current?.map((client) =>
-          client.id === clientData.id
-            ? { ...client, ...updated, ...clientData }
-            : client,
-        ),
+      queryClient.setQueriesData<ApiClient[]>(
+        { queryKey: ["clients"] },
+        (current) =>
+          current?.map((client) =>
+            client.id === clientData.id
+              ? { ...client, ...updated, ...clientData }
+              : client,
+          ),
       );
     }
     await queryClient.invalidateQueries({ queryKey: ["clients"] });
@@ -132,16 +149,18 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
 
   const archiveClient = async (clientId: string) => {
     await archiveClientApi(clientId);
-    queryClient.setQueryData<any[]>(queryKeys.clients(false), (current = []) =>
-      current.filter((client) => client.id !== clientId),
+    queryClient.setQueryData<ApiClient[]>(
+      queryKeys.clients(false),
+      (current = []) => current.filter((client) => client.id !== clientId),
     );
     await queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
   const restoreClient = async (clientId: string) => {
     await restoreClientApi(clientId);
-    queryClient.setQueryData<any[]>(queryKeys.clients(true), (current = []) =>
-      current.filter((client) => client.id !== clientId),
+    queryClient.setQueryData<ApiClient[]>(
+      queryKeys.clients(true),
+      (current = []) => current.filter((client) => client.id !== clientId),
     );
     await queryClient.invalidateQueries({ queryKey: ["clients"] });
   };

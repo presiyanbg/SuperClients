@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Job, type JobPayment } from "@/data/jobs";
+import { type ClientStatus } from "@/data/clients";
 import {
   totalsForJob,
   type Expense,
@@ -27,6 +28,55 @@ import {
   invalidateJobQueries,
   queryKeys,
 } from "@/lib/query-cache";
+
+type ApiJob = {
+  id: string;
+  clientId?: string;
+  client_id?: string;
+  number?: number;
+  title?: string;
+  info?: string;
+  workStatusId?: string;
+  work_status_id?: string;
+  workStatus?: { id?: string; key?: ClientStatus };
+  status?: ClientStatus;
+  scheduledDate?: string;
+  scheduled_date?: string;
+  date?: string;
+  dueDate?: string;
+  due_date?: string;
+  hour?: number | string | null;
+  duration?: number;
+  jobGroupId?: string | null;
+  job_group_id?: string | null;
+  jobGroup?: Job["jobGroup"];
+};
+
+type ApiExpense = {
+  id: string;
+  jobId?: string | null;
+  job_id?: string | null;
+  label?: string;
+  amount?: number | string;
+  date?: string;
+  category?: Expense["category"];
+  billable?: boolean;
+  markup?: number | null;
+  rebillPaid?: boolean;
+  rebill_paid?: boolean;
+};
+
+type ApiPayment = {
+  id: string;
+  clientId?: string;
+  client_id?: string;
+  jobId?: string | null;
+  job_id?: string | null;
+  label?: string;
+  amount?: number | string;
+  date?: string;
+  paid?: boolean;
+};
 
 type JobsContextValue = {
   jobs: Job[];
@@ -72,7 +122,7 @@ type JobsContextValue = {
 
 const JobsContext = createContext<JobsContextValue | null>(null);
 
-function normalizeJob(j: any): Job {
+function normalizeJob(j: ApiJob): Job {
   return {
     id: j.id,
     clientId: j.clientId || j.client_id || "",
@@ -83,9 +133,15 @@ function normalizeJob(j: any): Job {
     status:
       (typeof j.status === "string" ? j.status : j.workStatus?.key) ||
       "pending-work",
-    scheduledDate: j.scheduledDate || j.date || "2026-08-03",
+    scheduledDate:
+      j.scheduledDate || j.scheduled_date || j.date || "2026-08-03",
     dueDate:
-      j.dueDate || j.due_date || j.scheduledDate || j.date || "2026-08-03",
+      j.dueDate ||
+      j.due_date ||
+      j.scheduledDate ||
+      j.scheduled_date ||
+      j.date ||
+      "2026-08-03",
     hour: j.hour == null ? null : Number(j.hour),
     duration: j.duration ?? 1,
     jobGroupId: j.jobGroupId || j.job_group_id || null,
@@ -93,27 +149,33 @@ function normalizeJob(j: any): Job {
   };
 }
 
-function normalizeExpense(e: any): Expense {
+function normalizeExpense(e: ApiExpense): Expense {
   return {
     id: e.id,
     jobId: e.jobId || e.job_id || "",
     label: e.label || "Expense",
-    amount: typeof e.amount === "number" ? e.amount : parseFloat(e.amount) || 0,
+    amount:
+      typeof e.amount === "number"
+        ? e.amount
+        : parseFloat(String(e.amount)) || 0,
     date: e.date || "2026-08-03",
     category: e.category || "materials",
     billable: !!e.billable,
-    markup: e.markup,
+    markup: e.markup ?? undefined,
     rebillPaid: !!(e.rebillPaid ?? e.rebill_paid),
   };
 }
 
-function normalizePayment(p: any): JobPayment {
+function normalizePayment(p: ApiPayment): JobPayment {
   return {
     id: p.id,
     clientId: p.clientId || p.client_id || "",
-    jobId: p.jobId || p.job_id || "",
+    jobId: p.jobId ?? p.job_id ?? null,
     label: p.label || "Payment",
-    amount: typeof p.amount === "number" ? p.amount : parseFloat(p.amount) || 0,
+    amount:
+      typeof p.amount === "number"
+        ? p.amount
+        : parseFloat(String(p.amount)) || 0,
     date: p.date || "",
     paid: !!p.paid,
   };

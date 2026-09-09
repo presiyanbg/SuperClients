@@ -20,6 +20,10 @@ const collections: Array<{ value: StatusCollection; label: string }> = [
   { value: "expense-statuses", label: "Expense statuses" },
 ];
 
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 export function StatusManager() {
   const [hydrated, setHydrated] = useState(false);
   const [collection, setCollection] =
@@ -68,8 +72,8 @@ export function StatusManager() {
       });
       setEditingId(null);
       await refreshStatuses();
-    } catch (saveError: any) {
-      setError(saveError?.message || "Unable to update status.");
+    } catch (saveError: unknown) {
+      setError(errorMessage(saveError, "Unable to update status."));
     } finally {
       setBusy(false);
     }
@@ -87,8 +91,8 @@ export function StatusManager() {
       setNewKey("");
       setNewLabel("");
       await refreshStatuses();
-    } catch (createError: any) {
-      setError(createError?.message || "Unable to create status.");
+    } catch (createError: unknown) {
+      setError(errorMessage(createError, "Unable to create status."));
     } finally {
       setBusy(false);
     }
@@ -99,8 +103,8 @@ export function StatusManager() {
       setBusy(true);
       await deleteStatus(collection, status.id);
       await refreshStatuses();
-    } catch (deleteError: any) {
-      setError(deleteError?.message || "Unable to delete status.");
+    } catch (deleteError: unknown) {
+      setError(errorMessage(deleteError, "Unable to delete status."));
     } finally {
       setBusy(false);
     }

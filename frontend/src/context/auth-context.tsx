@@ -13,18 +13,22 @@ import {
   queryKeys,
 } from "@/lib/query-cache";
 
-type User = any;
+type User = {
+  id: number;
+  name: string;
+  email: string;
+};
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<any>;
+  login: (email: string, password: string) => Promise<unknown>;
   register: (
     name: string,
     email: string,
     password: string,
     password_confirmation: string,
-  ) => Promise<any>;
+  ) => Promise<unknown>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
