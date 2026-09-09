@@ -22,6 +22,25 @@
   - Combine Tailwind CSS classes with `cn()` utility (`clsx` + `tailwind-merge`).
   - Use Radix UI primitives with Tailwind CSS for component styling.
   - Manage application state via React Context and TanStack Query.
+  - In `.tsx` files, place each JSX/HTML prop on its own line when an element has props.
+  - In `.tsx` files, place JSX text content on its own line. For example:
+    ```tsx
+    <h3>
+      test
+    </h3>
+    ```
+  - In `.tsx` files, separate sibling JSX elements with a blank line.
+    ```tsx
+    <section>
+      <h3>
+        test
+      </h3>
+
+      <p>
+        description
+      </p>
+    </section>
+    ```
 - **Backend Patterns**:
   - Delegate request validation to dedicated `FormRequest` classes (`StoreClientRequest`).
   - Wrap API responses in `JsonResource` objects (`ClientResource`).
