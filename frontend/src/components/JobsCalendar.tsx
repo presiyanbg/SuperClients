@@ -405,7 +405,7 @@ export function JobsCalendar({
                       aria-pressed={active}
                       className={cn(
                         "absolute inset-x-0 flex cursor-grab flex-col items-start overflow-hidden rounded-2xl px-2.5 py-1.5 text-left active:cursor-grabbing",
-                        "craft-shadow transition-all duration-200 hover:-translate-y-0.5 hover:craft-shadow-lift",
+                        "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
@@ -544,7 +544,7 @@ export function JobsCalendar({
                       aria-pressed={activeMomentId === moment.id}
                       className={cn(
                         "absolute inset-x-0 z-20 flex flex-col items-start overflow-hidden rounded-2xl border-2 border-primary/60 bg-primary/50 px-2.5 py-1.5 text-left text-foreground",
-                        "craft-shadow transition-all duration-200 hover:-translate-y-0.5 hover:craft-shadow-lift",
+                        "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",

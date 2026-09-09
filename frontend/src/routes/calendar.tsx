@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
@@ -64,44 +64,82 @@ function JobsPage() {
   const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
   const draggedUnassignedJobRef = useRef<string | null>(null);
   const hasLoadedCalendarRef = useRef(false);
+  const calendarRenderRef = useRef(0);
   const selectedWeekDays = getWeekDays(selectedWeekStart);
   const week = isoWeekKey(selectedWeekStart);
+
+  const staggerCalendarItems = useCallback(
+    (jobs: Job[], moments: Moment[]) => {
+      const renderId = calendarRenderRef.current + 1;
+      calendarRenderRef.current = renderId;
+      setCalendarJobs([]);
+      setCalendarMoments([]);
+      setCalendarLoading(false);
+
+      const items = [
+        ...jobs.map((job) => ({ kind: "job" as const, item: job })),
+        ...moments.map((moment) => ({
+          kind: "moment" as const,
+          item: moment,
+        })),
+      ].sort((left, right) => {
+        const dateOrder = left.item.scheduledDate.localeCompare(
+          right.item.scheduledDate,
+        );
+        if (dateOrder !== 0) return dateOrder;
+        return (left.item.hour ?? 0) - (right.item.hour ?? 0);
+      });
+
+      items.forEach(({ kind, item }, index) => {
+        window.setTimeout(() => {
+          if (calendarRenderRef.current !== renderId) return;
+          if (kind === "job") {
+            setCalendarJobs((current) => [...current, item]);
+            return;
+          }
+          setCalendarMoments((current) => [...current, item]);
+        }, index * 60);
+      });
+    },
+    [],
+  );
 
   const refreshCalendar = async () => {
     const [jobs, moments] = await Promise.all([
       fetchCalendarJobs(week),
       getMoments(week),
     ]);
-    setCalendarJobs(jobs);
-    setCalendarMoments(moments);
+    staggerCalendarItems(jobs, moments);
   };
 
   useEffect(() => {
     let cancelled = false;
+    calendarRenderRef.current += 1;
     setCalendarLoading(!hasLoadedCalendarRef.current);
     void Promise.all([fetchCalendarJobs(week), getMoments(week)])
       .then(([jobs, moments]) => {
         if (!cancelled) {
-          setCalendarJobs(jobs);
-          setCalendarMoments(moments);
+          staggerCalendarItems(jobs, moments);
         }
       })
       .catch(() => {
         if (!cancelled) {
+          calendarRenderRef.current += 1;
           setCalendarJobs([]);
           setCalendarMoments([]);
+          setCalendarLoading(false);
         }
       })
       .finally(() => {
         if (!cancelled) {
           hasLoadedCalendarRef.current = true;
-          setCalendarLoading(false);
         }
       });
     return () => {
       cancelled = true;
+      calendarRenderRef.current += 1;
     };
-  }, [week]);
+  }, [staggerCalendarItems, week]);
 
   useEffect(() => {
     let cancelled = false;
