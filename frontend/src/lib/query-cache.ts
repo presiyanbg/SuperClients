@@ -1,0 +1,165 @@
+import {
+  dehydrate,
+  hydrate,
+  QueryCache,
+  QueryClient,
+  type DehydratedState,
+  type QueryKey,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import { getToken } from "@/lib/api";
+
+const CACHE_BUSTER = "v1";
+const CACHE_PREFIX = "stickly-query-cache:";
+const PERSIST_MAX_AGE = 1000 * 60 * 60 * 24;
+
+export const cacheTtls = {
+  user: 1000 * 60 * 5,
+  clients: 1000 * 60,
+  statuses: 1000 * 60 * 10,
+  jobs: 1000 * 60,
+  finance: 1000 * 60,
+  calendar: 1000 * 30,
+} as const;
+
+type CacheResource = keyof typeof cacheTtls;
+
+export const queryKeys = {
+  user: ["user"] as const,
+  clients: (archived: boolean) => ["clients", { archived }] as const,
+  statuses: (collection: string) => ["statuses", collection] as const,
+  jobs: {
+    all: ["jobs", "all"] as const,
+    page: (params: {
+      page: number;
+      clientId?: string;
+      dueMonth?: string;
+      scheduledMonth?: string;
+    }) => ["jobs", "page", params] as const,
+    calendar: (week: string) => ["jobs", "calendar", week] as const,
+    unassigned: (page: number) => ["jobs", "unassigned", page] as const,
+  },
+  moments: (week: string) => ["moments", week] as const,
+  expenses: ["expenses"] as const,
+  payments: ["payments"] as const,
+} as const;
+
+export function cachedQueryOptions<T>(
+  resource: CacheResource,
+  options: {
+    queryKey: QueryKey;
+    queryFn: () => Promise<T>;
+    enabled?: boolean;
+  },
+) {
+  return {
+    ...options,
+    staleTime: cacheTtls[resource],
+    gcTime: PERSIST_MAX_AGE,
+    refetchOnMount: "always" as const,
+    refetchOnWindowFocus: true,
+  };
+}
+
+type PersistedQueryCache = {
+  buster: string;
+  timestamp: number;
+  clientState: DehydratedState;
+};
+
+function storageKey() {
+  const token = getToken();
+  return token ? `${CACHE_PREFIX}${encodeURIComponent(token)}` : null;
+}
+
+function restoreQueryCache(queryClient: QueryClient) {
+  if (typeof window === "undefined") return;
+  const key = storageKey();
+  if (!key) return;
+
+  try {
+    const saved = JSON.parse(
+      window.localStorage.getItem(key) || "null",
+    ) as PersistedQueryCache | null;
+    if (
+      saved?.buster !== CACHE_BUSTER ||
+      Date.now() - saved.timestamp > PERSIST_MAX_AGE
+    ) {
+      window.localStorage.removeItem(key);
+      return;
+    }
+    hydrate(queryClient, saved.clientState);
+  } catch {
+    window.localStorage.removeItem(key);
+  }
+}
+
+function persistQueryCache(queryClient: QueryClient) {
+  if (typeof window === "undefined") return;
+  const key = storageKey();
+  if (!key) return;
+
+  try {
+    const payload: PersistedQueryCache = {
+      buster: CACHE_BUSTER,
+      timestamp: Date.now(),
+      clientState: dehydrate(queryClient),
+    };
+    window.localStorage.setItem(key, JSON.stringify(payload));
+  } catch {
+    // Storage may be unavailable or full; in-memory caching still works.
+  }
+}
+
+export function createAppQueryClient() {
+  const queryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        if (query.state.data !== undefined) {
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "Couldn’t refresh cached data.",
+          );
+        }
+      },
+    }),
+    defaultOptions: {
+      queries: {
+        retry: 1,
+        refetchOnReconnect: true,
+      },
+    },
+  });
+
+  return queryClient;
+}
+
+/**
+ * Restores browser-only cached data after React has hydrated the server HTML.
+ * Calling this while creating the router makes cached user data available during
+ * the client's first render, which can differ from the server render.
+ */
+export function initializeQueryCachePersistence(queryClient: QueryClient) {
+  if (typeof window === "undefined") return () => undefined;
+
+  restoreQueryCache(queryClient);
+  const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+    persistQueryCache(queryClient);
+  });
+  persistQueryCache(queryClient);
+
+  return unsubscribe;
+}
+
+export function clearPersistedQueryCache() {
+  if (typeof window === "undefined") return;
+  for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
+    const key = window.localStorage.key(index);
+    if (key?.startsWith(CACHE_PREFIX)) window.localStorage.removeItem(key);
+  }
+}
+
+export async function invalidateJobQueries(queryClient: QueryClient) {
+  await queryClient.invalidateQueries({ queryKey: ["jobs"] });
+}

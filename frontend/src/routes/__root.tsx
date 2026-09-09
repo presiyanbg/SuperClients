@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useIsFetching,
+} from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -13,11 +17,13 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppSidebar } from "@/components/AppSidebar";
+import { MainLoader } from "@/components/MainLoader";
 import { ClientsProvider } from "@/context/clients-context";
 import { AuthProvider } from "@/context/auth-context";
 import { ThemeProvider } from "@/context/theme-context";
 import { JobsProvider } from "@/context/jobs-context";
 import { Toaster } from "@/components/ui/sonner";
+import { initializeQueryCachePersistence } from "@/lib/query-cache";
 
 function NotFoundComponent() {
   return (
@@ -145,7 +151,10 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isNavigating = useRouterState({ select: (s) => s.isLoading });
   const showAppShell = pathname !== "/" && pathname !== "/auth";
+
+  useEffect(() => initializeQueryCachePersistence(queryClient), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -153,14 +162,41 @@ function RootComponent() {
         <AuthProvider>
           <ClientsProvider>
             <JobsProvider>
-              {showAppShell && <AppSidebar />}
-              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-              <Outlet />
-              <Toaster />
+              <AppContent
+                showAppShell={showAppShell}
+                isNavigating={isNavigating}
+              />
             </JobsProvider>
           </ClientsProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
+  );
+}
+
+function AppContent({
+  showAppShell,
+  isNavigating,
+}: {
+  showAppShell: boolean;
+  isNavigating: boolean;
+}) {
+  const isInitialDataLoading =
+    useIsFetching({
+      predicate: (query) => query.state.data === undefined,
+    }) > 0;
+  const showMainLoader = showAppShell && (isNavigating || isInitialDataLoading);
+
+  return (
+    <>
+      {showAppShell && <AppSidebar />}
+
+      {showMainLoader && <MainLoader />}
+
+      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <Outlet />
+
+      <Toaster />
+    </>
   );
 }

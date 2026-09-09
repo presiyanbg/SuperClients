@@ -1,10 +1,17 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchCurrentUser,
+  getToken,
   login as apiLogin,
   register as apiRegister,
   logout as apiLogout,
 } from "@/lib/api";
+import {
+  cachedQueryOptions,
+  clearPersistedQueryCache,
+  queryKeys,
+} from "@/lib/query-cache";
 
 type User = any;
 
@@ -25,29 +32,28 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const userQuery = useQuery(
+    cachedQueryOptions("user", {
+      queryKey: queryKeys.user,
+      queryFn: fetchCurrentUser,
+      enabled: Boolean(getToken()),
+    }),
+  );
 
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      setLoading(true);
-      try {
-        const u = await fetchCurrentUser();
-        if (mounted) setUser(u);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  async function loadCurrentUser() {
+    return await queryClient.fetchQuery(
+      cachedQueryOptions("user", {
+        queryKey: queryKeys.user,
+        queryFn: fetchCurrentUser,
+      }),
+    );
+  }
 
   async function login(email: string, password: string) {
     const res = await apiLogin(email, password);
-    const u = await fetchCurrentUser();
-    setUser(u);
+    queryClient.removeQueries({ queryKey: queryKeys.user });
+    await loadCurrentUser();
     return res;
   }
 
@@ -58,28 +64,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     password_confirmation: string,
   ) {
     const res = await apiRegister(name, email, password, password_confirmation);
-    const u = await fetchCurrentUser();
-    setUser(u);
+    queryClient.removeQueries({ queryKey: queryKeys.user });
+    await loadCurrentUser();
     return res;
   }
 
   async function logout() {
+    clearPersistedQueryCache();
+    queryClient.clear();
     try {
       await apiLogout();
-    } catch (e) {
-      // ignore
+    } catch {
+      // A local logout still succeeds when the server session has expired.
     }
-    setUser(null);
   }
 
   async function refresh() {
-    const u = await fetchCurrentUser();
-    setUser(u);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.user });
+    await userQuery.refetch();
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, refresh }}
+      value={{
+        user: userQuery.data ?? null,
+        loading: userQuery.isPending && userQuery.data === undefined,
+        login,
+        register,
+        logout,
+        refresh,
+      }}
     >
       {children}
     </AuthContext.Provider>

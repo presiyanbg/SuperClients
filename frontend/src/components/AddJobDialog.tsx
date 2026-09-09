@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -14,10 +15,12 @@ import { fetchStatuses, type ApiStatus } from "@/lib/api";
 import { weekStart, type Job } from "@/data/jobs";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
 const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
+const emptyStatuses: ApiStatus[] = [];
 
 function formatTime(value: number) {
   const hour = Math.floor(value) % 12 || 12;
@@ -37,8 +40,6 @@ export function AddJobDialog({
   const { clients } = useClients();
   const { addJob, addJobGroup, updateJob } = useJobs();
   const [open, setOpen] = useState(false);
-  const [workStatuses, setWorkStatuses] = useState<ApiStatus[]>([]);
-  const [statusesLoading, setStatusesLoading] = useState(false);
   const [clientId, setClientId] = useState("");
   const [number, setNumber] = useState("1");
   const [quantity, setQuantity] = useState("1");
@@ -51,18 +52,21 @@ export function AddJobDialog({
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
 
+  const statusesQuery = useQuery(
+    cachedQueryOptions("statuses", {
+      queryKey: queryKeys.statuses("job-work-statuses"),
+      queryFn: () => fetchStatuses("job-work-statuses"),
+      enabled: open,
+    }),
+  );
+  const workStatuses = statusesQuery.data || emptyStatuses;
+  const statusesLoading =
+    statusesQuery.isPending && statusesQuery.data === undefined;
+
   useEffect(() => {
-    if (!open) return;
-    setStatusesLoading(true);
-    void fetchStatuses("job-work-statuses")
-      .then((work) => {
-        setWorkStatuses(work);
-        if (!job) {
-          setWorkStatusId((current) => current || work[0]?.id || "");
-        }
-      })
-      .finally(() => setStatusesLoading(false));
-  }, [open, job]);
+    if (!open || job || workStatuses.length === 0) return;
+    setWorkStatusId((current) => current || workStatuses[0]?.id || "");
+  }, [job, open, workStatuses]);
 
   useEffect(() => {
     if (!open) return;

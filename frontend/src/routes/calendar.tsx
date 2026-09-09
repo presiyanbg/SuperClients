@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { JobsCalendar } from "@/components/JobsCalendar";
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/calendar")({
   head: () => ({
@@ -49,118 +51,84 @@ export const Route = createFileRoute("/calendar")({
 
 function JobsPage() {
   const { moveJob, resizeJob } = useJobs();
+  const queryClient = useQueryClient();
+  const [hasMounted, setHasMounted] = useState(false);
   const [selectedWeekStart, setSelectedWeekStart] = useState(weekStart);
-  const [calendarJobs, setCalendarJobs] = useState<Job[]>([]);
-  const [calendarMoments, setCalendarMoments] = useState<Moment[]>([]);
-  const [calendarLoading, setCalendarLoading] = useState(true);
-  const [unassignedJobs, setUnassignedJobs] = useState<Job[]>([]);
-  const [unassignedLoading, setUnassignedLoading] = useState(true);
   const [unassignedPage, setUnassignedPage] = useState(1);
-  const [unassignedRefreshKey, setUnassignedRefreshKey] = useState(0);
-  const [unassignedLastPage, setUnassignedLastPage] = useState(1);
-  const [unassignedTotal, setUnassignedTotal] = useState(0);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [detailJob, setDetailJob] = useState<Job | null>(null);
   const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
   const draggedUnassignedJobRef = useRef<string | null>(null);
-  const hasLoadedCalendarRef = useRef(false);
-  const calendarRenderRef = useRef(0);
   const selectedWeekDays = getWeekDays(selectedWeekStart);
   const week = isoWeekKey(selectedWeekStart);
-
-  const staggerCalendarItems = useCallback(
-    (jobs: Job[], moments: Moment[]) => {
-      const renderId = calendarRenderRef.current + 1;
-      calendarRenderRef.current = renderId;
-      setCalendarJobs([]);
-      setCalendarMoments([]);
-      setCalendarLoading(false);
-
-      const items = [
-        ...jobs.map((job) => ({ kind: "job" as const, item: job })),
-        ...moments.map((moment) => ({
-          kind: "moment" as const,
-          item: moment,
-        })),
-      ].sort((left, right) => {
-        const dateOrder = left.item.scheduledDate.localeCompare(
-          right.item.scheduledDate,
-        );
-        if (dateOrder !== 0) return dateOrder;
-        return (left.item.hour ?? 0) - (right.item.hour ?? 0);
-      });
-
-      items.forEach(({ kind, item }, index) => {
-        window.setTimeout(() => {
-          if (calendarRenderRef.current !== renderId) return;
-          if (kind === "job") {
-            setCalendarJobs((current) => [...current, item]);
-            return;
-          }
-          setCalendarMoments((current) => [...current, item]);
-        }, index * 60);
-      });
-    },
-    [],
+  const calendarJobsQuery = useQuery(
+    cachedQueryOptions("calendar", {
+      queryKey: queryKeys.jobs.calendar(week),
+      queryFn: () => fetchCalendarJobs(week),
+    }),
   );
+  const momentsQuery = useQuery(
+    cachedQueryOptions("calendar", {
+      queryKey: queryKeys.moments(week),
+      queryFn: () => getMoments(week),
+    }),
+  );
+  const unassignedQuery = useQuery(
+    cachedQueryOptions("calendar", {
+      queryKey: queryKeys.jobs.unassigned(unassignedPage),
+      queryFn: () => fetchUnassignedJobs(unassignedPage),
+    }),
+  );
+  const calendarJobs: Job[] = calendarJobsQuery.data || [];
+  const calendarMoments: Moment[] = momentsQuery.data || [];
+  const unassignedJobs: Job[] = unassignedQuery.data?.jobs || [];
+  const unassignedLastPage = unassignedQuery.data?.lastPage || 1;
+  const unassignedTotal = unassignedQuery.data?.total || 0;
+  const calendarLoading =
+    !hasMounted ||
+    (calendarJobsQuery.isPending && calendarJobsQuery.data === undefined) ||
+    (momentsQuery.isPending && momentsQuery.data === undefined);
+  const unassignedLoading =
+    !hasMounted ||
+    (unassignedQuery.isPending && unassignedQuery.data === undefined);
 
-  const refreshCalendar = async () => {
-    const [jobs, moments] = await Promise.all([
-      fetchCalendarJobs(week),
-      getMoments(week),
-    ]);
-    staggerCalendarItems(jobs, moments);
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const updateCalendarJobs = (updater: (current: Job[]) => Job[]) => {
+    queryClient.setQueryData<Job[]>(
+      queryKeys.jobs.calendar(week),
+      (current = []) => updater(current),
+    );
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    calendarRenderRef.current += 1;
-    setCalendarLoading(!hasLoadedCalendarRef.current);
-    void Promise.all([fetchCalendarJobs(week), getMoments(week)])
-      .then(([jobs, moments]) => {
-        if (!cancelled) {
-          staggerCalendarItems(jobs, moments);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          calendarRenderRef.current += 1;
-          setCalendarJobs([]);
-          setCalendarMoments([]);
-          setCalendarLoading(false);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          hasLoadedCalendarRef.current = true;
-        }
-      });
-    return () => {
-      cancelled = true;
-      calendarRenderRef.current += 1;
-    };
-  }, [staggerCalendarItems, week]);
-
-  useEffect(() => {
-    let cancelled = false;
-    setUnassignedLoading(true);
-    void fetchUnassignedJobs(unassignedPage)
-      .then((result) => {
-        if (cancelled) return;
-        setUnassignedJobs(result.jobs);
-        setUnassignedLastPage(result.lastPage);
-        setUnassignedTotal(result.total);
-      })
-      .catch(() => {
-        if (!cancelled) setUnassignedJobs([]);
-      })
-      .finally(() => {
-        if (!cancelled) setUnassignedLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [unassignedPage, unassignedRefreshKey]);
+  const updateCalendarMoments = (updater: (current: Moment[]) => Moment[]) => {
+    queryClient.setQueryData<Moment[]>(
+      queryKeys.moments(week),
+      (current = []) => updater(current),
+    );
+  };
+  const updateUnassignedJobs = (updater: (current: Job[]) => Job[]) => {
+    queryClient.setQueryData<Awaited<ReturnType<typeof fetchUnassignedJobs>>>(
+      queryKeys.jobs.unassigned(unassignedPage),
+      (current) => ({
+        ...(current || {
+          jobs: [],
+          currentPage: unassignedPage,
+          lastPage: 1,
+          total: 0,
+        }),
+        jobs: updater(current?.jobs || []),
+      }),
+    );
+  };
+  const refreshCalendar = async () => {
+    await Promise.all([
+      calendarJobsQuery.refetch(),
+      momentsQuery.refetch(),
+      unassignedQuery.refetch(),
+    ]);
+  };
 
   const select = (job: Job) => {
     setActiveJobId(job.id);
@@ -179,16 +147,24 @@ function JobsPage() {
     const previousCalendar = calendarJobs;
     const previousUnassigned = unassignedJobs;
     const movedJob = { ...job, scheduledDate: date, hour };
-    setCalendarJobs((current) => {
+    void queryClient.cancelQueries({
+      queryKey: queryKeys.jobs.calendar(week),
+    });
+    void queryClient.cancelQueries({
+      queryKey: queryKeys.jobs.unassigned(unassignedPage),
+    });
+    updateCalendarJobs((current) => {
       const hasJob = current.some((item) => item.id === jobId);
       return hasJob
         ? current.map((item) => (item.id === jobId ? movedJob : item))
         : [...current, movedJob];
     });
-    setUnassignedJobs((current) => current.filter((item) => item.id !== jobId));
+    updateUnassignedJobs((current) =>
+      current.filter((item) => item.id !== jobId),
+    );
     void moveJob(jobId, date, hour).catch(() => {
-      setCalendarJobs(previousCalendar);
-      setUnassignedJobs(previousUnassigned);
+      updateCalendarJobs(() => previousCalendar);
+      updateUnassignedJobs(() => previousUnassigned);
       toast.error("Couldn’t move the job. It has been restored.");
     });
     setActiveJobId(jobId);
@@ -201,7 +177,10 @@ function JobsPage() {
     duration: number,
   ) => {
     const previousCalendar = calendarJobs;
-    setCalendarJobs((current) =>
+    void queryClient.cancelQueries({
+      queryKey: queryKeys.jobs.calendar(week),
+    });
+    updateCalendarJobs((current) =>
       current.map((item) =>
         item.id === jobId
           ? { ...item, scheduledDate: date, hour, duration }
@@ -209,7 +188,7 @@ function JobsPage() {
       ),
     );
     void resizeJob(jobId, date, hour, duration).catch(() => {
-      setCalendarJobs(previousCalendar);
+      updateCalendarJobs(() => previousCalendar);
       toast.error("Couldn’t resize the job. It has been restored.");
     });
     setActiveJobId(jobId);
@@ -221,15 +200,18 @@ function JobsPage() {
       return;
     }
     const previousMoments = calendarMoments;
-    setCalendarMoments((current) =>
+    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    updateCalendarMoments((current) =>
       current.map((item) =>
         item.id === momentId ? { ...item, scheduledDate: date, hour } : item,
       ),
     );
-    void updateMoment(momentId, { scheduled_date: date, hour }).catch(() => {
-      setCalendarMoments(previousMoments);
-      toast.error("Couldn’t move the moment. It has been restored.");
-    });
+    void updateMoment(momentId, { scheduled_date: date, hour })
+      .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+      .catch(() => {
+        updateCalendarMoments(() => previousMoments);
+        toast.error("Couldn’t move the moment. It has been restored.");
+      });
   };
 
   const resizeMoment = (
@@ -248,7 +230,8 @@ function JobsPage() {
       return;
     }
     const previousMoments = calendarMoments;
-    setCalendarMoments((current) =>
+    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    updateCalendarMoments((current) =>
       current.map((item) =>
         item.id === momentId
           ? { ...item, scheduledDate: date, hour, duration }
@@ -259,15 +242,18 @@ function JobsPage() {
       scheduled_date: date,
       hour,
       duration,
-    }).catch(() => {
-      setCalendarMoments(previousMoments);
-      toast.error("Couldn’t resize the moment. It has been restored.");
-    });
+    })
+      .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+      .catch(() => {
+        updateCalendarMoments(() => previousMoments);
+        toast.error("Couldn’t resize the moment. It has been restored.");
+      });
   };
 
   const saveMoment = (payload: MomentPayload, moment?: Moment) => {
     if (moment) {
       const previousMoments = calendarMoments;
+      void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
       const nextMoment: Moment = {
         ...moment,
         title: payload.title,
@@ -276,13 +262,15 @@ function JobsPage() {
         hour: payload.hour ?? null,
         duration: payload.duration ?? 1,
       };
-      setCalendarMoments((current) =>
+      updateCalendarMoments((current) =>
         current.map((item) => (item.id === moment.id ? nextMoment : item)),
       );
-      void updateMoment(moment.id, payload).catch(() => {
-        setCalendarMoments(previousMoments);
-        toast.error("Couldn’t save the moment. It has been restored.");
-      });
+      void updateMoment(moment.id, payload)
+        .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+        .catch(() => {
+          updateCalendarMoments(() => previousMoments);
+          toast.error("Couldn’t save the moment. It has been restored.");
+        });
       return;
     }
 
@@ -294,7 +282,8 @@ function JobsPage() {
       hour: payload.hour ?? null,
       duration: payload.duration ?? 1,
     };
-    setCalendarMoments((current) => [...current, temporaryMoment]);
+    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    updateCalendarMoments((current) => [...current, temporaryMoment]);
     void createMoment(payload)
       .then((created) => {
         const savedMoment: Moment = {
@@ -309,14 +298,15 @@ function JobsPage() {
           hour: created.hour ?? temporaryMoment.hour,
           duration: created.duration ?? temporaryMoment.duration,
         };
-        setCalendarMoments((current) =>
+        updateCalendarMoments((current) =>
           current.map((item) =>
             item.id === temporaryMoment.id ? savedMoment : item,
           ),
         );
+        void queryClient.invalidateQueries({ queryKey: ["moments"] });
       })
       .catch(() => {
-        setCalendarMoments((current) =>
+        updateCalendarMoments((current) =>
           current.filter((item) => item.id !== temporaryMoment.id),
         );
         toast.error("Couldn’t add the moment. It has been removed.");
@@ -325,13 +315,16 @@ function JobsPage() {
 
   const removeMoment = (moment: Moment) => {
     const previousMoments = calendarMoments;
-    setCalendarMoments((current) =>
+    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    updateCalendarMoments((current) =>
       current.filter((item) => item.id !== moment.id),
     );
-    void deleteMoment(moment.id).catch(() => {
-      setCalendarMoments(previousMoments);
-      toast.error("Couldn’t delete the moment. It has been restored.");
-    });
+    void deleteMoment(moment.id)
+      .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+      .catch(() => {
+        updateCalendarMoments(() => previousMoments);
+        toast.error("Couldn’t delete the moment. It has been restored.");
+      });
   };
 
   const shiftWeek = (days: number) => {
@@ -353,7 +346,6 @@ function JobsPage() {
           <AddJobDialog
             onJobAdded={async () => {
               await refreshCalendar();
-              setUnassignedRefreshKey((key) => key + 1);
             }}
           />
           <AddMomentDialog onMomentChange={saveMoment} />
@@ -409,7 +401,7 @@ function JobsPage() {
             Unassigned jobs
           </h2>
           <span className="text-xs text-muted-foreground">
-            {unassignedTotal} jobs
+            {hasMounted ? unassignedTotal : 0} jobs
           </span>
         </div>
         {unassignedLoading ? (
@@ -459,7 +451,7 @@ function JobsPage() {
             ))}
           </div>
         )}
-        {unassignedLastPage > 1 && (
+        {hasMounted && unassignedLastPage > 1 && (
           <Pagination className="mt-4 justify-end">
             <PaginationContent>
               <PaginationItem>

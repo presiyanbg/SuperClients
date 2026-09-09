@@ -1,11 +1,5 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Job, type JobPayment } from "@/data/jobs";
 import {
   totalsForJob,
@@ -28,6 +22,11 @@ import {
   updatePaymentApi,
   deletePaymentApi,
 } from "@/lib/api";
+import {
+  cachedQueryOptions,
+  invalidateJobQueries,
+  queryKeys,
+} from "@/lib/query-cache";
 
 type JobsContextValue = {
   jobs: Job[];
@@ -121,43 +120,69 @@ function normalizePayment(p: any): JobPayment {
 }
 
 export function JobsProvider({ children }: { children: ReactNode }) {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [payments, setPayments] = useState<JobPayment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const shouldLoadJobs =
+    typeof window === "undefined" ||
+    !["/jobs", "/calendar"].includes(window.location.pathname);
+  const jobsQuery = useQuery(
+    cachedQueryOptions("jobs", {
+      queryKey: queryKeys.jobs.all,
+      queryFn: fetchJobs,
+      enabled: shouldLoadJobs,
+    }),
+  );
+  const expensesQuery = useQuery(
+    cachedQueryOptions("finance", {
+      queryKey: queryKeys.expenses,
+      queryFn: fetchExpenses,
+    }),
+  );
+  const paymentsQuery = useQuery(
+    cachedQueryOptions("finance", {
+      queryKey: queryKeys.payments,
+      queryFn: fetchPayments,
+    }),
+  );
+  const jobs: Job[] = useMemo(
+    () => (jobsQuery.data || []).map(normalizeJob),
+    [jobsQuery.data],
+  );
+  const expenses: Expense[] = useMemo(
+    () => (expensesQuery.data || []).map(normalizeExpense),
+    [expensesQuery.data],
+  );
+  const payments: JobPayment[] = useMemo(
+    () => (paymentsQuery.data || []).map(normalizePayment),
+    [paymentsQuery.data],
+  );
+  const loading =
+    (shouldLoadJobs && jobsQuery.isPending && jobsQuery.data === undefined) ||
+    (expensesQuery.isPending && expensesQuery.data === undefined) ||
+    (paymentsQuery.isPending && paymentsQuery.data === undefined);
 
-  const refreshData = async () => {
-    try {
-      setLoading(true);
-      const shouldLoadJobs =
-        typeof window === "undefined" ||
-        !["/jobs", "/calendar"].includes(window.location.pathname);
-      const [apiJobs, apiExpenses, apiPayments] = await Promise.all([
-        shouldLoadJobs ? fetchJobs() : Promise.resolve([]),
-        fetchExpenses(),
-        fetchPayments(),
-      ]);
-      if (Array.isArray(apiJobs)) {
-        setJobs(apiJobs.map(normalizeJob));
-      }
-      if (Array.isArray(apiExpenses)) {
-        setExpenses(apiExpenses.map(normalizeExpense));
-      }
-      if (Array.isArray(apiPayments)) {
-        setPayments(apiPayments.map(normalizePayment));
-      }
-    } catch {
-      setJobs([]);
-      setExpenses([]);
-      setPayments([]);
-    } finally {
-      setLoading(false);
-    }
+  const updateJobs = (updater: (current: Job[]) => Job[]) => {
+    queryClient.setQueryData<Job[]>(queryKeys.jobs.all, (current = []) =>
+      updater(current.map(normalizeJob)),
+    );
+  };
+  const updateExpenses = (updater: (current: Expense[]) => Expense[]) => {
+    queryClient.setQueryData<Expense[]>(queryKeys.expenses, (current = []) =>
+      updater(current.map(normalizeExpense)),
+    );
+  };
+  const updatePayments = (updater: (current: JobPayment[]) => JobPayment[]) => {
+    queryClient.setQueryData<JobPayment[]>(queryKeys.payments, (current = []) =>
+      updater(current.map(normalizePayment)),
+    );
   };
 
-  useEffect(() => {
-    refreshData();
-  }, []);
+  const refreshData = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.expenses }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.payments }),
+    ]);
+  };
 
   const addExpense = async (expenseData: Omit<Expense, "id">) => {
     const created = await createExpense({
@@ -172,15 +197,16 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     });
     if (created?.id) {
       const normalized = normalizeExpense({ ...created, ...expenseData });
-      setExpenses((prev) => [...prev, normalized]);
+      updateExpenses((prev) => [...prev, normalized]);
     }
+    await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
   };
 
   const updateExpense = async (
     id: string,
     patch: Partial<Omit<Expense, "id" | "jobId">>,
   ) => {
-    setExpenses((prev) =>
+    updateExpenses((prev) =>
       prev.map((e) => (e.id === id ? { ...e, ...patch } : e)),
     );
     try {
@@ -193,15 +219,17 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         markup: patch.markup,
         rebill_paid: patch.rebillPaid,
       });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
     } catch {
       // Ignore API error for optimistic update
     }
   };
 
   const removeExpense = async (id: string) => {
-    setExpenses((prev) => prev.filter((e) => e.id !== id));
+    updateExpenses((prev) => prev.filter((e) => e.id !== id));
     try {
       await deleteExpenseApi(id);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
     } catch {
       // Ignore API error
     }
@@ -217,16 +245,18 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       paid: paymentData.paid,
     });
     if (created?.id)
-      setPayments((prev) => [
+      updatePayments((prev) => [
         ...prev,
         normalizePayment({ ...created, ...paymentData }),
       ]);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
   };
 
   const removePayment = async (id: string) => {
-    setPayments((prev) => prev.filter((payment) => payment.id !== id));
+    updatePayments((prev) => prev.filter((payment) => payment.id !== id));
     try {
       await deletePaymentApi(id);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
     } catch {
       // Ignore API error for optimistic update
     }
@@ -236,13 +266,14 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     id: string,
     patch: Partial<Omit<JobPayment, "id" | "clientId" | "jobId">>,
   ) => {
-    setPayments((prev) =>
+    updatePayments((prev) =>
       prev.map((payment) =>
         payment.id === id ? { ...payment, ...patch } : payment,
       ),
     );
     try {
       await updatePaymentApi(id, patch);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
     } catch {
       // Ignore API error for optimistic update
     }
@@ -250,7 +281,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
 
   const moveJob = async (jobId: string, date: string, hour: number) => {
     const previous = jobs.find((job) => job.id === jobId);
-    setJobs((prev) =>
+    updateJobs((prev) =>
       prev.map((j) =>
         j.id === jobId ? { ...j, scheduledDate: date, hour } : j,
       ),
@@ -259,12 +290,13 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       await patchJobScheduleApi(jobId, date, hour);
     } catch {
       if (previous) {
-        setJobs((prev) =>
+        updateJobs((prev) =>
           prev.map((job) => (job.id === jobId ? previous : job)),
         );
       }
       throw new Error("Unable to move job.");
     }
+    await invalidateJobQueries(queryClient);
   };
 
   const resizeJob = async (
@@ -274,7 +306,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     duration: number,
   ) => {
     const previous = jobs.find((job) => job.id === jobId);
-    setJobs((prev) =>
+    updateJobs((prev) =>
       prev.map((job) =>
         job.id === jobId
           ? { ...job, scheduledDate: date, hour, duration }
@@ -285,12 +317,13 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       await patchJobScheduleApi(jobId, date, hour, duration);
     } catch {
       if (previous) {
-        setJobs((prev) =>
+        updateJobs((prev) =>
           prev.map((job) => (job.id === jobId ? previous : job)),
         );
       }
       throw new Error("Unable to resize job.");
     }
+    await invalidateJobQueries(queryClient);
   };
 
   const addJob = async (
@@ -308,7 +341,8 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       duration: jobData.duration,
     });
     if (created?.id)
-      setJobs((prev) => [...prev, normalizeJob({ ...created, ...jobData })]);
+      updateJobs((prev) => [...prev, normalizeJob({ ...created, ...jobData })]);
+    await invalidateJobQueries(queryClient);
   };
 
   const addJobGroup = async (
@@ -330,7 +364,8 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       duration: jobData.duration,
     });
     if (Array.isArray(created))
-      setJobs((prev) => [...prev, ...created.map(normalizeJob)]);
+      updateJobs((prev) => [...prev, ...created.map(normalizeJob)]);
+    await invalidateJobQueries(queryClient);
   };
 
   const updateJob = async (jobData: Job) => {
@@ -346,19 +381,21 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       duration: jobData.duration,
     });
     if (updated?.id)
-      setJobs((prev) =>
+      updateJobs((prev) =>
         prev.map((job) =>
           job.id === jobData.id
             ? normalizeJob({ ...updated, ...jobData })
             : job,
         ),
       );
+    await invalidateJobQueries(queryClient);
   };
 
   const removeJob = async (id: string) => {
-    setJobs((prev) => prev.filter((job) => job.id !== id));
+    updateJobs((prev) => prev.filter((job) => job.id !== id));
     try {
       await deleteJobApi(id);
+      await invalidateJobQueries(queryClient);
     } catch {
       await refreshData();
     }

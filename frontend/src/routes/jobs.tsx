@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { AddJobDialog } from "@/components/AddJobDialog";
 import { JobDetailSheet } from "@/components/JobDetailSheet";
@@ -36,6 +37,7 @@ import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
 import { fetchJobsPage } from "@/lib/api";
 import { type Job } from "@/data/jobs";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/jobs")({
   head: () => ({
@@ -58,45 +60,34 @@ function formatDate(date: string) {
 function JobsPage() {
   const { removeJob } = useJobs();
   const { clients } = useClients();
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [total, setTotal] = useState(0);
-  const [pageCount, setPageCount] = useState(1);
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [clientFilter, setClientFilter] = useState("all");
   const [dueMonthFilter, setDueMonthFilter] = useState("");
   const [scheduledMonthFilter, setScheduledMonthFilter] = useState("");
-  const [refreshKey, setRefreshKey] = useState(0);
   const [selected, setSelected] = useState<Job | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void fetchJobsPage(
-      page,
-      clientFilter === "all" ? undefined : clientFilter,
-      dueMonthFilter || undefined,
-      scheduledMonthFilter || undefined,
-    )
-      .then((result) => {
-        if (cancelled) return;
-        setJobs(result.jobs);
-        setTotal(result.total);
-        setPageCount(result.lastPage);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setJobs([]);
-        setTotal(0);
-        setPageCount(1);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [page, clientFilter, dueMonthFilter, scheduledMonthFilter, refreshKey]);
+  const jobsPageKey = queryKeys.jobs.page({
+    page,
+    clientId: clientFilter === "all" ? undefined : clientFilter,
+    dueMonth: dueMonthFilter || undefined,
+    scheduledMonth: scheduledMonthFilter || undefined,
+  });
+  const jobsQuery = useQuery(
+    cachedQueryOptions("jobs", {
+      queryKey: jobsPageKey,
+      queryFn: () =>
+        fetchJobsPage(
+          page,
+          clientFilter === "all" ? undefined : clientFilter,
+          dueMonthFilter || undefined,
+          scheduledMonthFilter || undefined,
+        ),
+    }),
+  );
+  const jobs: Job[] = jobsQuery.data?.jobs || [];
+  const total = jobsQuery.data?.total || 0;
+  const pageCount = jobsQuery.data?.lastPage || 1;
+  const loading = jobsQuery.isPending && jobsQuery.data === undefined;
 
   useEffect(() => {
     setPage(1);
@@ -108,7 +99,9 @@ function JobsPage() {
       subtitle="Every job, lined up by its due date."
       action={
         <AddJobDialog
-          onJobAdded={() => setRefreshKey((current) => current + 1)}
+          onJobAdded={async () => {
+            await jobsQuery.refetch();
+          }}
         />
       }
     >
@@ -290,13 +283,21 @@ function JobsPage() {
                                 <AlertDialogAction
                                   onClick={() => {
                                     void removeJob(job.id);
-                                    setJobs((current) =>
-                                      current.filter(
-                                        (item) => item.id !== job.id,
-                                      ),
-                                    );
-                                    setTotal((current) =>
-                                      Math.max(0, current - 1),
+                                    queryClient.setQueryData<
+                                      Awaited<ReturnType<typeof fetchJobsPage>>
+                                    >(jobsPageKey, (current) =>
+                                      current
+                                        ? {
+                                            ...current,
+                                            jobs: current.jobs.filter(
+                                              (item: Job) => item.id !== job.id,
+                                            ),
+                                            total: Math.max(
+                                              0,
+                                              current.total - 1,
+                                            ),
+                                          }
+                                        : current,
                                     );
                                     if (selected?.id === job.id)
                                       setSelected(null);

@@ -1,11 +1,11 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Client } from "@/data/clients";
 import {
   archiveClient as archiveClientApi,
@@ -15,6 +15,7 @@ import {
   restoreClient as restoreClientApi,
   updateClient as updateClientApi,
 } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 type ClientsContextValue = {
   clients: Client[];
@@ -50,32 +51,36 @@ function normalizeClient(c: any, archived = false): Client {
 }
 
 export function ClientsProvider({ children }: { children: ReactNode }) {
-  const [clients, setClients] = useState<Client[]>([]);
-  const [loading, setLoading] = useState(true);
   const [archived, setArchivedState] = useState(false);
+  const queryClient = useQueryClient();
+  const clientsQuery = useQuery(
+    cachedQueryOptions("clients", {
+      queryKey: queryKeys.clients(archived),
+      queryFn: () => fetchClients(archived),
+    }),
+  );
+  const clients = useMemo(
+    () =>
+      Array.isArray(clientsQuery.data)
+        ? clientsQuery.data.map((client) => normalizeClient(client, archived))
+        : [],
+    [archived, clientsQuery.data],
+  );
+  const loading = clientsQuery.isPending && clientsQuery.data === undefined;
 
   const refreshClients = async (archivedOverride = archived) => {
-    try {
-      setLoading(true);
-      const apiData = await fetchClients(archivedOverride);
-      setClients(
-        Array.isArray(apiData)
-          ? apiData.map((client) => normalizeClient(client, archivedOverride))
-          : [],
-      );
-    } catch {
-      setClients([]);
-    } finally {
-      setLoading(false);
-    }
+    const queryKey = queryKeys.clients(archivedOverride);
+    await queryClient.invalidateQueries({ queryKey });
+    await queryClient.refetchQueries({ queryKey });
   };
 
-  useEffect(() => {
-    refreshClients();
-  }, []);
-
   const addClient = async (clientData: Omit<Client, "id" | "payments">) => {
-    const statuses = await fetchClientStatuses();
+    const statuses = await queryClient.fetchQuery(
+      cachedQueryOptions("statuses", {
+        queryKey: queryKeys.statuses("client-statuses"),
+        queryFn: fetchClientStatuses,
+      }),
+    );
     const defaultStatus =
       statuses.find((status: any) => status.key === "active") || statuses[0];
     const created = await createClient({
@@ -86,13 +91,21 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
       client_status_id: defaultStatus?.id,
     });
     if (created?.id) {
-      const normalized = normalizeClient({ ...created, ...clientData });
-      setClients((prev) => [normalized, ...prev]);
+      queryClient.setQueryData<any[]>(
+        queryKeys.clients(false),
+        (current = []) => [{ ...created, ...clientData }, ...current],
+      );
     }
+    await queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
   const updateClient = async (clientData: Client) => {
-    const statuses = await fetchClientStatuses();
+    const statuses = await queryClient.fetchQuery(
+      cachedQueryOptions("statuses", {
+        queryKey: queryKeys.statuses("client-statuses"),
+        queryFn: fetchClientStatuses,
+      }),
+    );
     const status = statuses.find((item: any) => item.key === clientData.status);
     const updated = await updateClientApi(clientData.id, {
       name: clientData.name,
@@ -102,28 +115,35 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
       client_status_id: status?.id,
     });
     if (updated?.id) {
-      const normalized = normalizeClient({ ...updated, ...clientData });
-      setClients((prev) =>
-        prev.map((client) =>
-          client.id === normalized.id ? normalized : client,
+      queryClient.setQueriesData<any[]>({ queryKey: ["clients"] }, (current) =>
+        current?.map((client) =>
+          client.id === clientData.id
+            ? { ...client, ...updated, ...clientData }
+            : client,
         ),
       );
     }
+    await queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
   const setArchived = async (nextArchived: boolean) => {
     setArchivedState(nextArchived);
-    await refreshClients(nextArchived);
   };
 
   const archiveClient = async (clientId: string) => {
     await archiveClientApi(clientId);
-    await refreshClients(false);
+    queryClient.setQueryData<any[]>(queryKeys.clients(false), (current = []) =>
+      current.filter((client) => client.id !== clientId),
+    );
+    await queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
   const restoreClient = async (clientId: string) => {
     await restoreClientApi(clientId);
-    await refreshClients(true);
+    queryClient.setQueryData<any[]>(queryKeys.clients(true), (current = []) =>
+      current.filter((client) => client.id !== clientId),
+    );
+    await queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
   const value = useMemo<ClientsContextValue>(

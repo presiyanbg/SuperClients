@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import {
   type ApiStatus,
 } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const collections: Array<{ value: StatusCollection; label: string }> = [
   { value: "client-statuses", label: "Client statuses" },
@@ -21,33 +23,28 @@ const collections: Array<{ value: StatusCollection; label: string }> = [
 export function StatusManager() {
   const [collection, setCollection] =
     useState<StatusCollection>("client-statuses");
-  const [statuses, setStatuses] = useState<ApiStatus[]>([]);
+  const queryClient = useQueryClient();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftKey, setDraftKey] = useState("");
   const [draftLabel, setDraftLabel] = useState("");
   const [newKey, setNewKey] = useState("");
   const [newLabel, setNewLabel] = useState("");
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const statusesQuery = useQuery(
+    cachedQueryOptions("statuses", {
+      queryKey: queryKeys.statuses(collection),
+      queryFn: () => fetchStatuses(collection),
+    }),
+  );
+  const statuses: ApiStatus[] = statusesQuery.data || [];
+  const loading = statusesQuery.isPending && statusesQuery.data === undefined;
 
-  const loadStatuses = async (nextCollection = collection) => {
-    try {
-      setLoading(true);
-      setBusy(true);
-      setError(null);
-      setStatuses(await fetchStatuses(nextCollection));
-    } catch (loadError: any) {
-      setError(loadError?.message || "Unable to load statuses.");
-    } finally {
-      setBusy(false);
-      setLoading(false);
-    }
+  const refreshStatuses = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.statuses(collection),
+    });
   };
-
-  useEffect(() => {
-    void loadStatuses();
-  }, [collection]);
 
   const beginEdit = (status: ApiStatus) => {
     setEditingId(status.id);
@@ -64,7 +61,7 @@ export function StatusManager() {
         label: draftLabel.trim(),
       });
       setEditingId(null);
-      await loadStatuses();
+      await refreshStatuses();
     } catch (saveError: any) {
       setError(saveError?.message || "Unable to update status.");
     } finally {
@@ -83,7 +80,7 @@ export function StatusManager() {
       });
       setNewKey("");
       setNewLabel("");
-      await loadStatuses();
+      await refreshStatuses();
     } catch (createError: any) {
       setError(createError?.message || "Unable to create status.");
     } finally {
@@ -95,7 +92,7 @@ export function StatusManager() {
     try {
       setBusy(true);
       await deleteStatus(collection, status.id);
-      await loadStatuses();
+      await refreshStatuses();
     } catch (deleteError: any) {
       setError(deleteError?.message || "Unable to delete status.");
     } finally {
