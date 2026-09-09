@@ -2,7 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -10,6 +10,11 @@ import {
 import { defaultTheme, type ThemeName } from "@/data/themes";
 
 const STORAGE_KEY = "stickly-theme";
+const themeNames: ThemeName[] = ["pink", "blue", "brown", "black", "white"];
+
+function isThemeName(value: string | null): value is ThemeName {
+  return value !== null && themeNames.includes(value as ThemeName);
+}
 
 type ThemeContextValue = {
   theme: ThemeName;
@@ -21,13 +26,14 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>(defaultTheme);
 
-  // Read persisted theme after hydration to avoid SSR mismatches.
-  useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY) as ThemeName | null;
-    if (stored) setThemeState(stored);
+  // The document script applies this before styles load; this keeps React state
+  // aligned before the first client paint without changing SSR markup.
+  useLayoutEffect(() => {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (isThemeName(stored)) setThemeState(stored);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset["theme"] = theme;
   }, [theme]);
 

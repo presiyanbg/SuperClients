@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ const collections: Array<{ value: StatusCollection; label: string }> = [
 ];
 
 export function StatusManager() {
+  const [hydrated, setHydrated] = useState(false);
   const [collection, setCollection] =
     useState<StatusCollection>("client-statuses");
   const queryClient = useQueryClient();
@@ -38,7 +39,12 @@ export function StatusManager() {
     }),
   );
   const statuses: ApiStatus[] = statusesQuery.data || [];
-  const loading = statusesQuery.isPending && statusesQuery.data === undefined;
+  const loading =
+    !hydrated || (statusesQuery.isPending && statusesQuery.data === undefined);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const refreshStatuses = async () => {
     await queryClient.invalidateQueries({

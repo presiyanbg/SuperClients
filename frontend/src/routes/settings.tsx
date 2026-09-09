@@ -32,20 +32,17 @@ function SettingsPage() {
   const navigate = useNavigate();
   const [displayName, setDisplayName] = useState(user?.name || "Wilma Crafts");
   const [saving, setSaving] = useState(false);
-  const [paymentNudges, setPaymentNudges] = useState(() => {
-    return typeof window !== "undefined"
-      ? localStorage.getItem("payment_nudges") !== "false"
-      : true;
-  });
-  const [weeklyDigest, setWeeklyDigest] = useState(() => {
-    return typeof window !== "undefined"
-      ? localStorage.getItem("weekly_digest") === "true"
-      : false;
-  });
+  const [paymentNudges, setPaymentNudges] = useState(true);
+  const [weeklyDigest, setWeeklyDigest] = useState(false);
 
   useEffect(() => {
     if (user?.name) setDisplayName(user.name);
   }, [user?.name]);
+
+  useEffect(() => {
+    setPaymentNudges(localStorage.getItem("payment_nudges") !== "false");
+    setWeeklyDigest(localStorage.getItem("weekly_digest") === "true");
+  }, []);
 
   const saveDisplayName = async () => {
     if (!displayName.trim() || displayName === user?.name) return;

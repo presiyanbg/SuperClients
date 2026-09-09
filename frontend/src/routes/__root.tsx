@@ -25,6 +25,15 @@ import { JobsProvider } from "@/context/jobs-context";
 import { Toaster } from "@/components/ui/sonner";
 import { initializeQueryCachePersistence } from "@/lib/query-cache";
 
+const themeInitializationScript = `
+  try {
+    const theme = localStorage.getItem("stickly-theme");
+    if (["pink", "blue", "brown", "black", "white"].includes(theme)) {
+      document.documentElement.dataset.theme = theme;
+    }
+  } catch {}
+`;
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -136,8 +145,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      suppressHydrationWarning
+    >
       <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: themeInitializationScript }}
+        />
+
         <HeadContent />
       </head>
       <body>

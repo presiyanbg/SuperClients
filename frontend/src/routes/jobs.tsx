@@ -61,6 +61,7 @@ function JobsPage() {
   const { removeJob } = useJobs();
   const { clients } = useClients();
   const queryClient = useQueryClient();
+  const [hydrated, setHydrated] = useState(false);
   const [page, setPage] = useState(1);
   const [clientFilter, setClientFilter] = useState("all");
   const [dueMonthFilter, setDueMonthFilter] = useState("");
@@ -87,11 +88,16 @@ function JobsPage() {
   const jobs: Job[] = jobsQuery.data?.jobs || [];
   const total = jobsQuery.data?.total || 0;
   const pageCount = jobsQuery.data?.lastPage || 1;
-  const loading = jobsQuery.isPending && jobsQuery.data === undefined;
+  const loading =
+    !hydrated || (jobsQuery.isPending && jobsQuery.data === undefined);
 
   useEffect(() => {
     setPage(1);
   }, [clientFilter, dueMonthFilter, scheduledMonthFilter]);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   return (
     <PageShell
