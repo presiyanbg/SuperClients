@@ -40,7 +40,7 @@ class JobController extends Controller
             ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
             ->select('jobs_main.*')
             ->orderBy('jobs_main.due_date')
-            ->orderBy('job_priorities.sort_order')
+            ->orderByDesc('job_priorities.sort_order')
             ->orderBy('jobs_main.scheduled_date')
             ->orderBy('jobs_main.hour')
             ->get();
@@ -55,7 +55,7 @@ class JobController extends Controller
             ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
             ->select('jobs_main.*')
             ->orderBy('jobs_main.due_date')
-            ->orderBy('job_priorities.sort_order')
+            ->orderByDesc('job_priorities.sort_order')
             ->orderBy('jobs_main.created_at')
             ->paginate(10);
 
@@ -126,7 +126,7 @@ class JobController extends Controller
                 $query->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
                     ->select('jobs_main.*')
                     ->orderBy('jobs_main.due_date')
-                    ->orderBy('job_priorities.sort_order')
+                    ->orderByDesc('job_priorities.sort_order')
                     ->orderBy('jobs_main.title')
                     ->paginate(10),
             );
@@ -136,7 +136,7 @@ class JobController extends Controller
             ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
             ->select('jobs_main.*')
             ->orderBy('jobs_main.due_date')
-            ->orderBy('job_priorities.sort_order')
+            ->orderByDesc('job_priorities.sort_order')
             ->orderBy('jobs_main.title')
             ->get();
         return JobResource::collection($jobs);
