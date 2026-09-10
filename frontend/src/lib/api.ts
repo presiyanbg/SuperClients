@@ -145,6 +145,35 @@ export async function deleteStatus(id: string) {
   return await api.del(`/v1/client-statuses/${id}`);
 }
 
+export type ApiExpenseCategory = { id: string; name: string; sortOrder: number };
+
+export async function fetchExpenseCategories() {
+  const res = await api.get("/v1/expense-categories");
+  return res?.data || res || [];
+}
+
+export async function createExpenseCategory(
+  payload: Pick<ApiExpenseCategory, "name">,
+) {
+  const res = await api.post("/v1/expense-categories", payload);
+  return res?.data || res;
+}
+
+export async function updateExpenseCategory(
+  id: string,
+  payload: Partial<Pick<ApiExpenseCategory, "name" | "sortOrder">>,
+) {
+  const res = await api.patch(`/v1/expense-categories/${id}`, {
+    ...payload,
+    ...(payload.sortOrder === undefined ? {} : { sort_order: payload.sortOrder }),
+  });
+  return res?.data || res;
+}
+
+export async function deleteExpenseCategory(id: string) {
+  return await api.del(`/v1/expense-categories/${id}`);
+}
+
 export async function fetchPayments() {
   const res = await api.get("/v1/payments");
   return res?.data || res || [];
@@ -383,11 +412,13 @@ export async function patchJobScheduleApi(
   scheduledDate: string,
   hour: number,
   duration?: number,
+  fromUnassigned = false,
 ) {
   const res = await api.patch(`/v1/jobs/${id}/schedule`, {
     scheduled_date: scheduledDate,
     hour,
     ...(duration === undefined ? {} : { duration }),
+    ...(fromUnassigned ? { from_unassigned: true } : {}),
   });
   return res?.data || res;
 }

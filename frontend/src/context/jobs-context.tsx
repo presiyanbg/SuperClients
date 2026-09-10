@@ -76,7 +76,12 @@ type JobsContextValue = {
   expenses: Expense[];
   payments: JobPayment[];
   loading: boolean;
-  moveJob: (jobId: string, date: string, hour: number) => Promise<void>;
+  moveJob: (
+    jobId: string,
+    date: string,
+    hour: number,
+    fromUnassigned?: boolean,
+  ) => Promise<void>;
   resizeJob: (
     jobId: string,
     date: string,
@@ -329,15 +334,36 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const moveJob = async (jobId: string, date: string, hour: number) => {
+  const moveJob = async (
+    jobId: string,
+    date: string,
+    hour: number,
+    fromUnassigned = false,
+  ) => {
     const previous = jobs.find((job) => job.id === jobId);
     updateJobs((prev) =>
       prev.map((j) =>
-        j.id === jobId ? { ...j, scheduledDate: date, hour } : j,
+        j.id === jobId
+          ? {
+              ...j,
+              scheduledDate: date,
+              hour,
+              status:
+                fromUnassigned && j.status === "not_started"
+                  ? "in_progress"
+                  : j.status,
+            }
+          : j,
       ),
     );
     try {
-      await patchJobScheduleApi(jobId, date, hour);
+      await patchJobScheduleApi(
+        jobId,
+        date,
+        hour,
+        undefined,
+        fromUnassigned,
+      );
     } catch {
       if (previous) {
         updateJobs((prev) =>

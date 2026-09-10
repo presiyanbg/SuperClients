@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/PageShell";
 import { Switch } from "@/components/ui/switch";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
@@ -7,6 +8,8 @@ import { useAuth } from "@/context/auth-context";
 import { updateUser } from "@/lib/api";
 import { LogOut } from "lucide-react";
 import { StatusManager } from "@/components/StatusManager";
+import { ExpenseCategoryManager } from "@/components/ExpenseCategoryManager";
+import { queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -28,8 +31,9 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { user, logout, refresh } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [displayName, setDisplayName] = useState(user?.name || "Wilma Crafts");
   const [saving, setSaving] = useState(false);
   const [paymentNudges, setPaymentNudges] = useState(true);
@@ -44,17 +48,23 @@ function SettingsPage() {
     setWeeklyDigest(localStorage.getItem("weekly_digest") === "true");
   }, []);
 
-  const saveDisplayName = async () => {
+  const saveDisplayName = () => {
     if (!displayName.trim() || displayName === user?.name) return;
-    try {
-      setSaving(true);
-      await updateUser({ name: displayName.trim() });
-      await refresh();
-    } catch {
-      // Fallback
-    } finally {
-      setSaving(false);
-    }
+    const name = displayName.trim();
+    const previousUser = queryClient.getQueryData<typeof user>(queryKeys.user);
+    queryClient.setQueryData<typeof user>(queryKeys.user, (current) =>
+      current ? { ...current, name } : current,
+    );
+    setDisplayName(name);
+    setSaving(true);
+    void updateUser({ name }).then(
+      () => setSaving(false),
+      () => {
+        queryClient.setQueryData(queryKeys.user, previousUser);
+        setDisplayName(previousUser?.name || "");
+        setSaving(false);
+      },
+    );
   };
 
   const togglePaymentNudges = (v: boolean) => {
@@ -81,6 +91,7 @@ function SettingsPage() {
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <StatusManager />
+        <ExpenseCategoryManager />
         <section className="rounded-3xl bg-card p-6 craft-shadow">
           <h2 className="font-display text-base font-bold tracking-wide">
             Your details

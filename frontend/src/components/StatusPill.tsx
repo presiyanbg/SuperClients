@@ -7,6 +7,12 @@ const tone: Record<string, string> = {
   completed: "bg-sage/45 text-foreground",
 };
 
+const jobStatusLabels: Record<string, string> = {
+  not_started: "Not Started",
+  in_progress: "In Progress",
+  done: "Done",
+};
+
 export function StatusPill({
   status,
   className,
@@ -22,7 +28,7 @@ export function StatusPill({
         className,
       )}
     >
-      {statusLabels[status] || status}
+      {statusLabels[status] || jobStatusLabels[status] || status}
     </span>
   );
 }

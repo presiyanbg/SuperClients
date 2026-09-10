@@ -16,8 +16,7 @@ class ClientResource extends JsonResource
             'status' => $this->when($this->relationLoaded('status'), function () {
                 return $this->status ? [
                     'id' => $this->status->id,
-                    'key' => $this->status->key,
-                    'label' => $this->status->label,
+                    'name' => $this->status->name,
                 ] : null;
             }),
             'notes' => $this->notes,

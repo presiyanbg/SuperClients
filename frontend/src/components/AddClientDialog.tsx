@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import { DialogLoader } from "@/components/DialogLoader";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +37,13 @@ export function AddClientDialog({
   const [project, setProject] = useState("");
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState("Lead");
-  const statusesQuery = useQuery(cachedQueryOptions("statuses", { queryKey: queryKeys.statuses("client-statuses"), queryFn: fetchClientStatuses }));
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const statusesQuery = useQuery(
+    cachedQueryOptions("statuses", {
+      queryKey: queryKeys.statuses("client-statuses"),
+      queryFn: fetchClientStatuses,
+    }),
+  );
   const statuses = statusesQuery.data || [];
 
   useEffect(() => {
@@ -62,7 +69,7 @@ export function AddClientDialog({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || isSubmitting) return;
     const data = {
       name: name.trim(),
       company: company.trim() || "Independent",
@@ -72,14 +79,20 @@ export function AddClientDialog({
       notes: notes.trim() || "No notes yet.",
       status,
     };
-    if (client) {
-      await updateClient({ ...client, ...data });
-    } else {
-      await addClient(data);
+    setIsSubmitting(true);
+
+    try {
+      if (client) {
+        await updateClient({ ...client, ...data });
+      } else {
+        await addClient(data);
+      }
+      reset();
+      setOpen(false);
+      onSuccess?.();
+    } finally {
+      setIsSubmitting(false);
     }
-    reset();
-    setOpen(false);
-    onSuccess?.();
   };
 
   return (
@@ -98,6 +111,12 @@ export function AddClientDialog({
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-lg">
+        {isSubmitting && (
+          <DialogLoader
+            label={client ? "Saving client changes" : "Adding client"}
+          />
+        )}
+
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">
             {client ? "Edit client" : "New client"}
@@ -190,6 +209,7 @@ export function AddClientDialog({
 
           <button
             type="submit"
+            disabled={isSubmitting}
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
           >
             {client ? "Save changes" : "Add to the table"}

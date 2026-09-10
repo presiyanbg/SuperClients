@@ -140,14 +140,27 @@ function JobsPage() {
     setDetailMoment(moment);
   };
 
-  const move = (jobId: string, date: string, hour: number) => {
+  const move = (
+    jobId: string,
+    date: string,
+    hour: number,
+    fromUnassigned = false,
+  ) => {
     const job = [...calendarJobs, ...unassignedJobs].find(
       (item) => item.id === jobId,
     );
     if (!job) return;
     const previousCalendar = calendarJobs;
     const previousUnassigned = unassignedJobs;
-    const movedJob = { ...job, scheduledDate: date, hour };
+    const movedJob = {
+      ...job,
+      scheduledDate: date,
+      hour,
+      status:
+        fromUnassigned && job.status === "not_started"
+          ? "in_progress"
+          : job.status,
+    };
     void queryClient.cancelQueries({
       queryKey: queryKeys.jobs.calendar(week),
     });
@@ -163,7 +176,7 @@ function JobsPage() {
     updateUnassignedJobs((current) =>
       current.filter((item) => item.id !== jobId),
     );
-    void moveJob(jobId, date, hour).catch(() => {
+    void moveJob(jobId, date, hour, fromUnassigned).catch(() => {
       updateCalendarJobs(() => previousCalendar);
       updateUnassignedJobs(() => previousUnassigned);
       toast.error("Couldn’t move the job. It has been restored.");
@@ -296,7 +309,7 @@ function JobsPage() {
       updateCalendarMoments((current) =>
         current.map((item) => (item.id === moment.id ? nextMoment : item)),
       );
-      void updateMoment(moment.id, payload)
+      return updateMoment(moment.id, payload)
         .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
         .catch(() => {
           updateCalendarMoments(() => previousMoments);
@@ -315,7 +328,7 @@ function JobsPage() {
     };
     void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
     updateCalendarMoments((current) => [...current, temporaryMoment]);
-    void createMoment(payload)
+    return createMoment(payload)
       .then((created) => {
         const savedMoment: Moment = {
           ...temporaryMoment,
@@ -350,7 +363,7 @@ function JobsPage() {
     updateCalendarMoments((current) =>
       current.filter((item) => item.id !== moment.id),
     );
-    void deleteMoment(moment.id)
+    return deleteMoment(moment.id)
       .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
       .catch(() => {
         updateCalendarMoments(() => previousMoments);
@@ -459,7 +472,10 @@ function JobsPage() {
                 onDragStart={(event) => {
                   draggedUnassignedJobRef.current = job.id;
                   event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData("text/plain", job.id);
+                  event.dataTransfer.setData(
+                    "text/plain",
+                    `unassigned-job:${job.id}`,
+                  );
                 }}
                 onDragEnd={() => {
                   window.setTimeout(() => {

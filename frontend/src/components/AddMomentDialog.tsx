@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { DialogLoader } from "@/components/DialogLoader";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +19,10 @@ import { cn } from "@/lib/utils";
 import { weekStart } from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 
-type MomentChangeHandler = (payload: MomentPayload, moment?: Moment) => void;
+type MomentChangeHandler = (
+  payload: MomentPayload,
+  moment?: Moment,
+) => void | Promise<void>;
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -43,7 +47,7 @@ export function AddMomentDialog({
   onMomentSaved?: () => void | Promise<void>;
   onMomentDeleted?: () => void | Promise<void>;
   onMomentChange?: MomentChangeHandler;
-  onMomentRemove?: (moment: Moment) => void;
+  onMomentRemove?: (moment: Moment) => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(Boolean(moment));
   const [title, setTitle] = useState("");
@@ -51,6 +55,7 @@ export function AddMomentDialog({
   const [scheduledDate, setScheduledDate] = useState(weekStart);
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -63,7 +68,7 @@ export function AddMomentDialog({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (isSubmitting || !title.trim()) return;
     const data = {
       title: title.trim(),
       info: info.trim(),
@@ -71,23 +76,33 @@ export function AddMomentDialog({
       hour: hour === "" ? null : Number(hour),
       duration: Math.max(0.5, Number(duration) || 1),
     };
-    if (onMomentChange) onMomentChange(data, moment);
-    else {
-      if (moment) await updateMoment(moment.id, data);
-      else await createMoment(data);
-      await onMomentSaved?.();
+    setIsSubmitting(true);
+    try {
+      if (onMomentChange) await onMomentChange(data, moment);
+      else {
+        if (moment) await updateMoment(moment.id, data);
+        else await createMoment(data);
+        await onMomentSaved?.();
+      }
+      setOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setOpen(false);
   };
 
   const remove = async () => {
-    if (!moment) return;
-    if (onMomentRemove) onMomentRemove(moment);
-    else {
-      await deleteMoment(moment.id);
-      await onMomentDeleted?.();
+    if (!moment || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      if (onMomentRemove) await onMomentRemove(moment);
+      else {
+        await deleteMoment(moment.id);
+        await onMomentDeleted?.();
+      }
+      setOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setOpen(false);
   };
 
   return (
@@ -106,6 +121,12 @@ export function AddMomentDialog({
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-xl">
+        {isSubmitting && (
+          <DialogLoader
+            label={moment ? "Saving moment changes" : "Adding moment"}
+          />
+        )}
+
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">
             {moment ? "Edit moment" : "New moment"}
@@ -189,6 +210,7 @@ export function AddMomentDialog({
               <button
                 type="button"
                 onClick={remove}
+                disabled={isSubmitting}
                 className="inline-flex items-center gap-2 rounded-full bg-destructive px-5 py-3 text-sm font-bold text-destructive-foreground craft-shadow"
               >
                 <Trash2 className="h-4 w-4" /> Delete
@@ -197,6 +219,7 @@ export function AddMomentDialog({
 
             <button
               type="submit"
+              disabled={isSubmitting}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
             >
               {moment ? (

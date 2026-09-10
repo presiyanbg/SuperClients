@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Archive, ArchiveRestore, Search } from "lucide-react";
@@ -38,8 +38,17 @@ function ClientsPage() {
   const [selected, setSelected] = useState<Client | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ClientStatus | "all">("all");
+  const [mounted, setMounted] = useState(false);
   const statusesQuery = useQuery(cachedQueryOptions("statuses", { queryKey: queryKeys.statuses("client-statuses"), queryFn: fetchClientStatuses }));
-  const filters = [{ key: "all", label: "All" }, ...((statusesQuery.data || []) as Array<{ name: string }>).map((status) => ({ key: status.name, label: status.name }))];
+  const statuses = mounted
+    ? (statusesQuery.data || []) as Array<{ name: string }>
+    : [];
+  const filters = [
+    { key: "all", label: "All" },
+    ...statuses.map((status) => ({ key: status.name, label: status.name })),
+  ];
+
+  useEffect(() => setMounted(true), []);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

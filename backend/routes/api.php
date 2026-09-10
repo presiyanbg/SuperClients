@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\MomentController;
 use App\Http\Controllers\Api\V1\JobWorkStatusController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\ExpenseStatusController;
+use App\Http\Controllers\Api\V1\ExpenseCategoryController;
 use App\Http\Controllers\Api\V1\PaymentController;
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(function () {
@@ -25,6 +26,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
     Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
     Route::patch('jobs/{job}/schedule', [JobController::class, 'patchSchedule']);
     Route::apiResource('expenses', ExpenseController::class);
+    Route::apiResource('expense-categories', ExpenseCategoryController::class);
     Route::apiResource('payments', PaymentController::class);
 });
 
@@ -55,5 +57,6 @@ Route::middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(func
     Route::patch('jobs/{job}/date', [JobController::class, 'patchDate']);
     Route::patch('jobs/{job}/schedule', [JobController::class, 'patchSchedule']);
     Route::apiResource('expenses', ExpenseController::class);
+    Route::apiResource('expense-categories', ExpenseCategoryController::class);
     Route::apiResource('payments', PaymentController::class);
 });

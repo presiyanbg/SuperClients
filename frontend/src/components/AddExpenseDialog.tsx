@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
+import { DialogLoader } from "@/components/DialogLoader";
 import {
   Dialog,
   DialogContent,
@@ -9,12 +11,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useJobs } from "@/context/jobs-context";
-import {
-  categoryLabels,
-  expenseCategories,
-  type Expense,
-  type ExpenseCategory,
-} from "@/data/expenses";
+import { type Expense, type ExpenseCategory } from "@/data/expenses";
+import { fetchExpenseCategories, type ApiExpenseCategory } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -29,13 +28,21 @@ export function AddExpenseDialog({
   trigger?: React.ReactNode;
 }) {
   const { jobs, addExpense, updateExpense } = useJobs();
+  const categoriesQuery = useQuery(
+    cachedQueryOptions("statuses", {
+      queryKey: queryKeys.statuses("expense-categories"),
+      queryFn: fetchExpenseCategories,
+    }),
+  );
+  const categories = (categoriesQuery.data || []) as ApiExpenseCategory[];
   const [open, setOpen] = useState(false);
   const [jobId, setJobId] = useState("");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
-  const [category, setCategory] = useState<ExpenseCategory>("materials");
+  const [category, setCategory] = useState<ExpenseCategory>("");
   const [status, setStatus] = useState<"due" | "paid">("due");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -47,9 +54,9 @@ export function AddExpenseDialog({
         jobs[0]?.scheduledDate ||
         new Date().toISOString().slice(0, 10),
     );
-    setCategory(expense?.category || "materials");
+    setCategory(expense?.category || categories[0]?.name || "materials");
     setStatus(expense?.status || "due");
-  }, [open, expense, jobs]);
+  }, [open, expense, jobs, categories]);
 
   const job = expense
     ? jobs.find((item) => item.id === expense.jobId)
@@ -58,7 +65,13 @@ export function AddExpenseDialog({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const value = Number.parseFloat(amount);
-    if (!jobId || !label.trim() || !Number.isFinite(value) || value <= 0)
+    if (
+      isSubmitting ||
+      !jobId ||
+      !label.trim() ||
+      !Number.isFinite(value) ||
+      value <= 0
+    )
       return;
     const data = {
       label: label.trim(),
@@ -67,12 +80,17 @@ export function AddExpenseDialog({
       category,
       status,
     };
-    if (expense) {
-      await updateExpense(expense.id, data);
-    } else {
-      await addExpense({ jobId, ...data });
+    setIsSubmitting(true);
+    try {
+      if (expense) {
+        await updateExpense(expense.id, data);
+      } else {
+        await addExpense({ jobId, ...data });
+      }
+      setOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setOpen(false);
   };
 
   return (
@@ -100,6 +118,12 @@ export function AddExpenseDialog({
           ))}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-lg">
+        {isSubmitting && (
+          <DialogLoader
+            label={expense ? "Saving expense changes" : "Adding expense"}
+          />
+        )}
+
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">
             {expense ? "Edit expense" : "Add expense"}
@@ -170,12 +194,12 @@ export function AddExpenseDialog({
                 setCategory(event.target.value as ExpenseCategory)
               }
             >
-              {expenseCategories.map((item) => (
+              {categories.map((item) => (
                 <option
-                  key={item}
-                  value={item}
+                  key={item.id}
+                  value={item.name}
                 >
-                  {categoryLabels[item]}
+                  {formatCategory(item.name)}
                 </option>
               ))}
             </select>
@@ -184,7 +208,9 @@ export function AddExpenseDialog({
             <select
               className={fieldClass}
               value={status}
-              onChange={(event) => setStatus(event.target.value as "due" | "paid")}
+              onChange={(event) =>
+                setStatus(event.target.value as "due" | "paid")
+              }
             >
               <option value="due">Due</option>
               <option value="paid">Paid</option>
@@ -192,7 +218,7 @@ export function AddExpenseDialog({
           </Field>
           <button
             type="submit"
-            disabled={!jobId}
+            disabled={!jobId || isSubmitting}
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {expense ? "Save changes" : "Add expense"}
@@ -218,4 +244,8 @@ function Field({
       {children}
     </label>
   );
+}
+
+function formatCategory(category: string) {
+  return category.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

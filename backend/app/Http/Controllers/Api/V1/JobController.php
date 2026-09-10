@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateJobRequest;
 use App\Http\Requests\PatchJobDateRequest;
 use App\Http\Requests\PatchJobScheduleRequest;
 use App\Http\Resources\JobResource;
+use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\JobGroup;
 use Carbon\CarbonImmutable;
@@ -238,6 +239,9 @@ class JobController extends Controller
     {
         $this->authorize('update', $job);
         $job->update($request->validated());
+        if ($request->boolean('from_unassigned') && $job->status === JobStatus::NotStarted) {
+            $job->update(['status' => JobStatus::InProgress]);
+        }
         return new JobResource($job);
     }
 

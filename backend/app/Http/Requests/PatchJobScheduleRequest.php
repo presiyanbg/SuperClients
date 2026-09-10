@@ -56,6 +56,7 @@ class PatchJobScheduleRequest extends FormRequest
             'scheduled_date' => ['required', 'date_format:Y-m-d'],
             'hour' => ['required', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
             'duration' => ['sometimes', 'numeric', 'min:0.5', 'multiple_of:0.5'],
+            'from_unassigned' => ['sometimes', 'boolean'],
         ];
     }
 }

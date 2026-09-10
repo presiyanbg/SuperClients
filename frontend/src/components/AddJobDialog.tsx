@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
+import { DialogLoader } from "@/components/DialogLoader";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +19,7 @@ const fieldClass =
 const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
 const statuses = [
   { value: "not_started", label: "Not started" },
-  { value: "in_progress", label: "In progress" },
+  { value: "in_progress", label: "In Progress" },
   { value: "done", label: "Done" },
 ];
 
@@ -51,6 +52,7 @@ export function AddJobDialog({
   const [dueDate, setDueDate] = useState(weekStart);
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -86,7 +88,7 @@ export function AddJobDialog({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!clientId || !title.trim()) return;
+    if (isSubmitting || !clientId || !title.trim()) return;
     const itemCount = Math.max(1, Math.min(100, Number(quantity) || 1));
     const data = {
       clientId,
@@ -99,13 +101,18 @@ export function AddJobDialog({
       hour: hour === "" ? null : Number(hour),
       duration: Math.max(1, Number(duration) || 1),
     };
-    if (job) await updateJob({ ...job, ...data });
-    else if (itemCount > 1)
-      await addJobGroup({ ...data, quantity: itemCount, distributeDueDates });
-    else await addJob(data);
-    await onJobAdded?.();
-    reset();
-    setOpen(false);
+    setIsSubmitting(true);
+    try {
+      if (job) await updateJob({ ...job, ...data });
+      else if (itemCount > 1)
+        await addJobGroup({ ...data, quantity: itemCount, distributeDueDates });
+      else await addJob(data);
+      await onJobAdded?.();
+      reset();
+      setOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -124,6 +131,10 @@ export function AddJobDialog({
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-2xl">
+        {isSubmitting && (
+          <DialogLoader label={job ? "Saving job changes" : "Adding job"} />
+        )}
+
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">
             {job ? "Edit job" : "New job"}
@@ -281,6 +292,7 @@ export function AddJobDialog({
           </Field>
           <button
             type="submit"
+            disabled={isSubmitting}
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
           >
             {job ? "Save changes" : "Add job"}

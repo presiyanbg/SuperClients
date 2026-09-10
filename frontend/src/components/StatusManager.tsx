@@ -1,23 +1,114 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
-import { createStatus, deleteStatus, fetchClientStatuses, updateStatus, type ApiStatus } from "@/lib/api";
+import { DialogLoader } from "@/components/DialogLoader";
+import {
+  createStatus,
+  deleteStatus,
+  fetchClientStatuses,
+  updateStatus,
+  type ApiStatus,
+} from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export function StatusManager() {
   const queryClient = useQueryClient();
-  const statusesQuery = useQuery(cachedQueryOptions("statuses", { queryKey: queryKeys.statuses("client-statuses"), queryFn: fetchClientStatuses }));
-  const statuses = (statusesQuery.data || []) as ApiStatus[];
+  const statusesQuery = useQuery(
+    cachedQueryOptions("statuses", {
+      queryKey: queryKeys.statuses("client-statuses"),
+      queryFn: fetchClientStatuses,
+    }),
+  );
+  const [mounted, setMounted] = useState(false);
+  const statuses = mounted ? ((statusesQuery.data || []) as ApiStatus[]) : [];
   const [name, setName] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editingStatus, setEditingStatus] = useState<ApiStatus | null>(null);
   const [draft, setDraft] = useState("");
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.statuses("client-statuses") });
-  const add = async () => { if (!name.trim()) return; await createStatus({ name: name.trim() }); setName(""); await refresh(); };
-  const move = async (status: ApiStatus, direction: -1 | 1) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const statusKey = queryKeys.statuses("client-statuses");
+  const updateCache = (updater: (current: ApiStatus[]) => ApiStatus[]) => {
+    queryClient.setQueryData<ApiStatus[]>(statusKey, (current = []) =>
+      updater(current),
+    );
+  };
+  const restore = (previous: ApiStatus[] | undefined) => {
+    queryClient.setQueryData(statusKey, previous);
+  };
+  const add = () => {
+    const statusName = name.trim();
+    if (!statusName) return;
+    const previous = queryClient.getQueryData<ApiStatus[]>(statusKey);
+    const temporaryStatus: ApiStatus = {
+      id: `temporary-${crypto.randomUUID()}`,
+      name: statusName,
+      sortOrder: Math.max(0, ...statuses.map((status) => status.sortOrder)) + 1,
+    };
+    updateCache((current) => [...current, temporaryStatus]);
+    setName("");
+    void createStatus({ name: statusName }).then(
+      (createdStatus) =>
+        updateCache((current) =>
+          current.map((status) =>
+            status.id === temporaryStatus.id ? createdStatus : status,
+          ),
+        ),
+      () => restore(previous),
+    );
+  };
+  const move = (status: ApiStatus, direction: -1 | 1) => {
     const target = statuses[statuses.indexOf(status) + direction];
     if (!target) return;
-    await Promise.all([updateStatus(status.id, { sortOrder: target.sortOrder }), updateStatus(target.id, { sortOrder: status.sortOrder })]);
-    await refresh();
+    const previous = queryClient.getQueryData<ApiStatus[]>(statusKey);
+    updateCache((current) =>
+      current
+        .map((item) => {
+          if (item.id === status.id)
+            return { ...item, sortOrder: target.sortOrder };
+          if (item.id === target.id)
+            return { ...item, sortOrder: status.sortOrder };
+          return item;
+        })
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    );
+    void Promise.all([
+      updateStatus(status.id, { sortOrder: target.sortOrder }),
+      updateStatus(target.id, { sortOrder: status.sortOrder }),
+    ]).catch(() => restore(previous));
+  };
+  const rename = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (isSubmitting || !editingStatus || !draft.trim()) return;
+    const statusName = draft.trim();
+    const previous = queryClient.getQueryData<ApiStatus[]>(statusKey);
+    updateCache((current) =>
+      current.map((status) =>
+        status.id === editingStatus.id
+          ? { ...status, name: statusName }
+          : status,
+      ),
+    );
+    setIsSubmitting(true);
+    try {
+      await updateStatus(editingStatus.id, { name: statusName });
+      setEditingStatus(null);
+    } catch {
+      restore(previous);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  const remove = (status: ApiStatus) => {
+    const previous = queryClient.getQueryData<ApiStatus[]>(statusKey);
+    updateCache((current) => current.filter((item) => item.id !== status.id));
+    void deleteStatus(status.id).catch(() => restore(previous));
   };
 
   return (
@@ -31,29 +122,124 @@ export function StatusManager() {
       </p>
 
       <div className="mt-4 flex gap-2">
-        <input value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void add()} placeholder="New status" className="min-w-0 flex-1 rounded-xl bg-secondary px-3 py-2 text-sm outline-none" />
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => event.key === "Enter" && void add()}
+          placeholder="New status"
+          className="min-w-0 flex-1 rounded-xl bg-secondary px-3 py-2 text-sm outline-none"
+        />
 
-        <button type="button" onClick={() => void add()} className="rounded-xl bg-primary px-3 text-primary-foreground" aria-label="Add client status">
+        <button
+          type="button"
+          onClick={() => void add()}
+          className="rounded-xl bg-primary px-3 text-primary-foreground"
+          aria-label="Add client status"
+        >
           <Plus className="h-4 w-4" />
         </button>
       </div>
 
       <ul className="mt-4 space-y-2">
         {statuses.map((status, index) => (
-          <li key={status.id} className="flex items-center gap-2 rounded-xl bg-secondary/60 px-3 py-2">
-            {editing === status.id ? (
-              <input autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { if (draft.trim()) void updateStatus(status.id, { name: draft.trim() }).then(refresh); setEditing(null); }} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
-            ) : (
-              <span className="min-w-0 flex-1 text-sm font-semibold">{status.name}</span>
-            )}
+          <li
+            key={status.id}
+            className="flex items-center gap-2 rounded-xl bg-secondary/60 px-3 py-2"
+          >
+            <span className="min-w-0 flex-1 text-sm font-semibold">
+              {status.name}
+            </span>
 
-            <button type="button" disabled={index === 0} onClick={() => void move(status, -1)} aria-label={`Move ${status.name} up`}><ArrowUp className="h-4 w-4" /></button>
-            <button type="button" disabled={index === statuses.length - 1} onClick={() => void move(status, 1)} aria-label={`Move ${status.name} down`}><ArrowDown className="h-4 w-4" /></button>
-            <button type="button" onClick={() => { setEditing(status.id); setDraft(status.name); }} aria-label={`Rename ${status.name}`}><Pencil className="h-4 w-4" /></button>
-            <button type="button" onClick={() => void deleteStatus(status.id).then(refresh)} aria-label={`Delete ${status.name}`}><Trash2 className="h-4 w-4 text-rose-700" /></button>
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => move(status, -1)}
+              aria-label={`Move ${status.name} up`}
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              disabled={index === statuses.length - 1}
+              onClick={() => move(status, 1)}
+              aria-label={`Move ${status.name} down`}
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEditingStatus(status);
+                setDraft(status.name);
+              }}
+              aria-label={`Rename ${status.name}`}
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => remove(status)}
+              aria-label={`Delete ${status.name}`}
+            >
+              <Trash2 className="h-4 w-4 text-rose-700" />
+            </button>
           </li>
         ))}
       </ul>
+
+      <Dialog
+        open={editingStatus !== null}
+        onOpenChange={(open) => !open && setEditingStatus(null)}
+      >
+        <DialogContent className="rounded-3xl border-none bg-card sm:max-w-md">
+          {isSubmitting && <DialogLoader label="Saving client status" />}
+
+          <DialogHeader>
+            <DialogTitle className="font-display tracking-wide">
+              Edit client status
+            </DialogTitle>
+
+            <DialogDescription>
+              Update the status text used by your clients.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={rename}
+            className="space-y-4"
+          >
+            <input
+              autoFocus
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Status name"
+              className="w-full rounded-2xl bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              required
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingStatus(null)}
+                className="rounded-2xl bg-secondary px-4 py-2.5 text-sm font-semibold"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="rounded-2xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground craft-shadow"
+              >
+                Save status
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

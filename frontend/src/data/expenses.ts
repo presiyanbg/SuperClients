@@ -1,12 +1,4 @@
-export const expenseCategories = [
-  "materials",
-  "travel",
-  "printing",
-  "software",
-  "other",
-] as const;
-
-export type ExpenseCategory = (typeof expenseCategories)[number];
+export type ExpenseCategory = string;
 
 export type Expense = {
   id: string;
@@ -17,14 +9,6 @@ export type Expense = {
   date: string;
   category: ExpenseCategory;
   status?: "due" | "paid";
-};
-
-export const categoryLabels: Record<ExpenseCategory, string> = {
-  materials: "Materials",
-  travel: "Travel",
-  printing: "Printing",
-  software: "Software",
-  other: "Other",
 };
 
 export type JobExpenseTotals = {

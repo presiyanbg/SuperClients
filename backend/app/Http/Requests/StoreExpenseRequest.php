@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\PaymentStatus;
 use App\Models\Job;
+use App\Models\ExpenseCategory;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreExpenseRequest extends FormRequest
@@ -23,7 +24,11 @@ class StoreExpenseRequest extends FormRequest
             'label' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0.01',
             'date' => 'required|date_format:Y-m-d',
-            'category' => 'required|in:materials,travel,printing,software,other',
+            'category' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! ExpenseCategory::where('name', $value)->exists()) {
+                    $fail('The selected category is invalid.');
+                }
+            }],
             'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::enum(PaymentStatus::class)],
         ];
     }

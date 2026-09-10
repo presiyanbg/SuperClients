@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   CalendarCheck,
   CalendarClock,
@@ -16,11 +17,11 @@ import { StatusPill } from "./StatusPill";
 import { GooglyEyes } from "./GooglyEyes";
 import { formatHour, type Job, type JobPayment } from "@/data/jobs";
 import {
-  categoryLabels,
-  expenseCategories,
   type Expense,
   type ExpenseCategory,
 } from "@/data/expenses";
+import { fetchExpenseCategories, type ApiExpenseCategory } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 import { paintForIndex } from "@/data/themes";
 import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
@@ -244,7 +245,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
             {expense.label}
           </span>
           <span className="block text-[11px] text-muted-foreground">
-            {categoryLabels[expense.category]} · {expense.date}
+            {formatCategory(expense.category)} · {expense.date}
           </span>
         </span>
         <span className="shrink-0 text-right">
@@ -428,10 +429,23 @@ function AddExpenseForm({
   defaultDate: string;
 }) {
   const { addExpense } = useJobs();
+  const categoriesQuery = useQuery(
+    cachedQueryOptions("statuses", {
+      queryKey: queryKeys.statuses("expense-categories"),
+      queryFn: fetchExpenseCategories,
+    }),
+  );
+  const categories = (categoriesQuery.data || []) as ApiExpenseCategory[];
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [category, setCategory] = useState<ExpenseCategory>("materials");
+
+  useEffect(() => {
+    if (categories.length && !categories.some((item) => item.name === category)) {
+      setCategory(categories[0].name);
+    }
+  }, [categories, category]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -447,7 +461,7 @@ function AddExpenseForm({
     });
     setLabel("");
     setAmount("");
-    setCategory("materials");
+    setCategory(categories[0]?.name || "materials");
   };
 
   return (
@@ -488,19 +502,19 @@ function AddExpenseForm({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {expenseCategories.map((c) => (
+        {categories.map((categoryItem) => (
           <button
-            key={c}
+            key={categoryItem.id}
             type="button"
-            onClick={() => setCategory(c)}
+            onClick={() => setCategory(categoryItem.name)}
             className={cn(
               "rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors",
-              category === c
+              category === categoryItem.name
                 ? "bg-primary text-primary-foreground"
                 : "bg-card text-muted-foreground hover:bg-secondary",
             )}
           >
-            {categoryLabels[c]}
+            {formatCategory(categoryItem.name)}
           </button>
         ))}
       </div>
@@ -514,4 +528,8 @@ function AddExpenseForm({
       </button>
     </form>
   );
+}
+
+function formatCategory(category: string) {
+  return category.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

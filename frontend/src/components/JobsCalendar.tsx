@@ -9,9 +9,10 @@ import { formatHour, workingHours, type Job } from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 import { GooglyEyes } from "./GooglyEyes";
 
-const ROW = 60;
-const GAP = 8;
+const ROW = 90;
+const GAP = 12;
 const HALF_HOUR = (ROW + GAP) / 2;
+const SNAP_STICKINESS = 0.75;
 
 function jobEnd(job: Job) {
   return calendarEnd(job.hour!, job.duration);
@@ -92,7 +93,12 @@ export function JobsCalendar({
   onSelect: (job: Job) => void;
   onSelectMoment: (moment: Moment) => void;
   onToggleDone?: (job: Job) => void;
-  onMove?: (jobId: string, date: string, hour: number) => void;
+  onMove?: (
+    jobId: string,
+    date: string,
+    hour: number,
+    fromUnassigned?: boolean,
+  ) => void;
   onMoveMoment?: (momentId: string, date: string, hour: number) => void;
   onResize?: (
     jobId: string,
@@ -123,6 +129,7 @@ export function JobsCalendar({
     pointerId: number;
     startHour: number;
     endHour: number;
+    snappedHour: number;
   } | null>(null);
   const [resizing, setResizing] = useState<string | null>(null);
   const [resizePreview, setResizePreview] = useState<{
@@ -138,25 +145,40 @@ export function JobsCalendar({
     const handlePointerMove = (event: PointerEvent) => {
       const resize = resizeRef.current;
       if (!resize) return;
-      const gridHour =
+      const pointerHour =
         firstHour +
         Math.max(
           0,
           Math.min(
             workingHours[workingHours.length - 1]! + 1 - firstHour,
-            Math.round((event.clientY - resize.gridTop) / HALF_HOUR) * 0.5,
+            ((event.clientY - resize.gridTop) / HALF_HOUR) * 0.5,
           ),
         );
+      const minHour =
+        resize.edge === "bottom" ? resize.startHour + 0.5 : firstHour;
+      const maxHour =
+        resize.edge === "bottom"
+          ? workingHours[workingHours.length - 1]! + 1
+          : resize.endHour - 0.5;
+      let snappedHour = resize.snappedHour;
+      const threshold = SNAP_STICKINESS * 0.5;
+      while (pointerHour - snappedHour >= threshold && snappedHour < maxHour) {
+        snappedHour = Math.min(maxHour, snappedHour + 0.5);
+      }
+      while (snappedHour - pointerHour >= threshold && snappedHour > minHour) {
+        snappedHour = Math.max(minHour, snappedHour - 0.5);
+      }
       let hour = resize.startHour;
       let duration = resize.endHour - resize.startHour;
       if (resize.edge === "bottom") {
-        duration = Math.max(0.5, gridHour - resize.startHour);
+        duration = snappedHour - resize.startHour;
       } else {
-        hour = Math.min(resize.endHour - 0.5, gridHour);
+        hour = snappedHour;
         duration = resize.endHour - hour;
       }
       resizeRef.current = {
         ...resize,
+        snappedHour,
         item: { ...resize.item, hour, duration },
       };
       setResizePreview({ id: resize.item.id, hour, duration });
@@ -306,6 +328,9 @@ export function JobsCalendar({
                   ) {
                     onMove?.(job.id, day.date, dropHour);
                   }
+                  if (kind === "unassigned-job") {
+                    onMove?.(id, day.date, dropHour, true);
+                  }
                   if (
                     moment &&
                     (moment.scheduledDate !== day.date ||
@@ -448,6 +473,7 @@ export function JobsCalendar({
                             pointerId: event.pointerId,
                             startHour,
                             endHour: startHour + Math.max(0.5, job.duration),
+                            snappedHour: startHour,
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
@@ -528,6 +554,8 @@ export function JobsCalendar({
                             pointerId: event.pointerId,
                             startHour,
                             endHour: startHour + Math.max(0.5, job.duration),
+                            snappedHour:
+                              startHour + Math.max(0.5, job.duration),
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
@@ -611,6 +639,7 @@ export function JobsCalendar({
                             pointerId: event.pointerId,
                             startHour,
                             endHour: startHour + Math.max(0.5, moment.duration),
+                            snappedHour: startHour,
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
@@ -653,6 +682,8 @@ export function JobsCalendar({
                             pointerId: event.pointerId,
                             startHour,
                             endHour: startHour + Math.max(0.5, moment.duration),
+                            snappedHour:
+                              startHour + Math.max(0.5, moment.duration),
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,

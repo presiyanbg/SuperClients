@@ -41,6 +41,34 @@ class JobSchedulePatchTest extends TestCase
         ]);
     }
 
+    public function test_schedule_patch_starts_an_unassigned_job(): void
+    {
+        $this->seed(StatusLookupSeeder::class);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $job = Job::factory()->create([
+            'client_id' => $client->id,
+            'scheduled_date' => '2026-09-08',
+            'hour' => null,
+            'status' => 'not_started',
+        ]);
+
+        $this->patchJson('/api/v1/jobs/' . $job->id . '/schedule', [
+            'scheduled_date' => '2026-09-10',
+            'hour' => 12.5,
+            'from_unassigned' => true,
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'in_progress');
+
+        $this->assertDatabaseHas('jobs_main', [
+            'id' => $job->id,
+            'hour' => 12.5,
+            'status' => 'in_progress',
+        ]);
+    }
+
     public function test_schedule_patch_rejects_overlapping_jobs(): void
     {
         $this->seed(StatusLookupSeeder::class);

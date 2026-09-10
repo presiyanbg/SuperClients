@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { DialogLoader } from "@/components/DialogLoader";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +32,7 @@ export function AddPaymentDialog({
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
   const [paid, setPaid] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -66,7 +68,13 @@ export function AddPaymentDialog({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const value = Number.parseFloat(amount);
-    if (!clientId || !label.trim() || !Number.isFinite(value) || value <= 0)
+    if (
+      isSubmitting ||
+      !clientId ||
+      !label.trim() ||
+      !Number.isFinite(value) ||
+      value <= 0
+    )
       return;
     const data = {
       clientId,
@@ -76,16 +84,21 @@ export function AddPaymentDialog({
       date,
       paid,
     };
-    if (payment)
-      await updatePayment(payment.id, {
-        label: data.label,
-        amount: data.amount,
-        date: data.date,
-        paid: data.paid,
-      });
-    else await addPayment(data);
-    reset();
-    setOpen(false);
+    setIsSubmitting(true);
+    try {
+      if (payment)
+        await updatePayment(payment.id, {
+          label: data.label,
+          amount: data.amount,
+          date: data.date,
+          paid: data.paid,
+        });
+      else await addPayment(data);
+      reset();
+      setOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const remove = async () => {
@@ -111,6 +124,12 @@ export function AddPaymentDialog({
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-lg">
+        {isSubmitting && (
+          <DialogLoader
+            label={payment ? "Saving payment changes" : "Adding payment"}
+          />
+        )}
+
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">
             {payment ? "Edit payment" : "New payment"}
@@ -215,6 +234,7 @@ export function AddPaymentDialog({
             )}
             <button
               type="submit"
+              disabled={isSubmitting}
               className="flex-1 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
             >
               {payment ? "Save changes" : "Add payment"}
