@@ -57,6 +57,16 @@ export function formatHour(hour: number) {
 /** Monday of the demo week. */
 export const weekStart = "2026-08-03";
 
+export function getCurrentWeekStart(date = new Date()) {
+  const monday = new Date(date);
+  const day = monday.getDay() || 7;
+  monday.setDate(monday.getDate() - day + 1);
+
+  return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(
+    monday.getDate(),
+  ).padStart(2, "0")}`;
+}
+
 export const weekDays: Array<{ date: string; label: string; short: string }> = [
   { date: "2026-08-03", label: "Monday", short: "Mon 3" },
   { date: "2026-08-04", label: "Tuesday", short: "Tue 4" },

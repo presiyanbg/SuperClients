@@ -19,7 +19,12 @@ import {
   updateJobApi,
   type MomentPayload,
 } from "@/lib/api";
-import { getWeekDays, isoWeekKey, weekStart, type Job } from "@/data/jobs";
+import {
+  getCurrentWeekStart,
+  getWeekDays,
+  isoWeekKey,
+  type Job,
+} from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 import {
   Pagination,
@@ -54,7 +59,8 @@ function JobsPage() {
   const { moveJob, resizeJob } = useJobs();
   const queryClient = useQueryClient();
   const [hasMounted, setHasMounted] = useState(false);
-  const [selectedWeekStart, setSelectedWeekStart] = useState(weekStart);
+  const [selectedWeekStart, setSelectedWeekStart] =
+    useState(getCurrentWeekStart);
   const [unassignedPage, setUnassignedPage] = useState(1);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [detailJob, setDetailJob] = useState<Job | null>(null);
