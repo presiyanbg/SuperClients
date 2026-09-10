@@ -1,4 +1,4 @@
-export type ClientStatus = "pending-work" | "pending-payment" | "completed";
+export type ClientStatus = string;
 
 export type Payment = {
   id: string;
@@ -22,7 +22,7 @@ export type Client = {
   archived?: boolean;
 };
 
-export const statusLabels: Record<ClientStatus, string> = {
+export const statusLabels: Record<string, string> = {
   "pending-work": "Pending Work",
   "pending-payment": "Pending Payment",
   completed: "Completed",

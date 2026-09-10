@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Archive, ArchiveRestore, Search } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
@@ -6,9 +7,11 @@ import { StickCard } from "@/components/StickCard";
 import { ClientDetailSheet } from "@/components/ClientDetailSheet";
 import { AddClientDialog } from "@/components/AddClientDialog";
 import { useClients } from "@/context/clients-context";
-import { statusLabels, type Client, type ClientStatus } from "@/data/clients";
+import { type Client, type ClientStatus } from "@/data/clients";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchClientStatuses } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/clients")({
   head: () => ({
@@ -30,18 +33,13 @@ export const Route = createFileRoute("/clients")({
   component: ClientsPage,
 });
 
-const filters: Array<{ key: ClientStatus | "all"; label: string }> = [
-  { key: "all", label: "All" },
-  { key: "pending-work", label: statusLabels["pending-work"] },
-  { key: "pending-payment", label: statusLabels["pending-payment"] },
-  { key: "completed", label: statusLabels.completed },
-];
-
 function ClientsPage() {
   const { archived, clients, loading, setArchived } = useClients();
   const [selected, setSelected] = useState<Client | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ClientStatus | "all">("all");
+  const statusesQuery = useQuery(cachedQueryOptions("statuses", { queryKey: queryKeys.statuses("client-statuses"), queryFn: fetchClientStatuses }));
+  const filters = [{ key: "all", label: "All" }, ...((statusesQuery.data || []) as Array<{ name: string }>).map((status) => ({ key: status.name, label: status.name }))];
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

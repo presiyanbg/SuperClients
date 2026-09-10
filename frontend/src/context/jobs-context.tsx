@@ -1,7 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Job, type JobPayment } from "@/data/jobs";
-import { type ClientStatus } from "@/data/clients";
+import { type Job, type JobPayment, type JobStatus } from "@/data/jobs";
 import {
   totalsForJob,
   type Expense,
@@ -36,10 +35,7 @@ type ApiJob = {
   number?: number;
   title?: string;
   info?: string;
-  workStatusId?: string;
-  work_status_id?: string;
-  workStatus?: { id?: string; key?: ClientStatus };
-  status?: ClientStatus;
+  status?: JobStatus;
   scheduledDate?: string;
   scheduled_date?: string;
   date?: string;
@@ -64,6 +60,7 @@ type ApiExpense = {
   markup?: number | null;
   rebillPaid?: boolean;
   rebill_paid?: boolean;
+  status?: "due" | "paid";
 };
 
 type ApiPayment = {
@@ -75,7 +72,7 @@ type ApiPayment = {
   label?: string;
   amount?: number | string;
   date?: string;
-  paid?: boolean;
+  status?: "due" | "paid";
 };
 
 type JobsContextValue = {
@@ -129,10 +126,7 @@ function normalizeJob(j: ApiJob): Job {
     number: j.number || 1,
     title: j.title || "Untitled Job",
     info: j.info || "",
-    workStatusId: j.workStatusId || j.work_status_id || j.workStatus?.id,
-    status:
-      (typeof j.status === "string" ? j.status : j.workStatus?.key) ||
-      "pending-work",
+    status: j.status || "not_started",
     scheduledDate:
       j.scheduledDate || j.scheduled_date || j.date || "2026-08-03",
     dueDate:
@@ -163,6 +157,7 @@ function normalizeExpense(e: ApiExpense): Expense {
     billable: !!e.billable,
     markup: e.markup ?? undefined,
     rebillPaid: !!(e.rebillPaid ?? e.rebill_paid),
+    status: e.status || "due",
   };
 }
 
@@ -177,7 +172,8 @@ function normalizePayment(p: ApiPayment): JobPayment {
         ? p.amount
         : parseFloat(String(p.amount)) || 0,
     date: p.date || "",
-    paid: !!p.paid,
+    status: p.status || "due",
+    paid: p.status === "paid",
   };
 }
 
@@ -256,6 +252,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       billable: expenseData.billable,
       markup: expenseData.markup,
       rebill_paid: expenseData.rebillPaid,
+      status: expenseData.status,
     });
     if (created?.id) {
       const normalized = normalizeExpense({ ...created, ...expenseData });
@@ -280,6 +277,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         billable: patch.billable,
         markup: patch.markup,
         rebill_paid: patch.rebillPaid,
+        status: patch.status,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
     } catch {
@@ -304,7 +302,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       label: paymentData.label,
       amount: paymentData.amount,
       date: paymentData.date,
-      paid: paymentData.paid,
+      status: paymentData.paid ? "paid" : "due",
     });
     if (created?.id)
       updatePayments((prev) => [
@@ -334,7 +332,10 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       ),
     );
     try {
-      await updatePaymentApi(id, patch);
+      await updatePaymentApi(id, {
+        ...patch,
+        ...(patch.paid === undefined ? {} : { status: patch.paid ? "paid" : "due" }),
+      });
       await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
     } catch {
       // Ignore API error for optimistic update
@@ -396,7 +397,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       number: jobData.number,
       title: jobData.title,
       info: jobData.info,
-      work_status_id: jobData.workStatusId!,
+      status: jobData.status as "not_started" | "in_progress" | "done",
       scheduled_date: jobData.scheduledDate,
       due_date: jobData.dueDate,
       hour: jobData.hour,
@@ -419,7 +420,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       quantity: jobData.quantity,
       distribute_due_dates: jobData.distributeDueDates,
       info: jobData.info,
-      work_status_id: jobData.workStatusId!,
+      status: jobData.status as "not_started" | "in_progress" | "done",
       scheduled_date: jobData.scheduledDate,
       due_date: jobData.dueDate,
       hour: jobData.hour,
@@ -436,7 +437,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       number: jobData.number,
       title: jobData.title,
       info: jobData.info,
-      work_status_id: jobData.workStatusId,
+      status: jobData.status as "not_started" | "in_progress" | "done",
       scheduled_date: jobData.scheduledDate,
       due_date: jobData.dueDate,
       hour: jobData.hour,

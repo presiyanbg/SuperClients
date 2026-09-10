@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -11,16 +10,17 @@ import {
 } from "@/components/ui/dialog";
 import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
-import { fetchStatuses, type ApiStatus } from "@/lib/api";
 import { weekStart, type Job } from "@/data/jobs";
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
 const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
-const emptyStatuses: ApiStatus[] = [];
+const statuses = [
+  { value: "not_started", label: "Not started" },
+  { value: "in_progress", label: "In progress" },
+  { value: "done", label: "Done" },
+];
 
 function formatTime(value: number) {
   const hour = Math.floor(value) % 12 || 12;
@@ -46,27 +46,11 @@ export function AddJobDialog({
   const [distributeDueDates, setDistributeDueDates] = useState(false);
   const [title, setTitle] = useState("");
   const [info, setInfo] = useState("");
-  const [workStatusId, setWorkStatusId] = useState("");
+  const [status, setStatus] = useState<Job["status"]>("not_started");
   const [scheduledDate, setScheduledDate] = useState(weekStart);
   const [dueDate, setDueDate] = useState(weekStart);
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
-
-  const statusesQuery = useQuery(
-    cachedQueryOptions("statuses", {
-      queryKey: queryKeys.statuses("job-work-statuses"),
-      queryFn: () => fetchStatuses("job-work-statuses"),
-      enabled: open,
-    }),
-  );
-  const workStatuses = statusesQuery.data || emptyStatuses;
-  const statusesLoading =
-    statusesQuery.isPending && statusesQuery.data === undefined;
-
-  useEffect(() => {
-    if (!open || job || workStatuses.length === 0) return;
-    setWorkStatusId((current) => current || workStatuses[0]?.id || "");
-  }, [job, open, workStatuses]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +59,7 @@ export function AddJobDialog({
       setNumber(String(job.number));
       setTitle(job.title);
       setInfo(job.info || "");
-      setWorkStatusId(job.workStatusId || "");
+      setStatus(job.status);
       setScheduledDate(job.scheduledDate);
       setDueDate(job.dueDate);
       setHour(job.hour == null ? "" : String(job.hour));
@@ -92,7 +76,7 @@ export function AddJobDialog({
     setQuantity("1");
     setTitle("");
     setInfo("");
-    setWorkStatusId("");
+    setStatus("not_started");
     setDistributeDueDates(false);
     setScheduledDate(weekStart);
     setDueDate(weekStart);
@@ -102,16 +86,14 @@ export function AddJobDialog({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!clientId || !title.trim() || !workStatusId) return;
+    if (!clientId || !title.trim()) return;
     const itemCount = Math.max(1, Math.min(100, Number(quantity) || 1));
     const data = {
       clientId,
       number: Number(number) || 1,
       title: title.trim(),
       info: info.trim(),
-      status: (workStatuses.find((status) => status.id === workStatusId)?.key ||
-        "pending-work") as Job["status"],
-      workStatusId,
+      status,
       scheduledDate,
       dueDate,
       hour: hour === "" ? null : Number(hour),
@@ -227,29 +209,20 @@ export function AddJobDialog({
               />
             </Field>
             <Field label="Work status">
-              {statusesLoading ? (
-                <Skeleton
-                  variant="row"
-                  className="h-10 w-full"
-                />
-              ) : (
-                <select
-                  className={fieldClass}
-                  value={workStatusId}
-                  onChange={(event) => setWorkStatusId(event.target.value)}
-                  required
-                >
-                  <option value="">Select work status</option>
-                  {workStatuses.map((status) => (
-                    <option
-                      key={status.id}
-                      value={status.id}
-                    >
-                      {status.label}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <select
+                className={fieldClass}
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                {statuses.map((option) => (
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </Field>
             <Field label="Due date">
               <input

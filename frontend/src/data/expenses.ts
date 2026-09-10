@@ -22,6 +22,7 @@ export type Expense = {
   markup?: number;
   /** Whether the client has settled the rebilled line. */
   rebillPaid?: boolean;
+  status?: "due" | "paid";
 };
 
 export const categoryLabels: Record<ExpenseCategory, string> = {

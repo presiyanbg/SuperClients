@@ -193,15 +193,16 @@ export function AddPaymentDialog({
               />
             </Field>
           </div>
-          <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={paid}
-              onChange={(event) => setPaid(event.target.checked)}
-              className="h-4 w-4 rounded-md accent-primary"
-            />{" "}
-            Mark as paid
-          </label>
+          <Field label="Payment status">
+            <select
+              className={fieldClass}
+              value={paid ? "paid" : "due"}
+              onChange={(event) => setPaid(event.target.value === "paid")}
+            >
+              <option value="due">Due</option>
+              <option value="paid">Paid</option>
+            </select>
+          </Field>
           <div className="flex gap-3">
             {payment && (
               <button

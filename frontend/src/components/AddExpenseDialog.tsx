@@ -38,6 +38,7 @@ export function AddExpenseDialog({
   const [billable, setBillable] = useState(true);
   const [markup, setMarkup] = useState("");
   const [rebillPaid, setRebillPaid] = useState(false);
+  const [status, setStatus] = useState<"due" | "paid">("due");
 
   useEffect(() => {
     if (!open) return;
@@ -53,6 +54,7 @@ export function AddExpenseDialog({
     setBillable(expense?.billable ?? true);
     setMarkup(String(expense?.markup ?? 0));
     setRebillPaid(!!expense?.rebillPaid);
+    setStatus(expense?.status || "due");
   }, [open, expense, jobs]);
 
   const job = expense
@@ -72,6 +74,7 @@ export function AddExpenseDialog({
       billable,
       markup: Math.max(0, Number.parseFloat(markup) || 0),
       rebillPaid: billable && rebillPaid,
+      status,
     };
     if (expense) {
       await updateExpense(expense.id, data);
@@ -184,6 +187,16 @@ export function AddExpenseDialog({
                   {categoryLabels[item]}
                 </option>
               ))}
+            </select>
+          </Field>
+          <Field label="Payment status">
+            <select
+              className={fieldClass}
+              value={status}
+              onChange={(event) => setStatus(event.target.value as "due" | "paid")}
+            >
+              <option value="due">Due</option>
+              <option value="paid">Paid</option>
             </select>
           </Field>
           <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">

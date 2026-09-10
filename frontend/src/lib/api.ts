@@ -123,36 +123,26 @@ export async function fetchClientStatuses() {
   return res?.data || res || [];
 }
 
-export type StatusCollection =
-  "client-statuses" | "job-work-statuses" | "expense-statuses";
-export type ApiStatus = { id: string; key: string; label: string };
+export type ApiStatus = { id: string; name: string; sortOrder: number };
 
-export async function fetchStatuses(
-  collection: StatusCollection,
-): Promise<ApiStatus[]> {
-  const res = await api.get(`/v1/${collection}`);
-  return res?.data || res || [];
-}
-
-export async function createStatus(
-  collection: StatusCollection,
-  payload: Pick<ApiStatus, "key" | "label">,
-) {
-  const res = await api.post(`/v1/${collection}`, payload);
+export async function createStatus(payload: Pick<ApiStatus, "name">) {
+  const res = await api.post("/v1/client-statuses", payload);
   return res?.data || res;
 }
 
 export async function updateStatus(
-  collection: StatusCollection,
   id: string,
-  payload: Partial<Pick<ApiStatus, "key" | "label">>,
+  payload: Partial<Pick<ApiStatus, "name" | "sortOrder">>,
 ) {
-  const res = await api.patch(`/v1/${collection}/${id}`, payload);
+  const res = await api.patch(`/v1/client-statuses/${id}`, {
+    ...payload,
+    ...(payload.sortOrder === undefined ? {} : { sort_order: payload.sortOrder }),
+  });
   return res?.data || res;
 }
 
-export async function deleteStatus(collection: StatusCollection, id: string) {
-  return await api.del(`/v1/${collection}/${id}`);
+export async function deleteStatus(id: string) {
+  return await api.del(`/v1/client-statuses/${id}`);
 }
 
 export async function fetchPayments() {
@@ -166,7 +156,8 @@ export async function createPayment(payload: {
   label: string;
   amount: number;
   date?: string;
-  paid?: boolean;
+  status?: "due" | "paid";
+  notes?: string;
 }) {
   const res = await api.post("/v1/payments", payload);
   return res?.data || res;
@@ -178,7 +169,8 @@ export async function updatePaymentApi(
     label: string;
     amount: number;
     date: string;
-    paid: boolean;
+    status: "due" | "paid";
+    notes: string;
   }>,
 ) {
   const res = await api.patch(`/v1/payments/${id}`, payload);
@@ -271,7 +263,7 @@ export async function createJob(payload: {
   number: number;
   title: string;
   info?: string;
-  work_status_id: string;
+  status?: "not_started" | "in_progress" | "done";
   scheduled_date: string;
   due_date: string;
   hour?: number | null;
@@ -287,7 +279,7 @@ export async function createJobGroup(payload: {
   quantity: number;
   distribute_due_dates?: boolean;
   info?: string;
-  work_status_id: string;
+  status?: "not_started" | "in_progress" | "done";
   scheduled_date: string;
   due_date: string;
   hour?: number | null;
@@ -354,6 +346,7 @@ export async function createExpense(payload: {
   billable?: boolean;
   markup?: number;
   rebill_paid?: boolean;
+  status?: "due" | "paid";
 }) {
   const res = await api.post("/v1/expenses", payload);
   return res?.data || res;
@@ -369,6 +362,7 @@ export async function updateExpenseApi(
     billable: boolean;
     markup: number;
     rebill_paid: boolean;
+    status: "due" | "paid";
   }>,
 ) {
   const res = await api.put(`/v1/expenses/${id}`, payload);

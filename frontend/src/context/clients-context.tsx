@@ -23,7 +23,7 @@ type ApiClient = {
   company?: string;
   email?: string;
   phone?: string;
-  status?: ClientStatus | { key?: ClientStatus };
+  status?: ClientStatus | { id?: string; name?: ClientStatus };
   project?: string;
   notes?: string;
   payments?: Client["payments"];
@@ -53,8 +53,7 @@ function normalizeClient(c: ApiClient, archived = false): Client {
     email: c.email || "",
     phone: c.phone || "",
     status:
-      (typeof c.status === "string" ? c.status : c.status?.key) ||
-      "pending-work",
+      (typeof c.status === "string" ? c.status : c.status?.name) || "Lead",
     project: c.project || "General Work",
     notes: c.notes || "",
     payments: c.payments || [],
@@ -93,9 +92,7 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
         queryFn: fetchClientStatuses,
       }),
     );
-    const defaultStatus =
-      statuses.find((status: { key: string }) => status.key === "active") ||
-      statuses[0];
+    const defaultStatus = statuses.find((status: { name: string }) => status.name === clientData.status) || statuses[0];
     const created = await createClient({
       name: clientData.name,
       email: clientData.email,
@@ -119,9 +116,7 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
         queryFn: fetchClientStatuses,
       }),
     );
-    const status = statuses.find(
-      (item: { key: string }) => item.key === clientData.status,
-    );
+    const status = statuses.find((item: { name: string }) => item.name === clientData.status);
     const updated = await updateClientApi(clientData.id, {
       name: clientData.name,
       email: clientData.email,

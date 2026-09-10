@@ -1,4 +1,4 @@
-import type { ClientStatus } from "./clients";
+export type JobStatus = string;
 
 export type Job = {
   id: string;
@@ -7,8 +7,7 @@ export type Job = {
   number: number;
   title: string;
   info?: string;
-  workStatusId?: string;
-  status: ClientStatus;
+  status: JobStatus;
   /** Planned work date, ISO yyyy-mm-dd. */
   scheduledDate: string;
   /** Deadline, ISO yyyy-mm-dd. */
@@ -34,6 +33,7 @@ export type JobPayment = {
   label: string;
   amount: number;
   date: string;
+  status?: "due" | "paid";
   paid: boolean;
 };
 

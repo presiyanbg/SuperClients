@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -10,13 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useClients } from "@/context/clients-context";
-import { statusLabels, type Client, type ClientStatus } from "@/data/clients";
-
-const statuses: ClientStatus[] = [
-  "pending-work",
-  "pending-payment",
-  "completed",
-];
+import { type Client } from "@/data/clients";
+import { fetchClientStatuses } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -38,7 +35,9 @@ export function AddClientDialog({
   const [phone, setPhone] = useState("");
   const [project, setProject] = useState("");
   const [notes, setNotes] = useState("");
-  const [status, setStatus] = useState<ClientStatus>("pending-work");
+  const [status, setStatus] = useState("Lead");
+  const statusesQuery = useQuery(cachedQueryOptions("statuses", { queryKey: queryKeys.statuses("client-statuses"), queryFn: fetchClientStatuses }));
+  const statuses = statusesQuery.data || [];
 
   useEffect(() => {
     if (!client) return;
@@ -58,7 +57,7 @@ export function AddClientDialog({
     setPhone("");
     setProject("");
     setNotes("");
-    setStatus("pending-work");
+    setStatus(statuses[0]?.name || "Lead");
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -171,19 +170,19 @@ export function AddClientDialog({
 
           <Field label="Status">
             <div className="flex flex-wrap gap-2">
-              {statuses.map((s) => (
+              {statuses.map((s: { id: string; name: string }) => (
                 <button
-                  key={s}
+                  key={s.id}
                   type="button"
-                  onClick={() => setStatus(s)}
+                  onClick={() => setStatus(s.name)}
                   className={cn(
                     "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors",
-                    status === s
+                    status === s.name
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-muted-foreground hover:bg-accent",
                   )}
                 >
-                  {statusLabels[s]}
+                  {s.name}
                 </button>
               ))}
             </div>
