@@ -11,10 +11,12 @@ export function JobStickCard({
   job,
   active,
   onSelect,
+  showPriorityAndDueDate = false,
 }: {
   job: Job;
   active: boolean;
   onSelect: (job: Job) => void;
+  showPriorityAndDueDate?: boolean;
 }) {
   const { clients, paintIndex } = useClients();
   const { jobs, totalsForJobId } = useJobs();
@@ -37,6 +39,13 @@ export function JobStickCard({
       month: "short",
     },
   );
+  const dueDate = new Date(`${job.dueDate}T00:00:00`).toLocaleDateString(
+    undefined,
+    {
+      day: "numeric",
+      month: "short",
+    },
+  );
 
   return (
     <button
@@ -45,7 +54,8 @@ export function JobStickCard({
       aria-pressed={active}
       aria-label={`Job number ${job.number} for ${client?.name ?? "client"}`}
       className={cn(
-        "group relative flex h-full w-40 shrink-0 snap-start flex-col items-center overflow-hidden",
+        "group relative flex h-full shrink-0 snap-start flex-col items-center overflow-hidden",
+        showPriorityAndDueDate ? "w-52" : "w-40",
         "rounded-t-[1.75rem] rounded-b-[4.5rem] px-3 pt-4 pb-6 text-center",
         "craft-shadow transition-all duration-300 ease-out",
         "hover:-translate-y-1.5 hover:craft-shadow-lift",
@@ -70,11 +80,23 @@ export function JobStickCard({
           {completedCount}/{job.jobGroup.quantity} complete
         </p>
       )}
-      <div className="mt-2">
+      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
         <StatusPill
           status={job.status}
           className="bg-card/85"
         />
+
+        {showPriorityAndDueDate && job.jobPriority && (
+          <span className="inline-flex items-center rounded-full bg-card/85 px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground">
+            {job.jobPriority.name}
+          </span>
+        )}
+
+        {showPriorityAndDueDate && (
+          <span className="inline-flex items-center rounded-full bg-card/85 px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground">
+            Due {dueDate}
+          </span>
+        )}
       </div>
       <p className="mt-auto pt-3 text-[11px] font-semibold opacity-80">
         {job.hour === null

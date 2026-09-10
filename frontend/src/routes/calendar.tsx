@@ -455,7 +455,7 @@ function JobsPage() {
               <Skeleton
                 key={index}
                 variant="box"
-                className="h-36 w-40 shrink-0"
+                className="h-52 w-52 shrink-0"
               />
             ))}
           </div>
@@ -482,7 +482,7 @@ function JobsPage() {
                     draggedUnassignedJobRef.current = null;
                   }, 0);
                 }}
-                className="h-36 shrink-0 cursor-grab active:cursor-grabbing"
+                className="h-52 shrink-0 cursor-grab active:cursor-grabbing"
               >
                 <JobStickCard
                   job={job}
@@ -494,6 +494,7 @@ function JobsPage() {
                     }
                     select(selectedJob);
                   }}
+                  showPriorityAndDueDate
                 />
               </div>
             ))}
