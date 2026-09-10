@@ -80,7 +80,12 @@ export function JobStickCard({
           {completedCount}/{job.jobGroup.quantity} complete
         </p>
       )}
-      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+      <div
+        className={cn(
+          "mt-2 flex justify-center gap-1.5",
+          showPriorityAndDueDate ? "flex-col items-center" : "flex-wrap",
+        )}
+      >
         <StatusPill
           status={job.status}
           className="bg-card/85"
