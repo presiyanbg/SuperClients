@@ -7,6 +7,7 @@ use App\Http\Requests\StoreExpenseRequest;
 use App\Http\Requests\UpdateExpenseRequest;
 use App\Http\Resources\ExpenseResource;
 use App\Models\Expense;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 class ExpenseController extends Controller
@@ -17,8 +18,28 @@ class ExpenseController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }
-        $expenses = $query->get();
-        return ExpenseResource::collection($expenses);
+        if ($request->filled('month')) {
+            $month = (string) $request->query('month');
+            $start = CarbonImmutable::createFromFormat('!Y-m', $month);
+
+            if (! $start || $start->format('Y-m') !== $month) {
+                abort(422, 'The month must use the YYYY-MM format.');
+            }
+
+            $query->whereBetween('date', [
+                $start->startOfMonth()->toDateString(),
+                $start->endOfMonth()->toDateString(),
+            ]);
+        }
+
+        $totalAmount = (float) (clone $query)->sum('amount');
+        $expenses = $request->filled('page')
+            ? $query->paginate(10)
+            : $query->get();
+
+        return ExpenseResource::collection($expenses)->additional([
+            'summary' => ['total_amount' => $totalAmount],
+        ]);
     }
 
     public function store(StoreExpenseRequest $request)

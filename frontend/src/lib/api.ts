@@ -136,7 +136,9 @@ export async function updateStatus(
 ) {
   const res = await api.patch(`/v1/client-statuses/${id}`, {
     ...payload,
-    ...(payload.sortOrder === undefined ? {} : { sort_order: payload.sortOrder }),
+    ...(payload.sortOrder === undefined
+      ? {}
+      : { sort_order: payload.sortOrder }),
   });
   return res?.data || res;
 }
@@ -161,7 +163,9 @@ export async function updateJobPriority(
 ) {
   const res = await api.patch(`/v1/job-priorities/${id}`, {
     ...payload,
-    ...(payload.sortOrder === undefined ? {} : { sort_order: payload.sortOrder }),
+    ...(payload.sortOrder === undefined
+      ? {}
+      : { sort_order: payload.sortOrder }),
   });
   return res?.data || res;
 }
@@ -170,7 +174,11 @@ export async function deleteJobPriority(id: string) {
   return await api.del(`/v1/job-priorities/${id}`);
 }
 
-export type ApiExpenseCategory = { id: string; name: string; sortOrder: number };
+export type ApiExpenseCategory = {
+  id: string;
+  name: string;
+  sortOrder: number;
+};
 
 export async function fetchExpenseCategories() {
   const res = await api.get("/v1/expense-categories");
@@ -190,7 +198,9 @@ export async function updateExpenseCategory(
 ) {
   const res = await api.patch(`/v1/expense-categories/${id}`, {
     ...payload,
-    ...(payload.sortOrder === undefined ? {} : { sort_order: payload.sortOrder }),
+    ...(payload.sortOrder === undefined
+      ? {}
+      : { sort_order: payload.sortOrder }),
   });
   return res?.data || res;
 }
@@ -201,6 +211,23 @@ export async function deleteExpenseCategory(id: string) {
 
 export async function fetchPayments() {
   const res = await api.get("/v1/payments");
+  return res?.data || res || [];
+}
+
+export async function fetchPaymentsPage(month: string, page: number) {
+  const res = await api.get(
+    `/v1/payments?month=${encodeURIComponent(month)}&page=${page}`,
+  );
+  return {
+    payments: res?.data || [],
+    currentPage: res?.meta?.current_page || page,
+    lastPage: res?.meta?.last_page || 1,
+    totalAmount: Number(res?.summary?.total_amount) || 0,
+  };
+}
+
+export async function fetchPaymentsForMonth(month: string) {
+  const res = await api.get(`/v1/payments?month=${encodeURIComponent(month)}`);
   return res?.data || res || [];
 }
 
@@ -390,6 +417,23 @@ export async function deleteMoment(id: string) {
 
 export async function fetchExpenses() {
   const res = await api.get("/v1/expenses");
+  return res?.data || res || [];
+}
+
+export async function fetchExpensesPage(month: string, page: number) {
+  const res = await api.get(
+    `/v1/expenses?month=${encodeURIComponent(month)}&page=${page}`,
+  );
+  return {
+    expenses: res?.data || [],
+    currentPage: res?.meta?.current_page || page,
+    lastPage: res?.meta?.last_page || 1,
+    totalAmount: Number(res?.summary?.total_amount) || 0,
+  };
+}
+
+export async function fetchExpensesForMonth(month: string) {
+  const res = await api.get(`/v1/expenses?month=${encodeURIComponent(month)}`);
   return res?.data || res || [];
 }
 

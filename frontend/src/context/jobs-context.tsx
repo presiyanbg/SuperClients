@@ -1,6 +1,11 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Job, type JobPayment, type JobPriority, type JobStatus } from "@/data/jobs";
+import {
+  type Job,
+  type JobPayment,
+  type JobPriority,
+  type JobStatus,
+} from "@/data/jobs";
 import {
   totalsForJob,
   type Expense,
@@ -185,6 +190,9 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   const shouldLoadJobs =
     typeof window === "undefined" ||
     !["/jobs", "/calendar"].includes(window.location.pathname);
+  const shouldLoadFinanceData =
+    typeof window === "undefined" ||
+    !["/dashboard", "/finances"].includes(window.location.pathname);
   const jobsQuery = useQuery(
     cachedQueryOptions("jobs", {
       queryKey: queryKeys.jobs.all,
@@ -196,12 +204,14 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     cachedQueryOptions("finance", {
       queryKey: queryKeys.expenses,
       queryFn: fetchExpenses,
+      enabled: shouldLoadFinanceData,
     }),
   );
   const paymentsQuery = useQuery(
     cachedQueryOptions("finance", {
       queryKey: queryKeys.payments,
       queryFn: fetchPayments,
+      enabled: shouldLoadFinanceData,
     }),
   );
   const jobs: Job[] = useMemo(
@@ -218,8 +228,12 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   );
   const loading =
     (shouldLoadJobs && jobsQuery.isPending && jobsQuery.data === undefined) ||
-    (expensesQuery.isPending && expensesQuery.data === undefined) ||
-    (paymentsQuery.isPending && paymentsQuery.data === undefined);
+    (shouldLoadFinanceData &&
+      expensesQuery.isPending &&
+      expensesQuery.data === undefined) ||
+    (shouldLoadFinanceData &&
+      paymentsQuery.isPending &&
+      paymentsQuery.data === undefined);
 
   const updateJobs = (updater: (current: Job[]) => Job[]) => {
     queryClient.setQueryData<Job[]>(queryKeys.jobs.all, (current = []) =>
@@ -331,7 +345,9 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     try {
       await updatePaymentApi(id, {
         ...patch,
-        ...(patch.paid === undefined ? {} : { status: patch.paid ? "paid" : "due" }),
+        ...(patch.paid === undefined
+          ? {}
+          : { status: patch.paid ? "paid" : "due" }),
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
     } catch {
@@ -362,13 +378,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       ),
     );
     try {
-      await patchJobScheduleApi(
-        jobId,
-        date,
-        hour,
-        undefined,
-        fromUnassigned,
-      );
+      await patchJobScheduleApi(jobId, date, hour, undefined, fromUnassigned);
     } catch {
       if (previous) {
         updateJobs((prev) =>

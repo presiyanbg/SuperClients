@@ -42,6 +42,13 @@ export const queryKeys = {
   moments: (week: string) => ["moments", week] as const,
   expenses: ["expenses"] as const,
   payments: ["payments"] as const,
+  finance: {
+    expenses: (month: string, page: number) =>
+      ["expenses", { month, page }] as const,
+    payments: (month: string, page: number) =>
+      ["payments", { month, page }] as const,
+    dashboard: (month: string) => ["finance", "dashboard", month] as const,
+  },
 } as const;
 
 export function cachedQueryOptions<T>(

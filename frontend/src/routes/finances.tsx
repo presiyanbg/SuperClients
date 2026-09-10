@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import {
+  forwardRef,
+  type ComponentPropsWithoutRef,
+  useEffect,
+  useState,
+} from "react";
 import { PageShell } from "@/components/PageShell";
 import { AddPaymentDialog } from "@/components/AddPaymentDialog";
 import { AddExpenseDialog } from "@/components/AddExpenseDialog";
@@ -23,6 +29,8 @@ import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchExpensesPage, fetchPaymentsPage } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/finances")({
   head: () => ({
@@ -58,43 +66,90 @@ type LedgerRow = {
   expenseId?: string;
 };
 
+type ApiFinanceRow = {
+  id: string;
+  clientId?: string;
+  client_id?: string;
+  jobId?: string | null;
+  job_id?: string | null;
+  label?: string;
+  amount?: number | string;
+  date?: string;
+  category?: Expense["category"];
+  status?: "due" | "paid";
+};
+
 function FinancesPage() {
   const { clients, paintIndex } = useClients();
-  const {
-    jobs,
-    expenses,
-    payments,
-    loading,
-    updateExpense,
-    updatePayment,
-    removeExpense,
-    removePayment,
-  } = useJobs();
+  const { jobs, updateExpense, updatePayment, removeExpense, removePayment } =
+    useJobs();
   const { theme } = useTheme();
   const [selectedMonth, setSelectedMonth] = useState(() =>
     new Date().toISOString().slice(0, 7),
   );
+  const [paymentPage, setPaymentPage] = useState(1);
+  const [expensePage, setExpensePage] = useState(1);
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const paymentsQuery = useQuery(
+    cachedQueryOptions("finance", {
+      queryKey: queryKeys.finance.payments(selectedMonth, paymentPage),
+      queryFn: () => fetchPaymentsPage(selectedMonth, paymentPage),
+      enabled: hasMounted,
+    }),
+  );
+  const expensesQuery = useQuery(
+    cachedQueryOptions("finance", {
+      queryKey: queryKeys.finance.expenses(selectedMonth, expensePage),
+      queryFn: () => fetchExpensesPage(selectedMonth, expensePage),
+      enabled: hasMounted,
+    }),
+  );
+  const loading =
+    !hasMounted ||
+    (paymentsQuery.isPending && paymentsQuery.data === undefined) ||
+    (expensesQuery.isPending && expensesQuery.data === undefined);
+  const payments = (paymentsQuery.data?.payments || []) as ApiFinanceRow[];
+  const expenses = (expensesQuery.data?.expenses || []) as ApiFinanceRow[];
 
   const paymentRows: LedgerRow[] = payments.map((payment) => ({
     id: `pay-${payment.id}`,
-    label: payment.label,
+    label: payment.label || "Payment",
     jobLabel: (() => {
-      const job = jobs.find((item) => item.id === payment.jobId);
+      const job = jobs.find(
+        (item) => item.id === (payment.jobId || payment.job_id),
+      );
       return job ? `#${job.number} · ${job.title}` : "No job linked";
     })(),
-    amount: payment.amount,
-    date: payment.date,
+    amount: Number(payment.amount) || 0,
+    date: payment.date || "",
     paid: payment.status === "paid",
-    clientId: payment.clientId,
+    clientId: payment.clientId || payment.client_id || "",
     clientName:
-      clients.find((client) => client.id === payment.clientId)?.name ||
-      "Unknown client",
+      clients.find(
+        (client) => client.id === (payment.clientId || payment.client_id),
+      )?.name || "Unknown client",
     kind: "payment" as const,
-    payment,
+    payment: {
+      id: payment.id,
+      clientId: payment.clientId || payment.client_id || "",
+      jobId: payment.jobId ?? payment.job_id ?? null,
+      label: payment.label || "Payment",
+      amount: Number(payment.amount) || 0,
+      date: payment.date || "",
+      status: payment.status || "due",
+      paid: payment.status === "paid",
+    },
   }));
 
   const expenseRows: LedgerRow[] = expenses.flatMap((expense) => {
-    const job = jobs.find((item) => item.id === expense.jobId);
+    const job = jobs.find(
+      (item) => item.id === (expense.jobId || expense.job_id),
+    );
     const client = job
       ? clients.find((item) => item.id === job.clientId)
       : undefined;
@@ -102,33 +157,33 @@ function FinancesPage() {
     return [
       {
         id: `exp-${expense.id}`,
-        label: expense.label,
+        label: expense.label || "Expense",
         jobLabel: `#${job.number} · ${job.title}`,
-        amount: expense.amount,
-        date: expense.date,
+        amount: Number(expense.amount) || 0,
+        date: expense.date || "",
         paid: expense.status === "paid",
         clientId: client.id,
         clientName: client.name,
         kind: "expense" as const,
-        expense,
+        expense: {
+          id: expense.id,
+          jobId: expense.jobId || expense.job_id || "",
+          label: expense.label || "Expense",
+          amount: Number(expense.amount) || 0,
+          date: expense.date || "",
+          category: expense.category || "materials",
+          status: expense.status || "due",
+        },
         expenseId: expense.id,
       },
     ];
   });
 
-  const isInSelectedMonth = (row: LedgerRow) =>
-    row.date.slice(0, 7) === selectedMonth;
-  const selectedPaymentRows = paymentRows.filter(isInSelectedMonth);
-  const selectedExpenseRows = expenseRows.filter(isInSelectedMonth);
-  const rows = [...selectedPaymentRows, ...selectedExpenseRows].sort((a, b) =>
-    a.date === b.date
-      ? a.clientName.localeCompare(b.clientName)
-      : a.date < b.date
-        ? 1
-        : -1,
-  );
+  const total =
+    (paymentsQuery.data?.totalAmount || 0) -
+    (expensesQuery.data?.totalAmount || 0);
   const monthDate = new Date(`${selectedMonth}-01T00:00:00`);
-  const monthLabel = monthDate.toLocaleDateString(undefined, {
+  const monthLabel = monthDate.toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
   });
@@ -141,6 +196,8 @@ function FinancesPage() {
     setSelectedMonth(
       `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}`,
     );
+    setPaymentPage(1);
+    setExpensePage(1);
   };
 
   const renderRow = (row: LedgerRow) => (
@@ -313,7 +370,7 @@ function FinancesPage() {
       <div className="space-y-8">
         <LedgerTable
           title="Payments"
-          rows={selectedPaymentRows}
+          rows={paymentRows}
           loading={loading}
           emptyMessage="No payments recorded this month."
           renderRow={renderRow}
@@ -322,11 +379,17 @@ function FinancesPage() {
               trigger={<NewLedgerButton label="New Payment" />}
             />
           }
+          pagination={{
+            page: paymentsQuery.data?.currentPage || paymentPage,
+            lastPage: paymentsQuery.data?.lastPage || 1,
+            onPrevious: () => setPaymentPage((page) => Math.max(1, page - 1)),
+            onNext: () => setPaymentPage((page) => page + 1),
+          }}
         />
 
         <LedgerTable
           title="Expenses"
-          rows={selectedExpenseRows}
+          rows={expenseRows}
           loading={loading}
           emptyMessage="No expenses recorded this month."
           renderRow={renderRow}
@@ -335,31 +398,53 @@ function FinancesPage() {
               trigger={<NewLedgerButton label="New Expense" />}
             />
           }
+          pagination={{
+            page: expensesQuery.data?.currentPage || expensePage,
+            lastPage: expensesQuery.data?.lastPage || 1,
+            onPrevious: () => setExpensePage((page) => Math.max(1, page - 1)),
+            onNext: () => setExpensePage((page) => page + 1),
+          }}
         />
 
-        <LedgerTable
-          title="Total"
-          rows={rows}
-          loading={loading}
-          emptyMessage="No payments or expenses recorded this month."
-          renderRow={renderRow}
-        />
+        <section>
+          <h2 className="mb-3 font-display text-lg font-bold">Total</h2>
+
+          {loading ? (
+            <Skeleton
+              variant="box"
+              className="h-24 rounded-3xl"
+            />
+          ) : (
+            <div className="rounded-3xl bg-card px-5 py-5 craft-shadow">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Payments minus expenses
+              </p>
+
+              <p className="mt-1 font-display text-2xl font-bold">
+                ${total.toLocaleString()}
+              </p>
+            </div>
+          )}
+        </section>
       </div>
     </PageShell>
   );
 }
 
-function NewLedgerButton({ label }: { label: string }) {
-  return (
-    <button
-      type="button"
-      className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
-    >
-      <Plus className="h-4 w-4" />
-      {label}
-    </button>
-  );
-}
+const NewLedgerButton = forwardRef<
+  HTMLButtonElement,
+  ComponentPropsWithoutRef<"button"> & { label: string }
+>(({ label, ...props }, ref) => (
+  <button
+    ref={ref}
+    type="button"
+    {...props}
+    className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
+  >
+    <Plus className="h-4 w-4" />
+    {label}
+  </button>
+));
 
 function LedgerTable({
   title,
@@ -368,6 +453,7 @@ function LedgerTable({
   emptyMessage,
   renderRow,
   action,
+  pagination,
 }: {
   title: string;
   rows: LedgerRow[];
@@ -375,6 +461,12 @@ function LedgerTable({
   emptyMessage: string;
   renderRow: (row: LedgerRow) => React.ReactNode;
   action?: React.ReactNode;
+  pagination?: {
+    page: number;
+    lastPage: number;
+    onPrevious: () => void;
+    onNext: () => void;
+  };
 }) {
   return (
     <section>
@@ -392,6 +484,34 @@ function LedgerTable({
         <p className="rounded-3xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
           {emptyMessage}
         </p>
+      )}
+
+      {pagination && pagination.lastPage > 1 && (
+        <div className="mt-4 flex items-center justify-end gap-3 text-sm font-semibold">
+          <button
+            type="button"
+            aria-label={`Previous ${title} page`}
+            disabled={pagination.page === 1}
+            onClick={pagination.onPrevious}
+            className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <span>
+            Page {pagination.page} of {pagination.lastPage}
+          </span>
+
+          <button
+            type="button"
+            aria-label={`Next ${title} page`}
+            disabled={pagination.page === pagination.lastPage}
+            onClick={pagination.onNext}
+            className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
       )}
     </section>
   );

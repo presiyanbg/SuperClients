@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   Users,
   Hammer,
@@ -13,10 +14,10 @@ import { StatCard } from "@/components/StatCard";
 import { StickCard } from "@/components/StickCard";
 import { ClientDetailSheet } from "@/components/ClientDetailSheet";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
-import { weekStart } from "@/data/jobs";
 import type { Client } from "@/data/clients";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchExpensesForMonth, fetchPaymentsForMonth } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -40,32 +41,54 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const { clients, loading: clientsLoading } = useClients();
-  const { expenses, loading: jobsLoading } = useJobs();
   const [selected, setSelected] = useState<Client | null>(null);
+  const [hasMounted, setHasMounted] = useState(false);
+  const month = new Date().toISOString().slice(0, 7);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const financeQuery = useQuery(
+    cachedQueryOptions("finance", {
+      queryKey: queryKeys.finance.dashboard(month),
+      queryFn: async () => {
+        const [expenses, payments] = await Promise.all([
+          fetchExpensesForMonth(month),
+          fetchPaymentsForMonth(month),
+        ]);
+        return { expenses, payments };
+      },
+      enabled: hasMounted,
+    }),
+  );
+  const expenses = financeQuery.data?.expenses || [];
+  const payments = financeQuery.data?.payments || [];
+  const financeLoading =
+    !hasMounted || (financeQuery.isPending && financeQuery.data === undefined);
 
   const pendingWork = clients.filter((c) => c.status === "pending-work").length;
   const pendingPayment = clients.filter(
     (c) => c.status === "pending-payment",
   ).length;
-  const month = weekStart.slice(0, 7);
-  const monthSpend = expenses
-    .filter((e) => e.date.startsWith(month))
-    .reduce((sum, e) => sum + e.amount, 0);
+  const monthSpend = expenses.reduce(
+    (sum, expense) => sum + (Number(expense.amount) || 0),
+    0,
+  );
   const outstanding =
-    clients
-      .flatMap((c) => c.payments)
-      .filter((p) => !p.paid)
-      .reduce((sum, p) => sum + p.amount, 0) +
+    payments
+      .filter((payment) => payment.status !== "paid")
+      .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0) +
     expenses
-      .filter((e) => e.status !== "paid")
-      .reduce((sum, e) => sum + e.amount, 0);
+      .filter((expense) => expense.status !== "paid")
+      .reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
 
   return (
     <PageShell
       title="Dashboard"
       subtitle="A quick look at your craft table today."
     >
-      {clientsLoading || jobsLoading ? (
+      {clientsLoading || financeLoading ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {Array.from({ length: 5 }).map((_, index) => (
             <Skeleton

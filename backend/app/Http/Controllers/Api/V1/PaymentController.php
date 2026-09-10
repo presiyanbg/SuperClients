@@ -8,6 +8,7 @@ use App\Http\Requests\UpdatePaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Models\Job;
 use App\Models\Payment;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 class PaymentController extends Controller
@@ -18,7 +19,28 @@ class PaymentController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }
-        return PaymentResource::collection($query->get());
+        if ($request->filled('month')) {
+            $month = (string) $request->query('month');
+            $start = CarbonImmutable::createFromFormat('!Y-m', $month);
+
+            if (! $start || $start->format('Y-m') !== $month) {
+                abort(422, 'The month must use the YYYY-MM format.');
+            }
+
+            $query->whereBetween('date', [
+                $start->startOfMonth()->toDateString(),
+                $start->endOfMonth()->toDateString(),
+            ]);
+        }
+
+        $totalAmount = (float) (clone $query)->sum('amount');
+        $payments = $request->filled('page')
+            ? $query->paginate(10)
+            : $query->get();
+
+        return PaymentResource::collection($payments)->additional([
+            'summary' => ['total_amount' => $totalAmount],
+        ]);
     }
 
     public function store(StorePaymentRequest $request)
