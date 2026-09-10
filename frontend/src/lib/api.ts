@@ -438,7 +438,8 @@ export async function fetchExpensesForMonth(month: string) {
 }
 
 export async function createExpense(payload: {
-  job_id: string;
+  client_id: string;
+  job_id?: string | null;
   label: string;
   amount: number;
   date: string;

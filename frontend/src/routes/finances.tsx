@@ -146,28 +146,27 @@ function FinancesPage() {
     },
   }));
 
-  const expenseRows: LedgerRow[] = expenses.flatMap((expense) => {
+  const expenseRows: LedgerRow[] = expenses.map((expense) => {
     const job = jobs.find(
       (item) => item.id === (expense.jobId || expense.job_id),
     );
-    const client = job
-      ? clients.find((item) => item.id === job.clientId)
-      : undefined;
-    if (!job || !client) return [];
-    return [
-      {
+    const client = clients.find(
+      (item) => item.id === (expense.clientId || expense.client_id),
+    );
+    return {
         id: `exp-${expense.id}`,
         label: expense.label || "Expense",
-        jobLabel: `#${job.number} · ${job.title}`,
+        jobLabel: job ? `#${job.number} · ${job.title}` : "No job linked",
         amount: Number(expense.amount) || 0,
         date: expense.date || "",
         paid: expense.status === "paid",
-        clientId: client.id,
-        clientName: client.name,
+        clientId: expense.clientId || expense.client_id || "",
+        clientName: client?.name || "Unknown client",
         kind: "expense" as const,
         expense: {
           id: expense.id,
-          jobId: expense.jobId || expense.job_id || "",
+          clientId: expense.clientId || expense.client_id || "",
+          jobId: expense.jobId ?? expense.job_id ?? null,
           label: expense.label || "Expense",
           amount: Number(expense.amount) || 0,
           date: expense.date || "",
@@ -175,13 +174,12 @@ function FinancesPage() {
           status: expense.status || "due",
         },
         expenseId: expense.id,
-      },
-    ];
+    };
   });
 
-  const total =
-    (paymentsQuery.data?.totalAmount || 0) -
-    (expensesQuery.data?.totalAmount || 0);
+  const totalPayments = paymentsQuery.data?.totalAmount || 0;
+  const totalExpenses = expensesQuery.data?.totalAmount || 0;
+  const totalRevenue = totalPayments - totalExpenses;
   const monthDate = new Date(`${selectedMonth}-01T00:00:00`);
   const monthLabel = monthDate.toLocaleDateString("en-US", {
     month: "long",
@@ -410,24 +408,48 @@ function FinancesPage() {
           <h2 className="mb-3 font-display text-lg font-bold">Total</h2>
 
           {loading ? (
-            <Skeleton
-              variant="box"
-              className="h-24 rounded-3xl"
-            />
+            <div className="grid gap-3 md:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <Skeleton
+                  key={index}
+                  variant="box"
+                  className="h-24 rounded-3xl"
+                />
+              ))}
+            </div>
           ) : (
-            <div className="rounded-3xl bg-card px-5 py-5 craft-shadow">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Payments minus expenses
-              </p>
+            <div className="grid gap-3 md:grid-cols-3">
+              <TotalCard
+                label="Total payments"
+                amount={totalPayments}
+              />
 
-              <p className="mt-1 font-display text-2xl font-bold">
-                ${total.toLocaleString()}
-              </p>
+              <TotalCard
+                label="Total expenses"
+                amount={totalExpenses}
+              />
+
+              <TotalCard
+                label="Total revenue"
+                amount={totalRevenue}
+              />
             </div>
           )}
         </section>
       </div>
     </PageShell>
+  );
+}
+
+function TotalCard({ label, amount }: { label: string; amount: number }) {
+  return (
+    <div className="rounded-3xl bg-card px-5 py-5 craft-shadow">
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+
+      <p className="mt-1 font-display text-2xl font-bold">
+        ${amount.toLocaleString()}
+      </p>
+    </div>
   );
 }
 

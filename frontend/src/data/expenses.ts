@@ -2,7 +2,8 @@ export type ExpenseCategory = string;
 
 export type Expense = {
   id: string;
-  jobId: string;
+  clientId: string;
+  jobId: string | null;
   label: string;
   amount: number;
   /** ISO date, yyyy-mm-dd */

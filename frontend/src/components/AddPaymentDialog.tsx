@@ -45,7 +45,8 @@ export function AddPaymentDialog({
       setPaid(payment.paid);
       return;
     }
-    setClientId((current) => current || clients[0]?.id || "");
+    setClientId("");
+    setJobId("");
     setDate((current) => current || new Date().toISOString().slice(0, 10));
   }, [open, payment, clients]);
 

@@ -19,6 +19,7 @@ class Expense extends Model
     protected $fillable = [
         'id',
         'user_id',
+        'client_id',
         'job_id',
         'status',
         'paid_at',
@@ -61,6 +62,11 @@ class Expense extends Model
     public function job()
     {
         return $this->belongsTo(Job::class);
+    }
+
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
     }
 
     public function user()

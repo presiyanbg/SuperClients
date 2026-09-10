@@ -43,7 +43,7 @@ class StatusCrudTest extends TestCase
         $status = ClientStatus::where('user_id', $user->id)->firstOrFail();
         $client = Client::factory()->create(['user_id' => $user->id, 'client_status_id' => $status->id]);
         $job = Job::factory()->create(['client_id' => $client->id]);
-        $expense = Expense::factory()->create(['user_id' => $user->id, 'job_id' => $job->id]);
+        $expense = Expense::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'job_id' => $job->id]);
         $payment = Payment::create(['client_id' => $client->id, 'label' => 'Deposit', 'amount' => 10]);
 
         $this->patchJson("/api/v1/jobs/{$job->id}", ['status' => 'invalid'])->assertUnprocessable();

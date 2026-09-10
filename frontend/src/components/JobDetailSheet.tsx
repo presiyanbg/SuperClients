@@ -184,6 +184,7 @@ export function JobDetailSheet({
             </section>
 
             <AddExpenseForm
+              clientId={job.clientId}
               jobId={job.id}
               defaultDate={job.scheduledDate}
             />
@@ -430,9 +431,11 @@ function AddPaymentForm({
 }
 
 function AddExpenseForm({
+  clientId,
   jobId,
   defaultDate,
 }: {
+  clientId: string;
   jobId: string;
   defaultDate: string;
 }) {
@@ -460,6 +463,7 @@ function AddExpenseForm({
     const value = Number.parseFloat(amount);
     if (!label.trim() || !Number.isFinite(value) || value <= 0) return;
     await addExpense({
+      clientId,
       jobId,
       label: label.trim(),
       amount: Math.round(value * 100) / 100,

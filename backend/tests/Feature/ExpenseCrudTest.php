@@ -24,6 +24,7 @@ class ExpenseCrudTest extends TestCase
         $job = Job::factory()->create(['client_id' => $client->id]);
 
         $create = $this->postJson('/api/v1/expenses', [
+            'client_id' => $client->id,
             'job_id' => $job->id,
             'label' => 'Materials',
             'amount' => 80.25,

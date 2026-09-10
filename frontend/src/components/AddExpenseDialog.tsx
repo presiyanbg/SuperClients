@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useJobs } from "@/context/jobs-context";
+import { useClients } from "@/context/clients-context";
 import { type Expense, type ExpenseCategory } from "@/data/expenses";
 import { fetchExpenseCategories, type ApiExpenseCategory } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
@@ -33,6 +34,7 @@ export function AddExpenseDialog({
   jobTitle?: string;
   trigger?: React.ReactNode;
 }) {
+  const { clients } = useClients();
   const { jobs, addExpense, updateExpense } = useJobs();
   const categoriesQuery = useQuery(
     cachedQueryOptions("statuses", {
@@ -42,6 +44,7 @@ export function AddExpenseDialog({
   );
   const categories = (categoriesQuery.data || []) as ApiExpenseCategory[];
   const [open, setOpen] = useState(false);
+  const [clientId, setClientId] = useState("");
   const [jobId, setJobId] = useState("");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
@@ -52,7 +55,8 @@ export function AddExpenseDialog({
 
   useEffect(() => {
     if (!open) return;
-    setJobId(expense?.jobId || jobs[0]?.id || "");
+    setClientId(expense?.clientId || "");
+    setJobId(expense?.jobId || "");
     setLabel(expense?.label || "");
     setAmount(expense ? String(expense.amount) : "");
     setDate(expense?.date || getToday());
@@ -60,16 +64,21 @@ export function AddExpenseDialog({
     setStatus(expense?.status || "due");
   }, [open, expense, jobs, categories]);
 
-  const job = expense
-    ? jobs.find((item) => item.id === expense.jobId)
-    : undefined;
+  const clientJobs = jobs.filter((item) => item.clientId === clientId);
+  const job = jobs.find((item) => item.id === jobId);
+
+  useEffect(() => {
+    if (!expense && jobId && !clientJobs.some((item) => item.id === jobId)) {
+      setJobId("");
+    }
+  }, [clientId, clientJobs, expense, jobId]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const value = Number.parseFloat(amount);
     if (
       isSubmitting ||
-      !jobId ||
+      !clientId ||
       !label.trim() ||
       !Number.isFinite(value) ||
       value <= 0
@@ -87,7 +96,7 @@ export function AddExpenseDialog({
       if (expense) {
         await updateExpense(expense.id, data);
       } else {
-        await addExpense({ jobId, ...data });
+        await addExpense({ clientId, jobId: jobId || null, ...data });
       }
       setOpen(false);
     } finally {
@@ -132,24 +141,42 @@ export function AddExpenseDialog({
           </DialogTitle>
           <DialogDescription>
             {expense
-              ? `Update this expense for ${jobTitle || job?.title || "the job"}.`
-              : "Record a new expense for one of your jobs."}
+              ? `Update this expense for ${jobTitle || job?.title || "the client"}.`
+              : "Record an expense for a client, with an optional job."}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={submit}
           className="space-y-4"
         >
+          <Field label="Client">
+            <select
+              disabled={!!expense}
+              className={fieldClass}
+              value={clientId}
+              onChange={(event) => setClientId(event.target.value)}
+              required
+            >
+              <option value="">Select a client</option>
+              {clients.map((client) => (
+                <option
+                  key={client.id}
+                  value={client.id}
+                >
+                  {client.name}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="Job">
             <select
               disabled={!!expense}
               className={fieldClass}
               value={jobId}
               onChange={(event) => setJobId(event.target.value)}
-              required
             >
-              <option value="">Select a job</option>
-              {jobs.map((item) => (
+              <option value="">No specific job</option>
+              {clientJobs.map((item) => (
                 <option
                   key={item.id}
                   value={item.id}
@@ -220,7 +247,7 @@ export function AddExpenseDialog({
           </Field>
           <button
             type="submit"
-            disabled={!jobId || isSubmitting}
+            disabled={!clientId || isSubmitting}
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {expense ? "Save changes" : "Add expense"}

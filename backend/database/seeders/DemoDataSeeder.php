@@ -52,6 +52,7 @@ class DemoDataSeeder extends Seeder
         Expense::create([
             'id' => Str::uuid()->toString(),
             'user_id' => $userId,
+            'client_id' => $clientId,
             'job_id' => $jobId,
             'label' => 'Stock photos',
             'amount' => 50.00,

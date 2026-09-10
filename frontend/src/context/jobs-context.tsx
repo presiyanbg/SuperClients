@@ -58,6 +58,8 @@ type ApiJob = {
 
 type ApiExpense = {
   id: string;
+  clientId?: string;
+  client_id?: string;
   jobId?: string | null;
   job_id?: string | null;
   label?: string;
@@ -157,7 +159,8 @@ function normalizeJob(j: ApiJob): Job {
 function normalizeExpense(e: ApiExpense): Expense {
   return {
     id: e.id,
-    jobId: e.jobId || e.job_id || "",
+    clientId: e.clientId || e.client_id || "",
+    jobId: e.jobId ?? e.job_id ?? null,
     label: e.label || "Expense",
     amount:
       typeof e.amount === "number"
@@ -261,6 +264,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
 
   const addExpense = async (expenseData: Omit<Expense, "id">) => {
     const created = await createExpense({
+      client_id: expenseData.clientId,
       job_id: expenseData.jobId,
       label: expenseData.label,
       amount: expenseData.amount,

@@ -10,6 +10,7 @@ class ExpenseResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'clientId' => $this->client_id,
             'jobId' => $this->job_id,
             'label' => $this->label,
             'amount' => $this->amount,

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\PaymentStatus;
 use App\Models\Job;
+use App\Models\Client;
 use App\Models\ExpenseCategory;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -11,16 +12,24 @@ class StoreExpenseRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $jobId = $this->input('job_id');
-        return $this->user() && Job::where('id', $jobId)->whereHas('client', function ($q) {
-            $q->where('user_id', $this->user()->id);
-        })->exists();
+        $client = Client::where('id', $this->input('client_id'))
+            ->where('user_id', $this->user()?->id)
+            ->first();
+
+        if (! $client) {
+            return false;
+        }
+
+        return ! $this->filled('job_id') || Job::where('id', $this->input('job_id'))
+            ->where('client_id', $client->id)
+            ->exists();
     }
 
     public function rules(): array
     {
         return [
-            'job_id' => 'required|uuid|exists:jobs_main,id',
+            'client_id' => 'required|uuid|exists:clients,id',
+            'job_id' => 'nullable|uuid|exists:jobs_main,id',
             'label' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0.01',
             'date' => 'required|date_format:Y-m-d',
