@@ -37,7 +37,6 @@ export function AddExpenseDialog({
   const [category, setCategory] = useState<ExpenseCategory>("materials");
   const [billable, setBillable] = useState(true);
   const [markup, setMarkup] = useState("");
-  const [rebillPaid, setRebillPaid] = useState(false);
   const [status, setStatus] = useState<"due" | "paid">("due");
 
   useEffect(() => {
@@ -53,7 +52,6 @@ export function AddExpenseDialog({
     setCategory(expense?.category || "materials");
     setBillable(expense?.billable ?? true);
     setMarkup(String(expense?.markup ?? 0));
-    setRebillPaid(!!expense?.rebillPaid);
     setStatus(expense?.status || "due");
   }, [open, expense, jobs]);
 
@@ -73,7 +71,6 @@ export function AddExpenseDialog({
       category,
       billable,
       markup: Math.max(0, Number.parseFloat(markup) || 0),
-      rebillPaid: billable && rebillPaid,
       status,
     };
     if (expense) {
@@ -220,15 +217,6 @@ export function AddExpenseDialog({
                   onChange={(event) => setMarkup(event.target.value)}
                 />
               </Field>
-              <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={rebillPaid}
-                  onChange={(event) => setRebillPaid(event.target.checked)}
-                  className="h-4 w-4 rounded-md accent-primary"
-                />{" "}
-                Rebill paid
-              </label>
             </div>
           )}
           <button

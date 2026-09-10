@@ -65,6 +65,7 @@ function FinancesPage() {
     payments,
     loading,
     updateExpense,
+    updatePayment,
     removeExpense,
     removePayment,
   } = useJobs();
@@ -79,7 +80,7 @@ function FinancesPage() {
     })(),
     amount: payment.amount,
     date: payment.date,
-    paid: payment.paid,
+    paid: payment.status === "paid",
     clientId: payment.clientId,
     clientName:
       clients.find((client) => client.id === payment.clientId)?.name ||
@@ -103,7 +104,7 @@ function FinancesPage() {
           jobLabel: `#${job.number} · ${job.title}`,
           amount: rebillAmount(expense),
           date: expense.date,
-          paid: !!expense.rebillPaid,
+          paid: expense.status === "paid",
           clientId: client.id,
           clientName: client.name,
           kind: "expense" as const,
@@ -162,8 +163,14 @@ function FinancesPage() {
           onClick={() =>
             row.kind === "expense"
               ? row.expenseId &&
-                updateExpense(row.expenseId, { rebillPaid: !row.paid })
-              : undefined
+                void updateExpense(row.expenseId, {
+                  status: row.paid ? "due" : "paid",
+                })
+              : row.payment &&
+                void updatePayment(row.payment.id, {
+                  status: row.paid ? "due" : "paid",
+                  paid: !row.paid,
+                })
           }
           className={cn(
             "rounded-full px-3 py-1 text-[11px] font-semibold transition-colors",
