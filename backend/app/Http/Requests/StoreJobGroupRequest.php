@@ -26,6 +26,7 @@ class StoreJobGroupRequest extends FormRequest
     {
         return [
             'client_id' => ['required', 'uuid', 'exists:clients,id'],
+            'job_priority_id' => ['sometimes', 'required', 'uuid', \Illuminate\Validation\Rule::exists('job_priorities', 'id')->where('user_id', $this->user()?->id)],
             'title' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:2', 'max:100'],
             'distribute_due_dates' => ['sometimes', 'boolean'],

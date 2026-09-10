@@ -24,6 +24,7 @@ class UpdateJobRequest extends FormRequest
     {
         return [
             'number' => ['sometimes', 'required', 'integer', 'min:1'],
+            'job_priority_id' => ['sometimes', 'required', 'uuid', \Illuminate\Validation\Rule::exists('job_priorities', 'id')->where('user_id', $this->user()?->id)],
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'info' => ['sometimes', 'nullable', 'string'],
             'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::enum(JobStatus::class)],

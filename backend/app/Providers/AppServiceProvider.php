@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\ClientStatus;
+use App\Models\JobPriority;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +25,13 @@ class AppServiceProvider extends ServiceProvider
         User::created(function (User $user) {
             foreach (['Lead', 'Active', 'Inactive'] as $order => $name) {
                 ClientStatus::withoutGlobalScopes()->create([
+                    'user_id' => $user->id,
+                    'name' => $name,
+                    'sort_order' => $order,
+                ]);
+            }
+            foreach (['Low', 'Medium', 'High'] as $order => $name) {
+                JobPriority::withoutGlobalScopes()->create([
                     'user_id' => $user->id,
                     'name' => $name,
                     'sort_order' => $order,

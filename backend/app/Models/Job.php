@@ -23,6 +23,7 @@ class Job extends Model
         'id',
         'client_id',
         'job_group_id',
+        'job_priority_id',
         'number',
         'title',
         'info',
@@ -84,6 +85,11 @@ class Job extends Model
     public function group()
     {
         return $this->belongsTo(JobGroup::class, 'job_group_id');
+    }
+
+    public function priority()
+    {
+        return $this->belongsTo(JobPriority::class, 'job_priority_id');
     }
 
     public function expenses()

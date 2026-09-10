@@ -12,6 +12,7 @@ use App\Http\Resources\JobResource;
 use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\JobGroup;
+use App\Models\JobPriority;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
@@ -30,14 +31,18 @@ class JobController extends Controller
             abort(422, 'The week must use the YYYY-WW format.');
         }
 
-        $jobs = Job::with(['group'])
+        $jobs = Job::with(['group', 'priority'])
             ->whereNotNull('hour')
             ->whereBetween('scheduled_date', [
                 $start->toDateString(),
                 $start->endOfWeek()->toDateString(),
             ])
-            ->orderBy('scheduled_date')
-            ->orderBy('hour')
+            ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
+            ->select('jobs_main.*')
+            ->orderBy('jobs_main.due_date')
+            ->orderBy('job_priorities.sort_order')
+            ->orderBy('jobs_main.scheduled_date')
+            ->orderBy('jobs_main.hour')
             ->get();
 
         return JobResource::collection($jobs);
@@ -45,10 +50,13 @@ class JobController extends Controller
 
     public function unassigned()
     {
-        $jobs = Job::with(['group'])
+        $jobs = Job::with(['group', 'priority'])
             ->whereNull('hour')
-            ->orderBy('scheduled_date')
-            ->orderBy('created_at')
+            ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
+            ->select('jobs_main.*')
+            ->orderBy('jobs_main.due_date')
+            ->orderBy('job_priorities.sort_order')
+            ->orderBy('jobs_main.created_at')
             ->paginate(10);
 
         return JobResource::collection($jobs);
@@ -56,7 +64,7 @@ class JobController extends Controller
 
     public function index(Request $request)
     {
-        $query = Job::with(['group']);
+        $query = Job::with(['group', 'priority']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
@@ -115,11 +123,22 @@ class JobController extends Controller
 
         if ($request->filled('page')) {
             return JobResource::collection(
-                $query->orderBy('due_date')->orderBy('title')->paginate(10),
+                $query->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
+                    ->select('jobs_main.*')
+                    ->orderBy('jobs_main.due_date')
+                    ->orderBy('job_priorities.sort_order')
+                    ->orderBy('jobs_main.title')
+                    ->paginate(10),
             );
         }
 
-        $jobs = $query->orderBy('scheduled_date')->get();
+        $jobs = $query
+            ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
+            ->select('jobs_main.*')
+            ->orderBy('jobs_main.due_date')
+            ->orderBy('job_priorities.sort_order')
+            ->orderBy('jobs_main.title')
+            ->get();
         return JobResource::collection($jobs);
     }
 
@@ -127,6 +146,7 @@ class JobController extends Controller
     {
         $data = $request->validated();
         $data['due_date'] ??= $data['scheduled_date'];
+        $data['job_priority_id'] ??= $this->defaultPriorityId();
         $job = Job::create($data);
         return new JobResource($job);
     }
@@ -134,6 +154,7 @@ class JobController extends Controller
     public function storeGroup(StoreJobGroupRequest $request)
     {
         $data = $request->validated();
+        $data['job_priority_id'] ??= $this->defaultPriorityId();
         $quantity = $data['quantity'];
         $dueDate = isset($data['due_date'])
             ? CarbonImmutable::parse($data['due_date'])
@@ -158,6 +179,7 @@ class JobController extends Controller
                 return Job::create([
                     'client_id' => $data['client_id'],
                     'job_group_id' => $group->id,
+                    'job_priority_id' => $data['job_priority_id'],
                     'number' => $nextNumber + $index - 1,
                     'title' => sprintf('%s %02d', $data['title'], $index),
                     'info' => $data['info'] ?? null,
@@ -171,10 +193,15 @@ class JobController extends Controller
         });
 
         $jobs = Job::whereIn('id', $jobs->pluck('id'))
-            ->with(['group'])
+            ->with(['group', 'priority'])
             ->get();
 
         return JobResource::collection($jobs)->response()->setStatusCode(201);
+    }
+
+    private function defaultPriorityId(): ?string
+    {
+        return JobPriority::orderBy('sort_order')->value('id');
     }
 
     private function distributedDueDate(CarbonImmutable $dueDate, CarbonImmutable $today, int $spacing, int $offset): CarbonImmutable
@@ -214,7 +241,7 @@ class JobController extends Controller
     public function show(Job $job)
     {
         $this->authorize('view', $job);
-        $job->load(['group']);
+        $job->load(['group', 'priority']);
         return new JobResource($job);
     }
 
@@ -222,7 +249,7 @@ class JobController extends Controller
     {
         $this->authorize('update', $job);
         $job->update($request->validated());
-        $job->load(['group']);
+        $job->load(['group', 'priority']);
         return new JobResource($job);
     }
 
@@ -231,7 +258,7 @@ class JobController extends Controller
         $this->authorize('update', $job);
         $job->scheduled_date = $request->validated()['scheduled_date'];
         $job->save();
-        $job->load(['group']);
+        $job->load(['group', 'priority']);
         return new JobResource($job);
     }
 

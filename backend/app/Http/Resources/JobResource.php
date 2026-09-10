@@ -12,6 +12,14 @@ class JobResource extends JsonResource
             'id' => $this->id,
             'clientId' => $this->client_id,
             'jobGroupId' => $this->job_group_id,
+            'jobPriorityId' => $this->job_priority_id,
+            'jobPriority' => $this->whenLoaded('priority', function () {
+                return $this->priority ? [
+                    'id' => $this->priority->id,
+                    'name' => $this->priority->name,
+                    'sortOrder' => $this->priority->sort_order,
+                ] : null;
+            }),
             'jobGroup' => $this->whenLoaded('group', function () {
                 return $this->group ? [
                     'id' => $this->group->id,

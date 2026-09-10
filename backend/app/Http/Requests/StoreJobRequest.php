@@ -25,6 +25,7 @@ class StoreJobRequest extends FormRequest
     {
         return [
             'client_id' => ['required', 'uuid', 'exists:clients,id'],
+            'job_priority_id' => ['sometimes', 'required', 'uuid', \Illuminate\Validation\Rule::exists('job_priorities', 'id')->where('user_id', $this->user()?->id)],
             'number' => ['required', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:255'],
             'info' => ['nullable', 'string'],

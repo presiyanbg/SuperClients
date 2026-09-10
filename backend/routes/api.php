@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClientStatusController;
+use App\Http\Controllers\Api\V1\JobPriorityController;
 use App\Http\Controllers\Api\V1\JobController;
 use App\Http\Controllers\Api\V1\MomentController;
 use App\Http\Controllers\Api\V1\JobWorkStatusController;
@@ -18,6 +19,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
+    Route::apiResource('job-priorities', JobPriorityController::class);
     Route::get('jobs/calendar', [JobController::class, 'calendar']);
     Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);
@@ -49,6 +51,7 @@ Route::middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(func
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
+    Route::apiResource('job-priorities', JobPriorityController::class);
     Route::get('jobs/calendar', [JobController::class, 'calendar']);
     Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);
