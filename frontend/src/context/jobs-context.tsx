@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Job, type JobPayment, type JobStatus } from "@/data/jobs";
+import { type Job, type JobPayment, type JobPriority, type JobStatus } from "@/data/jobs";
 import {
   totalsForJob,
   type Expense,
@@ -46,6 +46,9 @@ type ApiJob = {
   jobGroupId?: string | null;
   job_group_id?: string | null;
   jobGroup?: Job["jobGroup"];
+  jobPriorityId?: string | null;
+  job_priority_id?: string | null;
+  jobPriority?: JobPriority | null;
 };
 
 type ApiExpense = {
@@ -141,6 +144,8 @@ function normalizeJob(j: ApiJob): Job {
     duration: j.duration ?? 1,
     jobGroupId: j.jobGroupId || j.job_group_id || null,
     jobGroup: j.jobGroup || null,
+    jobPriorityId: j.jobPriorityId || j.job_priority_id || null,
+    jobPriority: j.jobPriority || null,
   };
 }
 
@@ -411,6 +416,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       title: jobData.title,
       info: jobData.info,
       status: jobData.status as "not_started" | "in_progress" | "done",
+      job_priority_id: jobData.jobPriorityId || undefined,
       scheduled_date: jobData.scheduledDate,
       due_date: jobData.dueDate,
       hour: jobData.hour,
@@ -434,6 +440,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       distribute_due_dates: jobData.distributeDueDates,
       info: jobData.info,
       status: jobData.status as "not_started" | "in_progress" | "done",
+      job_priority_id: jobData.jobPriorityId || undefined,
       scheduled_date: jobData.scheduledDate,
       due_date: jobData.dueDate,
       hour: jobData.hour,
@@ -451,6 +458,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       title: jobData.title,
       info: jobData.info,
       status: jobData.status as "not_started" | "in_progress" | "done",
+      job_priority_id: jobData.jobPriorityId || undefined,
       scheduled_date: jobData.scheduledDate,
       due_date: jobData.dueDate,
       hour: jobData.hour,

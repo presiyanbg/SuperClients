@@ -8,6 +8,7 @@ import { useAuth } from "@/context/auth-context";
 import { updateUser } from "@/lib/api";
 import { LogOut } from "lucide-react";
 import { StatusManager } from "@/components/StatusManager";
+import { JobPriorityManager } from "@/components/JobPriorityManager";
 import { ExpenseCategoryManager } from "@/components/ExpenseCategoryManager";
 import { queryKeys } from "@/lib/query-cache";
 
@@ -91,6 +92,7 @@ function SettingsPage() {
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <StatusManager />
+        <JobPriorityManager />
         <ExpenseCategoryManager />
         <section className="rounded-3xl bg-card p-6 craft-shadow">
           <h2 className="font-display text-base font-bold tracking-wide">

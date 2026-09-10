@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { DialogLoader } from "@/components/DialogLoader";
 import {
@@ -13,6 +14,8 @@ import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
 import { weekStart, type Job } from "@/data/jobs";
 import { cn } from "@/lib/utils";
+import { fetchJobPriorities, type ApiStatus } from "@/lib/api";
+import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -40,6 +43,13 @@ export function AddJobDialog({
 }) {
   const { clients } = useClients();
   const { addJob, addJobGroup, updateJob } = useJobs();
+  const prioritiesQuery = useQuery(
+    cachedQueryOptions("statuses", {
+      queryKey: queryKeys.statuses("job-priorities"),
+      queryFn: fetchJobPriorities,
+    }),
+  );
+  const priorities = (prioritiesQuery.data || []) as ApiStatus[];
   const [open, setOpen] = useState(false);
   const [clientId, setClientId] = useState("");
   const [number, setNumber] = useState("1");
@@ -48,6 +58,7 @@ export function AddJobDialog({
   const [title, setTitle] = useState("");
   const [info, setInfo] = useState("");
   const [status, setStatus] = useState<Job["status"]>("not_started");
+  const [jobPriorityId, setJobPriorityId] = useState("");
   const [scheduledDate, setScheduledDate] = useState(weekStart);
   const [dueDate, setDueDate] = useState(weekStart);
   const [hour, setHour] = useState("");
@@ -62,6 +73,7 @@ export function AddJobDialog({
       setTitle(job.title);
       setInfo(job.info || "");
       setStatus(job.status);
+      setJobPriorityId(job.jobPriorityId || priorities[0]?.id || "");
       setScheduledDate(job.scheduledDate);
       setDueDate(job.dueDate);
       setHour(job.hour == null ? "" : String(job.hour));
@@ -69,8 +81,9 @@ export function AddJobDialog({
     } else {
       setClientId((current) => current || clients[0]?.id || "");
       setNumber((current) => current || "1");
+      setJobPriorityId((current) => current || priorities[0]?.id || "");
     }
-  }, [open, job, clients]);
+  }, [open, job, clients, priorities]);
 
   const reset = () => {
     setClientId("");
@@ -79,6 +92,7 @@ export function AddJobDialog({
     setTitle("");
     setInfo("");
     setStatus("not_started");
+    setJobPriorityId("");
     setDistributeDueDates(false);
     setScheduledDate(weekStart);
     setDueDate(weekStart);
@@ -96,6 +110,7 @@ export function AddJobDialog({
       title: title.trim(),
       info: info.trim(),
       status,
+      jobPriorityId,
       scheduledDate,
       dueDate,
       hour: hour === "" ? null : Number(hour),
@@ -231,6 +246,24 @@ export function AddJobDialog({
                     value={option.value}
                   >
                     {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Priority">
+              <select
+                className={fieldClass}
+                value={jobPriorityId}
+                onChange={(event) => setJobPriorityId(event.target.value)}
+                required
+              >
+                <option value="">Select a priority</option>
+                {priorities.map((priority) => (
+                  <option
+                    key={priority.id}
+                    value={priority.id}
+                  >
+                    {priority.name}
                   </option>
                 ))}
               </select>

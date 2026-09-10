@@ -4,9 +4,13 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { DialogLoader } from "@/components/DialogLoader";
 import {
   createStatus,
+  createJobPriority,
   deleteStatus,
+  deleteJobPriority,
   fetchClientStatuses,
+  fetchJobPriorities,
   updateStatus,
+  updateJobPriority,
   type ApiStatus,
 } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
@@ -18,12 +22,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-export function StatusManager() {
+type StatusManagerProps = {
+  priority?: boolean;
+};
+
+export function StatusManager({ priority = false }: StatusManagerProps) {
   const queryClient = useQueryClient();
+  const collection = priority ? "job-priorities" : "client-statuses";
+  const label = priority ? "job priority" : "client status";
+  const pluralLabel = priority ? "Job Priorities" : "Client Statuses";
+  const fetchItems = priority ? fetchJobPriorities : fetchClientStatuses;
+  const createItem = priority ? createJobPriority : createStatus;
+  const updateItem = priority ? updateJobPriority : updateStatus;
+  const deleteItem = priority ? deleteJobPriority : deleteStatus;
   const statusesQuery = useQuery(
     cachedQueryOptions("statuses", {
-      queryKey: queryKeys.statuses("client-statuses"),
-      queryFn: fetchClientStatuses,
+      queryKey: queryKeys.statuses(collection),
+      queryFn: fetchItems,
     }),
   );
   const [mounted, setMounted] = useState(false);
@@ -33,7 +48,7 @@ export function StatusManager() {
   const [draft, setDraft] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   useEffect(() => setMounted(true), []);
-  const statusKey = queryKeys.statuses("client-statuses");
+  const statusKey = queryKeys.statuses(collection);
   const updateCache = (updater: (current: ApiStatus[]) => ApiStatus[]) => {
     queryClient.setQueryData<ApiStatus[]>(statusKey, (current = []) =>
       updater(current),
@@ -53,7 +68,7 @@ export function StatusManager() {
     };
     updateCache((current) => [...current, temporaryStatus]);
     setName("");
-    void createStatus({ name: statusName }).then(
+    void createItem({ name: statusName }).then(
       (createdStatus) =>
         updateCache((current) =>
           current.map((status) =>
@@ -79,8 +94,8 @@ export function StatusManager() {
         .sort((a, b) => a.sortOrder - b.sortOrder),
     );
     void Promise.all([
-      updateStatus(status.id, { sortOrder: target.sortOrder }),
-      updateStatus(target.id, { sortOrder: status.sortOrder }),
+      updateItem(status.id, { sortOrder: target.sortOrder }),
+      updateItem(target.id, { sortOrder: status.sortOrder }),
     ]).catch(() => restore(previous));
   };
   const rename = async (event: React.FormEvent) => {
@@ -97,7 +112,7 @@ export function StatusManager() {
     );
     setIsSubmitting(true);
     try {
-      await updateStatus(editingStatus.id, { name: statusName });
+      await updateItem(editingStatus.id, { name: statusName });
       setEditingStatus(null);
     } catch {
       restore(previous);
@@ -108,17 +123,17 @@ export function StatusManager() {
   const remove = (status: ApiStatus) => {
     const previous = queryClient.getQueryData<ApiStatus[]>(statusKey);
     updateCache((current) => current.filter((item) => item.id !== status.id));
-    void deleteStatus(status.id).catch(() => restore(previous));
+    void deleteItem(status.id).catch(() => restore(previous));
   };
 
   return (
     <section className="rounded-3xl bg-card p-6 craft-shadow">
       <h2 className="font-display text-base font-bold tracking-wide">
-        Client Statuses
+        {pluralLabel}
       </h2>
 
       <p className="mt-1 text-sm text-muted-foreground">
-        Create and order the statuses used only by your clients.
+        Create and order the {priority ? "priorities used only by your jobs." : "statuses used only by your clients."}
       </p>
 
       <div className="mt-4 flex gap-2">
@@ -134,7 +149,7 @@ export function StatusManager() {
           type="button"
           onClick={() => void add()}
           className="rounded-xl bg-primary px-3 text-primary-foreground"
-          aria-label="Add client status"
+          aria-label={`Add ${label}`}
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -195,15 +210,15 @@ export function StatusManager() {
         onOpenChange={(open) => !open && setEditingStatus(null)}
       >
         <DialogContent className="rounded-3xl border-none bg-card sm:max-w-md">
-          {isSubmitting && <DialogLoader label="Saving client status" />}
+          {isSubmitting && <DialogLoader label={`Saving ${label}`} />}
 
           <DialogHeader>
             <DialogTitle className="font-display tracking-wide">
-              Edit client status
+              Edit {label}
             </DialogTitle>
 
             <DialogDescription>
-              Update the status text used by your clients.
+              Update the {priority ? "priority text used by your jobs." : "status text used by your clients."}
             </DialogDescription>
           </DialogHeader>
 

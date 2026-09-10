@@ -18,6 +18,14 @@ export type Job = {
   duration: number;
   jobGroupId?: string | null;
   jobGroup?: JobGroup | null;
+  jobPriorityId?: string | null;
+  jobPriority?: JobPriority | null;
+};
+
+export type JobPriority = {
+  id: string;
+  name: string;
+  sortOrder: number;
 };
 
 export type JobGroup = {

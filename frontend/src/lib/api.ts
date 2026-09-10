@@ -145,6 +145,31 @@ export async function deleteStatus(id: string) {
   return await api.del(`/v1/client-statuses/${id}`);
 }
 
+export async function fetchJobPriorities() {
+  const res = await api.get("/v1/job-priorities");
+  return res?.data || res || [];
+}
+
+export async function createJobPriority(payload: Pick<ApiStatus, "name">) {
+  const res = await api.post("/v1/job-priorities", payload);
+  return res?.data || res;
+}
+
+export async function updateJobPriority(
+  id: string,
+  payload: Partial<Pick<ApiStatus, "name" | "sortOrder">>,
+) {
+  const res = await api.patch(`/v1/job-priorities/${id}`, {
+    ...payload,
+    ...(payload.sortOrder === undefined ? {} : { sort_order: payload.sortOrder }),
+  });
+  return res?.data || res;
+}
+
+export async function deleteJobPriority(id: string) {
+  return await api.del(`/v1/job-priorities/${id}`);
+}
+
 export type ApiExpenseCategory = { id: string; name: string; sortOrder: number };
 
 export async function fetchExpenseCategories() {
@@ -293,6 +318,7 @@ export async function createJob(payload: {
   title: string;
   info?: string;
   status?: "not_started" | "in_progress" | "done";
+  job_priority_id?: string;
   scheduled_date: string;
   due_date: string;
   hour?: number | null;
@@ -309,6 +335,7 @@ export async function createJobGroup(payload: {
   distribute_due_dates?: boolean;
   info?: string;
   status?: "not_started" | "in_progress" | "done";
+  job_priority_id?: string;
   scheduled_date: string;
   due_date: string;
   hour?: number | null;
