@@ -8,10 +8,18 @@ RUN npm ci
 
 COPY . .
 
+ENV NITRO_PRESET=node-server
 RUN npm run build
 
-FROM nginx:stable-alpine
+FROM node:22-alpine
 
-COPY --from=build /app/dist /usr/share/nginx/html
+WORKDIR /app
 
-EXPOSE 80
+COPY --from=build /app/.output ./
+
+ENV PORT=3000
+ENV NODE_ENV=production
+
+EXPOSE 3000
+
+CMD ["node", "server/index.mjs"]

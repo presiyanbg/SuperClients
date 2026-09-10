@@ -18,7 +18,9 @@ WORKDIR /var/www/html
 COPY --from=vendor /app/vendor ./vendor
 COPY . .
 
-RUN chown -R www-data:www-data storage bootstrap/cache
+RUN mkdir -p bootstrap/cache \
+    && php artisan package:discover --ansi \
+    && chown -R www-data:www-data storage bootstrap/cache
 
 USER www-data
 
