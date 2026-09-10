@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
@@ -77,6 +78,7 @@ export function JobsCalendar({
   activeMomentId,
   onSelect,
   onSelectMoment,
+  onToggleDone,
   onMove,
   onMoveMoment,
   onResize,
@@ -89,6 +91,7 @@ export function JobsCalendar({
   activeMomentId: string | null;
   onSelect: (job: Job) => void;
   onSelectMoment: (moment: Moment) => void;
+  onToggleDone?: (job: Job) => void;
   onMove?: (jobId: string, date: string, hour: number) => void;
   onMoveMoment?: (momentId: string, date: string, hour: number) => void;
   onResize?: (
@@ -381,6 +384,13 @@ export function JobsCalendar({
                       type="button"
                       draggable
                       onDragStart={(event) => {
+                        if (
+                          event.target instanceof Element &&
+                          event.target.closest("[data-job-done-toggle]")
+                        ) {
+                          event.preventDefault();
+                          return;
+                        }
                         draggedRef.current = true;
                         setDraggingId(`job:${job.id}`);
                         event.dataTransfer.effectAllowed = "move";
@@ -446,10 +456,44 @@ export function JobsCalendar({
                         }}
                         className="absolute inset-x-0 top-0 z-10 h-3 cursor-ns-resize"
                       />
-                      <GooglyEyes
-                        size="xs"
-                        className="justify-start"
-                      />
+                      <div className="relative z-20 flex w-full items-center justify-between">
+                        <GooglyEyes
+                          size="xs"
+                          className="justify-start"
+                        />
+
+                        <span
+                          data-job-done-toggle
+                          role="checkbox"
+                          tabIndex={0}
+                          aria-checked={job.status === "done"}
+                          aria-label={`Mark ${job.title} as ${job.status === "done" ? "in progress" : "done"}`}
+                          onPointerDown={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                          }}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onToggleDone?.(job);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter" && event.key !== " ") {
+                              return;
+                            }
+                            event.preventDefault();
+                            event.stopPropagation();
+                            onToggleDone?.(job);
+                          }}
+                          className={cn(
+                            "grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full border border-card/70 bg-card/55 text-transparent craft-shadow transition-colors",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70",
+                            job.status === "done" &&
+                              "bg-foreground text-background",
+                          )}
+                        >
+                          <Check className="h-3 w-3 stroke-[3]" />
+                        </span>
+                      </div>
                       <span className="mt-0.5 flex w-full items-center gap-1 text-[11px] font-semibold">
                         <span className="truncate">
                           {client?.name ?? "Client"} #{job.number}

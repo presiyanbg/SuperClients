@@ -16,6 +16,7 @@ import {
   createMoment,
   deleteMoment,
   updateMoment,
+  updateJobApi,
   type MomentPayload,
 } from "@/lib/api";
 import { getWeekDays, isoWeekKey, weekStart, type Job } from "@/data/jobs";
@@ -192,6 +193,36 @@ function JobsPage() {
       toast.error("Couldn’t resize the job. It has been restored.");
     });
     setActiveJobId(jobId);
+  };
+
+  const toggleDone = (job: Job) => {
+    if (job.hour === null) return;
+
+    const previousCalendar = calendarJobs;
+    const previousDetailJob = detailJob;
+    const status = job.status === "done" ? "in_progress" : "done";
+
+    void queryClient.cancelQueries({
+      queryKey: queryKeys.jobs.calendar(week),
+    });
+    updateCalendarJobs((current) =>
+      current.map((item) => (item.id === job.id ? { ...item, status } : item)),
+    );
+    setDetailJob((current) =>
+      current?.id === job.id ? { ...current, status } : current,
+    );
+
+    void updateJobApi(job.id, { status })
+      .then(() =>
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.jobs.calendar(week),
+        }),
+      )
+      .catch(() => {
+        updateCalendarJobs(() => previousCalendar);
+        setDetailJob(previousDetailJob);
+        toast.error("Couldn’t update the job status. It has been restored.");
+      });
   };
 
   const moveMoment = (momentId: string, date: string, hour: number) => {
@@ -384,6 +415,7 @@ function JobsPage() {
             activeMomentId={detailMoment?.id || null}
             onSelect={select}
             onSelectMoment={selectMoment}
+            onToggleDone={toggleDone}
             onMove={move}
             onMoveMoment={moveMoment}
             onResize={resize}
