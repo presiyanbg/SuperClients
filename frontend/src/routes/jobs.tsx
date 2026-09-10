@@ -186,6 +186,7 @@ function JobsPage() {
                 <TableHead>Scheduled date</TableHead>
                 <TableHead>Due date</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Priority</TableHead>
                 <TableHead className="pr-5 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -193,7 +194,7 @@ function JobsPage() {
               {loading ? (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={7}
                     className="h-32 text-center text-sm text-muted-foreground"
                   >
                     Loading...
@@ -202,7 +203,7 @@ function JobsPage() {
               ) : jobs.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={7}
                     className="h-32 text-center text-sm text-muted-foreground"
                   >
                     No jobs found.
@@ -238,6 +239,17 @@ function JobsPage() {
                       </TableCell>
                       <TableCell>
                         <StatusPill status={job.status} />
+                      </TableCell>
+                      <TableCell>
+                        {job.jobPriority ? (
+                          <span className="inline-flex items-center rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold tracking-wide">
+                            {job.jobPriority.name}
+                          </span>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">
+                            —
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell className="pr-5">
                         <div className="flex justify-end gap-1">
