@@ -74,22 +74,26 @@ function Dashboard() {
   const financeLoading =
     !hasMounted || (financeQuery.isPending && financeQuery.data === undefined);
 
-  const pendingWork = clients.filter((c) => c.status === "pending-work").length;
-  const pendingPayment = clients.filter(
-    (c) => c.status === "pending-payment",
+  const jobsThisMonth = jobs.filter((job) =>
+    job.scheduledDate.startsWith(month),
   ).length;
-  const monthSpend = expenses.reduce(
+  const today = new Date().toLocaleDateString("en-CA");
+  const overdueJobs = jobs.filter(
+    (job) =>
+      job.dueDate < today &&
+      !["completed", "done"].includes(job.status.toLowerCase()),
+  ).length;
+  const unpaidPayments = payments
+    .filter((payment) => payment.status !== "paid")
+    .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const paidPayments = payments
+    .filter((payment) => payment.status === "paid")
+    .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const monthExpenses = expenses.reduce(
     (sum, expense) => sum + (Number(expense.amount) || 0),
     0,
   );
-  const outstanding =
-    payments
-      .filter((payment) => payment.status !== "paid")
-      .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0) +
-    expenses
-      .filter((expense) => expense.status !== "paid")
-      .reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
-  const today = new Date().toLocaleDateString("en-CA");
+  const monthRevenue = paidPayments - monthExpenses;
   const dueJobs = jobs
     .filter((job) => job.dueDate <= today)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
@@ -100,9 +104,9 @@ function Dashboard() {
       title="Dashboard"
       subtitle="A quick look at your craft table today."
     >
-      {clientsLoading || financeLoading ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, index) => (
+      {clientsLoading || jobsLoading || financeLoading ? (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {Array.from({ length: 7 }).map((_, index) => (
             <Skeleton
               key={index}
               variant="box"
@@ -111,7 +115,7 @@ function Dashboard() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
             label="Total clients"
             value={`${clients.length}`}
@@ -119,66 +123,43 @@ function Dashboard() {
             tint="bg-sage/45"
           />
           <StatCard
-            label="Pending work"
-            value={`${pendingWork}`}
+            label="Jobs this month"
+            value={`${jobsThisMonth}`}
             icon={Hammer}
             tint="bg-amber-soft/45"
           />
           <StatCard
-            label="Pending payment"
-            value={`${pendingPayment}`}
+            label="Overdue jobs"
+            value={`${overdueJobs}`}
             icon={Wallet}
             tint="bg-rose/45"
           />
           <StatCard
-            label="Outstanding"
-            value={`$${outstanding.toLocaleString()}`}
+            label="Unpaid payments this month"
+            value={`$${unpaidPayments.toLocaleString()}`}
             icon={CircleDollarSign}
             tint="bg-bluebell/45"
           />
           <StatCard
-            label="Spend this month"
-            value={`$${monthSpend.toLocaleString()}`}
+            label="Paid payments this month"
+            value={`$${paidPayments.toLocaleString()}`}
             icon={Receipt}
             tint="bg-accent/60"
           />
+          <StatCard
+            label="Expenses this month"
+            value={`$${monthExpenses.toLocaleString()}`}
+            icon={Receipt}
+            tint="bg-amber-soft/45"
+          />
+          <StatCard
+            label="Revenue this month"
+            value={`$${monthRevenue.toLocaleString()}`}
+            icon={CircleDollarSign}
+            tint="bg-sage/45"
+          />
         </div>
       )}
-
-      <section className="mt-10">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="font-display text-lg font-bold tracking-wide">
-            Recent sticks
-          </h2>
-          <Link
-            to="/clients"
-            className="inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-semibold craft-shadow"
-          >
-            All clients <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        {clientsLoading ? (
-          <div className="mt-6 flex flex-wrap gap-6">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton
-                key={index}
-                variant="box"
-                className="h-64 w-40"
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-6 flex flex-wrap justify-center gap-6 sm:justify-start">
-            {clients.slice(0, 4).map((client) => (
-              <StickCard
-                key={client.id}
-                client={client}
-                onSelect={setSelected}
-              />
-            ))}
-          </div>
-        )}
-      </section>
 
       <section className="mt-10">
         <div className="flex items-center justify-between gap-4">
@@ -245,6 +226,43 @@ function Dashboard() {
                 </button>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="font-display text-lg font-bold tracking-wide">
+            Recent sticks
+          </h2>
+
+          <Link
+            to="/clients"
+            className="inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-semibold craft-shadow"
+          >
+            All clients <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {clientsLoading ? (
+          <div className="mt-6 flex flex-wrap gap-6">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton
+                key={index}
+                variant="box"
+                className="h-64 w-40"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 flex flex-wrap justify-center gap-6 sm:justify-start">
+            {clients.slice(0, 4).map((client) => (
+              <StickCard
+                key={client.id}
+                client={client}
+                onSelect={setSelected}
+              />
+            ))}
           </div>
         )}
       </section>
