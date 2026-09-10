@@ -33,7 +33,6 @@ function ClientJobExpenses({ clientId }: { clientId: string }) {
   if (rows.length === 0) return null;
 
   const spend = rows.reduce((s, r) => s + r.totals.spend, 0);
-  const billable = rows.reduce((s, r) => s + r.totals.billable, 0);
 
   return (
     <section className="mt-4 rounded-3xl bg-card p-5 craft-shadow">
@@ -50,10 +49,6 @@ function ClientJobExpenses({ clientId }: { clientId: string }) {
               <span className="block truncate text-sm font-semibold">
                 #{job.number} · {job.title}
               </span>
-              <span className="block text-[11px] text-muted-foreground">
-                ${totals.billable.toLocaleString()} rebilled · $
-                {totals.absorbed.toLocaleString()} absorbed
-              </span>
             </span>
             <span className="shrink-0 text-sm font-bold">
               ${totals.spend.toLocaleString()}
@@ -62,8 +57,7 @@ function ClientJobExpenses({ clientId }: { clientId: string }) {
         ))}
       </ul>
       <p className="mt-3 text-[11px] font-semibold text-muted-foreground">
-        Total spend ${spend.toLocaleString()} · rebilled $
-        {billable.toLocaleString()}
+        Total spend ${spend.toLocaleString()}
       </p>
     </section>
   );

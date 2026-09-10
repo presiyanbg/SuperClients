@@ -17,7 +17,7 @@ import {
 import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
 import { type JobPayment } from "@/data/jobs";
-import { rebillAmount, type Expense } from "@/data/expenses";
+import { type Expense } from "@/data/expenses";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
@@ -30,12 +30,12 @@ export const Route = createFileRoute("/finances")({
       {
         name: "description",
         content:
-          "A soft, simple ledger of every payment and rebillable expense across all of your clients.",
+          "A soft, simple ledger of every payment and expense across all of your clients.",
       },
       { property: "og:title", content: "Finances — Stickly Client Manager" },
       {
         property: "og:description",
-        content: "Every payment and rebillable expense in one gentle ledger.",
+        content: "Every payment and expense in one gentle ledger.",
       },
     ],
   }),
@@ -89,9 +89,7 @@ function FinancesPage() {
     payment,
   }));
 
-  const expenseRows: LedgerRow[] = expenses
-    .filter((expense) => expense.billable)
-    .flatMap((expense) => {
+  const expenseRows: LedgerRow[] = expenses.flatMap((expense) => {
       const job = jobs.find((item) => item.id === expense.jobId);
       const client = job
         ? clients.find((item) => item.id === job.clientId)
@@ -102,7 +100,7 @@ function FinancesPage() {
           id: `exp-${expense.id}`,
           label: expense.label,
           jobLabel: `#${job.number} · ${job.title}`,
-          amount: rebillAmount(expense),
+          amount: expense.amount,
           date: expense.date,
           paid: expense.status === "paid",
           clientId: client.id,
@@ -352,7 +350,7 @@ function FinancesPage() {
           )}
           {!loading && expenseRows.length === 0 && (
             <p className="rounded-3xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
-              No rebillable expenses recorded yet.
+              No expenses recorded yet.
             </p>
           )}
         </section>

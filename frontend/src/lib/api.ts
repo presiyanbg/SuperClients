@@ -343,9 +343,6 @@ export async function createExpense(payload: {
   amount: number;
   date: string;
   category: string;
-  billable?: boolean;
-  markup?: number;
-  rebill_paid?: boolean;
   status?: "due" | "paid";
 }) {
   const res = await api.post("/v1/expenses", payload);
@@ -359,9 +356,6 @@ export async function updateExpenseApi(
     amount: number;
     date: string;
     category: string;
-    billable: boolean;
-    markup: number;
-    rebill_paid: boolean;
     status: "due" | "paid";
   }>,
 ) {

@@ -58,7 +58,6 @@ class DemoDataSeeder extends Seeder
             'date' => now()->toDateString(),
             'category' => 'materials',
             'status' => \App\Enums\PaymentStatus::Due,
-            'billable' => true,
         ]);
     }
 }

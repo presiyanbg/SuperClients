@@ -58,7 +58,7 @@ function LandingPage() {
 
           <p className="mt-6 text-base leading-relaxed text-muted-foreground">
             A cozy client manager for small creative businesses. Keep track of
-            your clients, jobs, rebillable expenses and payments — all on
+            your clients, jobs, expenses and payments — all on
             colourful, googly-eyed craft-stick cards.
           </p>
 

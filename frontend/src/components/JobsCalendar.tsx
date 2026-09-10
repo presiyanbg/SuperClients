@@ -4,7 +4,6 @@ import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
-import { hasUnbilledExpenses } from "@/data/expenses";
 import { formatHour, workingHours, type Job } from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 import { GooglyEyes } from "./GooglyEyes";
@@ -455,12 +454,6 @@ export function JobsCalendar({
                         <span className="truncate">
                           {client?.name ?? "Client"} #{job.number}
                         </span>
-                        {hasUnbilledExpenses(expenses, job.id) && (
-                          <span
-                            aria-label="Unpaid rebilled expenses"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/60"
-                          />
-                        )}
                       </span>
                       <span className="block w-full truncate text-[10px] font-medium opacity-75">
                         {job.title}

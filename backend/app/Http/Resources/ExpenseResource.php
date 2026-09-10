@@ -17,9 +17,6 @@ class ExpenseResource extends JsonResource
             'category' => $this->category,
             'status' => $this->status?->value,
             'paidAt' => $this->paid_at?->toIso8601String(),
-            'billable' => (bool) $this->billable,
-            'markup' => $this->markup,
-            'rebillPaid' => (bool) $this->rebill_paid,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

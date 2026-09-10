@@ -56,10 +56,6 @@ type ApiExpense = {
   amount?: number | string;
   date?: string;
   category?: Expense["category"];
-  billable?: boolean;
-  markup?: number | null;
-  rebillPaid?: boolean;
-  rebill_paid?: boolean;
   status?: "due" | "paid";
 };
 
@@ -154,9 +150,6 @@ function normalizeExpense(e: ApiExpense): Expense {
         : parseFloat(String(e.amount)) || 0,
     date: e.date || "2026-08-03",
     category: e.category || "materials",
-    billable: !!e.billable,
-    markup: e.markup ?? undefined,
-    rebillPaid: !!(e.rebillPaid ?? e.rebill_paid),
     status: e.status || "due",
   };
 }
@@ -249,9 +242,6 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       amount: expenseData.amount,
       date: expenseData.date,
       category: expenseData.category,
-      billable: expenseData.billable,
-      markup: expenseData.markup,
-      rebill_paid: expenseData.rebillPaid,
       status: expenseData.status,
     });
     if (created?.id) {
@@ -274,9 +264,6 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         amount: patch.amount,
         date: patch.date,
         category: patch.category,
-        billable: patch.billable,
-        markup: patch.markup,
-        rebill_paid: patch.rebillPaid,
         status: patch.status,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });

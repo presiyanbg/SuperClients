@@ -26,9 +26,6 @@ class Expense extends Model
         'amount',
         'date',
         'category',
-        'billable',
-        'markup',
-        'rebill_paid',
         'payee',
         'incurred_at',
         'notes',
@@ -37,8 +34,6 @@ class Expense extends Model
     protected $casts = [
         'amount' => 'decimal:2',
         'date' => 'date',
-        'billable' => 'boolean',
-        'rebill_paid' => 'boolean',
         'incurred_at' => 'date',
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',

@@ -14,7 +14,6 @@ import { StickCard } from "@/components/StickCard";
 import { ClientDetailSheet } from "@/components/ClientDetailSheet";
 import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
-import { rebillAmount } from "@/data/expenses";
 import { weekStart } from "@/data/jobs";
 import type { Client } from "@/data/clients";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,8 +57,8 @@ function Dashboard() {
       .filter((p) => !p.paid)
       .reduce((sum, p) => sum + p.amount, 0) +
     expenses
-      .filter((e) => e.billable && !e.rebillPaid)
-      .reduce((sum, e) => sum + rebillAmount(e), 0);
+      .filter((e) => e.status !== "paid")
+      .reduce((sum, e) => sum + e.amount, 0);
 
   return (
     <PageShell

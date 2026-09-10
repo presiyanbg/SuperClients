@@ -21,9 +21,6 @@ class ExpenseFactory extends Factory
             'date' => now()->toDateString(),
             'category' => 'other',
             'expense_status_id' => null,
-            'billable' => true,
-            'markup' => null,
-            'rebill_paid' => false,
         ];
     }
 }

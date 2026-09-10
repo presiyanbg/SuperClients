@@ -25,9 +25,6 @@ class StoreExpenseRequest extends FormRequest
             'date' => 'required|date_format:Y-m-d',
             'category' => 'required|in:materials,travel,printing,software,other',
             'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::enum(PaymentStatus::class)],
-            'billable' => 'boolean',
-            'markup' => 'nullable|integer|min:0|max:100',
-            'rebill_paid' => 'boolean',
         ];
     }
 }

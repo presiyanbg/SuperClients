@@ -16,12 +16,6 @@ export type Expense = {
   /** ISO date, yyyy-mm-dd */
   date: string;
   category: ExpenseCategory;
-  /** When true, the cost is rebilled to the client and appears in their ledger. */
-  billable: boolean;
-  /** Optional percentage added on top when rebilling. */
-  markup?: number;
-  /** Whether the client has settled the rebilled line. */
-  rebillPaid?: boolean;
   status?: "due" | "paid";
 };
 
@@ -33,20 +27,8 @@ export const categoryLabels: Record<ExpenseCategory, string> = {
   other: "Other",
 };
 
-/** Amount charged to the client for a billable expense (cost + markup). */
-export function rebillAmount(expense: Expense) {
-  return (
-    Math.round(expense.amount * (1 + (expense.markup ?? 0) / 100) * 100) / 100
-  );
-}
-
 export type JobExpenseTotals = {
-  /** Everything spent on the job. */
   spend: number;
-  /** What gets rebilled to the client (with markup). */
-  billable: number;
-  /** Cost you carry yourself. */
-  absorbed: number;
 };
 
 export function totalsForJob(
@@ -58,22 +40,9 @@ export function totalsForJob(
     .reduce<JobExpenseTotals>(
       (acc, e) => ({
         spend: acc.spend + e.amount,
-        billable: acc.billable + (e.billable ? rebillAmount(e) : 0),
-        absorbed: acc.absorbed + (e.billable ? 0 : e.amount),
       }),
-      { spend: 0, billable: 0, absorbed: 0 },
+      { spend: 0 },
     );
-}
-
-export function billableTotal(expenses: Expense[]) {
-  return expenses
-    .filter((e) => e.billable)
-    .reduce((sum, e) => sum + rebillAmount(e), 0);
-}
-
-/** True when a job carries billable expenses the client hasn't paid yet. */
-export function hasUnbilledExpenses(expenses: Expense[], jobId: string) {
-  return expenses.some((e) => e.jobId === jobId && e.billable && !e.rebillPaid);
 }
 
 export const demoExpenses: Expense[] = [
@@ -84,8 +53,6 @@ export const demoExpenses: Expense[] = [
     amount: 64,
     date: "2026-08-03",
     category: "materials",
-    billable: true,
-    markup: 10,
   },
   {
     id: "e2",
@@ -94,7 +61,6 @@ export const demoExpenses: Expense[] = [
     amount: 18,
     date: "2026-08-03",
     category: "travel",
-    billable: false,
   },
   {
     id: "e3",
@@ -103,8 +69,6 @@ export const demoExpenses: Expense[] = [
     amount: 42.5,
     date: "2026-08-05",
     category: "printing",
-    billable: true,
-    rebillPaid: true,
   },
   {
     id: "e4",
@@ -113,7 +77,6 @@ export const demoExpenses: Expense[] = [
     amount: 89,
     date: "2026-08-02",
     category: "software",
-    billable: true,
   },
   {
     id: "e5",
@@ -122,7 +85,6 @@ export const demoExpenses: Expense[] = [
     amount: 55,
     date: "2026-08-04",
     category: "materials",
-    billable: false,
   },
   {
     id: "e6",
@@ -131,8 +93,6 @@ export const demoExpenses: Expense[] = [
     amount: 120,
     date: "2026-08-06",
     category: "materials",
-    billable: true,
-    markup: 15,
   },
   {
     id: "e7",
@@ -141,7 +101,6 @@ export const demoExpenses: Expense[] = [
     amount: 95,
     date: "2026-08-05",
     category: "travel",
-    billable: true,
   },
   {
     id: "e8",
@@ -150,7 +109,6 @@ export const demoExpenses: Expense[] = [
     amount: 27.4,
     date: "2026-08-05",
     category: "materials",
-    billable: false,
   },
   {
     id: "e9",
@@ -159,7 +117,5 @@ export const demoExpenses: Expense[] = [
     amount: 38,
     date: "2026-08-07",
     category: "printing",
-    billable: true,
-    markup: 20,
   },
 ];

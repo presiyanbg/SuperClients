@@ -73,7 +73,6 @@ class FrontendApiTest extends TestCase
                     'amount',
                     'date',
                     'category',
-                    'billable',
                 ],
             ],
         ]);

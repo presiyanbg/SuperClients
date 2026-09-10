@@ -18,7 +18,6 @@ import { formatHour, type Job, type JobPayment } from "@/data/jobs";
 import {
   categoryLabels,
   expenseCategories,
-  rebillAmount,
   type Expense,
   type ExpenseCategory,
 } from "@/data/expenses";
@@ -201,21 +200,11 @@ export function JobDetailSheet({
               )}
 
               {totals && (
-                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div className="mt-4 text-center">
                   <Total
                     label="Spend"
                     value={totals.spend}
                     tint="bg-accent/50"
-                  />
-                  <Total
-                    label="Billable"
-                    value={totals.billable}
-                    tint="bg-sage/40"
-                  />
-                  <Total
-                    label="Absorbed"
-                    value={totals.absorbed}
-                    tint="bg-rose/35"
                   />
                 </div>
               )}
@@ -262,45 +251,25 @@ function ExpenseRow({ expense }: { expense: Expense }) {
           <span className="block font-display text-sm font-bold">
             ${money(expense.amount)}
           </span>
-          {expense.billable && (expense.markup ?? 0) > 0 && (
-            <span className="block text-[10px] text-muted-foreground">
-              rebill ${money(rebillAmount(expense))}
-            </span>
-          )}
         </span>
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          aria-pressed={expense.billable}
+          aria-pressed={expense.status === "paid"}
           onClick={() =>
-            updateExpense(expense.id, { billable: !expense.billable })
+            updateExpense(expense.id, {
+              status: expense.status === "paid" ? "due" : "paid",
+            })
           }
           className={cn(
             "rounded-full px-3 py-1 text-[10px] font-semibold transition-colors",
-            expense.billable
-              ? "bg-primary text-primary-foreground"
-              : "bg-card text-muted-foreground hover:bg-accent",
+            expense.status === "paid" ? "bg-sage/55" : "bg-rose/45",
           )}
         >
-          {expense.billable ? "Billable" : "Absorbed"}
+          {expense.status === "paid" ? "Paid" : "Due"}
         </button>
-
-        {expense.billable && (
-          <button
-            type="button"
-            onClick={() =>
-              updateExpense(expense.id, { rebillPaid: !expense.rebillPaid })
-            }
-            className={cn(
-              "rounded-full px-3 py-1 text-[10px] font-semibold transition-colors",
-              expense.rebillPaid ? "bg-sage/55" : "bg-rose/45",
-            )}
-          >
-            {expense.rebillPaid ? "Paid" : "Due"}
-          </button>
-        )}
 
         <button
           type="button"
@@ -463,7 +432,6 @@ function AddExpenseForm({
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [category, setCategory] = useState<ExpenseCategory>("materials");
-  const [billable, setBillable] = useState(true);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -475,12 +443,11 @@ function AddExpenseForm({
       amount: Math.round(value * 100) / 100,
       date: date || defaultDate,
       category,
-      billable,
+      status: "due",
     });
     setLabel("");
     setAmount("");
     setCategory("materials");
-    setBillable(true);
   };
 
   return (
@@ -538,15 +505,6 @@ function AddExpenseForm({
         ))}
       </div>
 
-      <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={billable}
-          onChange={(e) => setBillable(e.target.checked)}
-          className="h-4 w-4 rounded-md accent-primary"
-        />
-        Rebill this to the client
-      </label>
 
       <button
         type="submit"

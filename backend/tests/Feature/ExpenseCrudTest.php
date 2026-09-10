@@ -29,7 +29,6 @@ class ExpenseCrudTest extends TestCase
             'amount' => 80.25,
             'date' => '2026-09-08',
             'category' => 'materials',
-            'billable' => true,
         ]);
 
         $create->assertCreated()->assertJsonPath('data.label', 'Materials');

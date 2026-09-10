@@ -35,8 +35,6 @@ export function AddExpenseDialog({
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
   const [category, setCategory] = useState<ExpenseCategory>("materials");
-  const [billable, setBillable] = useState(true);
-  const [markup, setMarkup] = useState("");
   const [status, setStatus] = useState<"due" | "paid">("due");
 
   useEffect(() => {
@@ -50,8 +48,6 @@ export function AddExpenseDialog({
         new Date().toISOString().slice(0, 10),
     );
     setCategory(expense?.category || "materials");
-    setBillable(expense?.billable ?? true);
-    setMarkup(String(expense?.markup ?? 0));
     setStatus(expense?.status || "due");
   }, [open, expense, jobs]);
 
@@ -69,8 +65,6 @@ export function AddExpenseDialog({
       amount: Math.round(value * 100) / 100,
       date,
       category,
-      billable,
-      markup: Math.max(0, Number.parseFloat(markup) || 0),
       status,
     };
     if (expense) {
@@ -196,29 +190,6 @@ export function AddExpenseDialog({
               <option value="paid">Paid</option>
             </select>
           </Field>
-          <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={billable}
-              onChange={(event) => setBillable(event.target.checked)}
-              className="h-4 w-4 rounded-md accent-primary"
-            />{" "}
-            Rebill this to the client
-          </label>
-          {billable && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Markup (%)">
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className={fieldClass}
-                  value={markup}
-                  onChange={(event) => setMarkup(event.target.value)}
-                />
-              </Field>
-            </div>
-          )}
           <button
             type="submit"
             disabled={!jobId}
