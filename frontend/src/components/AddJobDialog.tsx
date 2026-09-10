@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { useClients } from "@/context/clients-context";
 import { useJobs } from "@/context/jobs-context";
-import { weekStart, type Job } from "@/data/jobs";
+import { type Job } from "@/data/jobs";
 import { cn } from "@/lib/utils";
 import { fetchJobPriorities, type ApiStatus } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
@@ -25,6 +25,12 @@ const statuses = [
   { value: "in_progress", label: "In Progress" },
   { value: "done", label: "Done" },
 ];
+
+function getToday() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
 
 function formatTime(value: number) {
   const hour = Math.floor(value) % 12 || 12;
@@ -59,8 +65,8 @@ export function AddJobDialog({
   const [info, setInfo] = useState("");
   const [status, setStatus] = useState<Job["status"]>("not_started");
   const [jobPriorityId, setJobPriorityId] = useState("");
-  const [scheduledDate, setScheduledDate] = useState(weekStart);
-  const [dueDate, setDueDate] = useState(weekStart);
+  const [scheduledDate, setScheduledDate] = useState(getToday);
+  const [dueDate, setDueDate] = useState(getToday);
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,6 +88,8 @@ export function AddJobDialog({
       setClientId((current) => current || clients[0]?.id || "");
       setNumber((current) => current || "1");
       setJobPriorityId((current) => current || priorities[0]?.id || "");
+      setScheduledDate(getToday());
+      setDueDate(getToday());
     }
   }, [open, job, clients, priorities]);
 
@@ -94,8 +102,8 @@ export function AddJobDialog({
     setStatus("not_started");
     setJobPriorityId("");
     setDistributeDueDates(false);
-    setScheduledDate(weekStart);
-    setDueDate(weekStart);
+    setScheduledDate(getToday());
+    setDueDate(getToday());
     setHour("");
     setDuration("1");
   };

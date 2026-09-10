@@ -18,6 +18,12 @@ import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
 
+function getToday() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
+
 export function AddExpenseDialog({
   expense,
   jobTitle,
@@ -39,7 +45,7 @@ export function AddExpenseDialog({
   const [jobId, setJobId] = useState("");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(getToday);
   const [category, setCategory] = useState<ExpenseCategory>("");
   const [status, setStatus] = useState<"due" | "paid">("due");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,11 +55,7 @@ export function AddExpenseDialog({
     setJobId(expense?.jobId || jobs[0]?.id || "");
     setLabel(expense?.label || "");
     setAmount(expense ? String(expense.amount) : "");
-    setDate(
-      expense?.date ||
-        jobs[0]?.scheduledDate ||
-        new Date().toISOString().slice(0, 10),
-    );
+    setDate(expense?.date || getToday());
     setCategory(expense?.category || categories[0]?.name || "materials");
     setStatus(expense?.status || "due");
   }, [open, expense, jobs, categories]);

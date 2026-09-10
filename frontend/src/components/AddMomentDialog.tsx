@@ -16,7 +16,6 @@ import {
   type MomentPayload,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { weekStart } from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 
 type MomentChangeHandler = (
@@ -27,6 +26,12 @@ type MomentChangeHandler = (
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
 const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
+
+function getToday() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
 
 function formatTime(value: number) {
   const hour = Math.floor(value) % 12 || 12;
@@ -52,7 +57,7 @@ export function AddMomentDialog({
   const [open, setOpen] = useState(Boolean(moment));
   const [title, setTitle] = useState("");
   const [info, setInfo] = useState("");
-  const [scheduledDate, setScheduledDate] = useState(weekStart);
+  const [scheduledDate, setScheduledDate] = useState(getToday);
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,7 +66,7 @@ export function AddMomentDialog({
     if (!open) return;
     setTitle(moment?.title || "");
     setInfo(moment?.info || "");
-    setScheduledDate(moment?.scheduledDate || weekStart);
+    setScheduledDate(moment?.scheduledDate || getToday());
     setHour(moment?.hour == null ? "" : String(moment.hour));
     setDuration(String(moment?.duration || 1));
   }, [open, moment]);
