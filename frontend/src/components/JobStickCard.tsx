@@ -86,10 +86,12 @@ export function JobStickCard({
           showPriorityAndDueDate ? "flex-col items-center" : "flex-wrap",
         )}
       >
-        <StatusPill
-          status={job.status}
-          className="bg-card/85"
-        />
+        {!showPriorityAndDueDate && (
+          <StatusPill
+            status={job.status}
+            className="bg-card/85"
+          />
+        )}
 
         {showPriorityAndDueDate && job.jobPriority && (
           <span className="inline-flex items-center rounded-full bg-card/85 px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground">
