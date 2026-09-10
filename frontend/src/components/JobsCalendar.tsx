@@ -4,14 +4,13 @@ import { cn } from "@/lib/utils";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
 import { formatHour, workingHours, type Job } from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 import { GooglyEyes } from "./GooglyEyes";
 
-const ROW = 90;
+const OCCUPIED_ROW = 90;
+const EMPTY_ROW = 44;
 const GAP = 12;
-const HALF_HOUR = (ROW + GAP) / 2;
 const SNAP_STICKINESS = 0.75;
 
 function jobEnd(job: Job) {
@@ -23,12 +22,44 @@ function calendarEnd(hour: number, duration: number) {
   return Math.min(hour + Math.max(0.5, duration), last + 1);
 }
 
-function hourAtPointer(clientY: number, columnTop: number) {
+function hourAtPointer(
+  clientY: number,
+  columnTop: number,
+  rowHeights: number[],
+) {
   const firstHour = workingHours[0]!;
   const lastHour = workingHours[workingHours.length - 1]!;
-  const rawHour =
-    firstHour + Math.round(((clientY - columnTop) / (ROW + GAP)) * 2) / 2;
-  return Math.max(firstHour, Math.min(lastHour + 0.5, rawHour));
+  const pointerOffset = clientY - columnTop;
+  let rowTop = 0;
+
+  for (let index = 0; index < rowHeights.length; index += 1) {
+    const rowHeight = rowHeights[index]!;
+    if (pointerOffset < rowTop + rowHeight + GAP / 2) {
+      return Math.max(
+        firstHour,
+        Math.min(
+          lastHour + 0.5,
+          firstHour + index + (pointerOffset - rowTop < rowHeight / 2 ? 0 : 0.5),
+        ),
+      );
+    }
+    rowTop += rowHeight + GAP;
+  }
+
+  return lastHour + 0.5;
+}
+
+function hourOffset(hour: number, rowHeights: number[]) {
+  const firstHour = workingHours[0]!;
+  const boundedHour = Math.max(firstHour, Math.min(firstHour + rowHeights.length, hour));
+  const wholeHours = Math.floor(boundedHour - firstHour);
+  const fraction = boundedHour - firstHour - wholeHours;
+  const rowsBefore = rowHeights
+    .slice(0, wholeHours)
+    .reduce((total, rowHeight) => total + rowHeight + GAP, 0);
+
+  if (wholeHours === rowHeights.length) return rowsBefore - GAP;
+  return rowsBefore + rowHeights[wholeHours]! * fraction;
 }
 
 function overlapsJob(
@@ -114,12 +145,15 @@ export function JobsCalendar({
   ) => void;
 }) {
   const { clients, paintIndex } = useClients();
-  const { expenses } = useJobs();
   const { theme } = useTheme();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const draggedRef = useRef(false);
   const resizeClickRef = useRef(false);
   const [over, setOver] = useState<{ date: string; hour: number } | null>(null);
+  const [resizeSlot, setResizeSlot] = useState<{
+    date: string;
+    hour: number;
+  } | null>(null);
   const resizeRef = useRef<{
     item: Pick<Job, "id" | "hour" | "duration">;
     kind: "job" | "moment";
@@ -138,8 +172,20 @@ export function JobsCalendar({
     duration: number;
   } | null>(null);
   const firstHour = workingHours[0]!;
-  const columnHeight =
-    workingHours.length * ROW + (workingHours.length - 1) * GAP;
+  const activeSlotHour = Math.floor((over ?? resizeSlot)?.hour ?? -1);
+  const rowHeights = workingHours.map((hour) => {
+    const hasScheduledItem = [...jobs, ...moments].some((item) => {
+      if (item.hour === null) return false;
+      return item.hour < hour + 1 && calendarEnd(item.hour, item.duration) > hour;
+    });
+    return hasScheduledItem || activeSlotHour === hour
+      ? OCCUPIED_ROW
+      : EMPTY_ROW;
+  });
+  const columnHeight = hourOffset(
+    workingHours[workingHours.length - 1]! + 1,
+    rowHeights,
+  );
 
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
@@ -151,7 +197,7 @@ export function JobsCalendar({
           0,
           Math.min(
             workingHours[workingHours.length - 1]! + 1 - firstHour,
-            ((event.clientY - resize.gridTop) / HALF_HOUR) * 0.5,
+            hourAtPointer(event.clientY, resize.gridTop, rowHeights) - firstHour,
           ),
         );
       const minHour =
@@ -182,6 +228,7 @@ export function JobsCalendar({
         item: { ...resize.item, hour, duration },
       };
       setResizePreview({ id: resize.item.id, hour, duration });
+      setResizeSlot({ date: resize.date, hour: snappedHour });
     };
     const handlePointerUp = () => {
       const resize = resizeRef.current;
@@ -227,6 +274,7 @@ export function JobsCalendar({
       resizeRef.current = null;
       setResizing(null);
       setResizePreview(null);
+      setResizeSlot(null);
       setOver(null);
       window.setTimeout(() => {
         resizeClickRef.current = false;
@@ -238,7 +286,7 @@ export function JobsCalendar({
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
     };
-  }, [firstHour, jobs, moments, onResize, onResizeMoment]);
+  }, [firstHour, jobs, moments, onResize, onResizeMoment, rowHeights]);
 
   return (
     <div className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4">
@@ -263,7 +311,7 @@ export function JobsCalendar({
               <span
                 key={hour}
                 className="flex items-center justify-end text-[11px] font-semibold text-muted-foreground"
-                style={{ height: ROW }}
+                style={{ height: rowHeights[hour - firstHour] }}
               >
                 {formatHour(hour)}
               </span>
@@ -294,6 +342,7 @@ export function JobsCalendar({
                     hour: hourAtPointer(
                       event.clientY,
                       event.currentTarget.getBoundingClientRect().top,
+                      rowHeights,
                     ),
                   });
                 }}
@@ -320,6 +369,7 @@ export function JobsCalendar({
                   const dropHour = hourAtPointer(
                     event.clientY,
                     event.currentTarget.getBoundingClientRect().top,
+                    rowHeights,
                   );
                   if (
                     job &&
@@ -359,7 +409,7 @@ export function JobsCalendar({
                         key={hour}
                         aria-hidden
                         className="flex flex-col overflow-hidden rounded-2xl bg-muted/45"
-                        style={{ height: ROW }}
+                        style={{ height: rowHeights[hour - firstHour] }}
                       >
                         <span
                           className={cn(
@@ -449,8 +499,10 @@ export function JobsCalendar({
                         paint.text,
                       )}
                       style={{
-                        top: (displayHour - firstHour) * (ROW + GAP),
-                        height: span * ROW + Math.max(0, span - 1) * GAP,
+                        top: hourOffset(displayHour, rowHeights),
+                        height:
+                          hourOffset(displayHour + span, rowHeights) -
+                          hourOffset(displayHour, rowHeights),
                       }}
                     >
                       <span
@@ -615,8 +667,10 @@ export function JobsCalendar({
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
                       )}
                       style={{
-                        top: (displayHour - firstHour) * (ROW + GAP),
-                        height: span * ROW + Math.max(0, span - 1) * GAP,
+                        top: hourOffset(displayHour, rowHeights),
+                        height:
+                          hourOffset(displayHour + span, rowHeights) -
+                          hourOffset(displayHour, rowHeights),
                       }}
                     >
                       <span

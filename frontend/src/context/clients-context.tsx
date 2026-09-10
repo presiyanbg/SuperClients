@@ -15,7 +15,11 @@ import {
   restoreClient as restoreClientApi,
   updateClient as updateClientApi,
 } from "@/lib/api";
-import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+import {
+  cachedQueryOptions,
+  invalidateDeletedResourceQueries,
+  queryKeys,
+} from "@/lib/query-cache";
 
 type ApiClient = {
   id: string;
@@ -148,7 +152,13 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
       queryKeys.clients(false),
       (current = []) => current.filter((client) => client.id !== clientId),
     );
-    await queryClient.invalidateQueries({ queryKey: ["clients"] });
+    await invalidateDeletedResourceQueries(queryClient, [
+      ["clients"],
+      ["jobs"],
+      queryKeys.expenses,
+      queryKeys.payments,
+      ["finance"],
+    ]);
   };
 
   const restoreClient = async (clientId: string) => {

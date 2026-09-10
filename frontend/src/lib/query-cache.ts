@@ -169,4 +169,23 @@ export function clearPersistedQueryCache() {
 
 export async function invalidateJobQueries(queryClient: QueryClient) {
   await queryClient.invalidateQueries({ queryKey: ["jobs"] });
+  queryClient.removeQueries({ queryKey: ["jobs"], type: "inactive" });
+}
+
+/**
+ * Refreshes active views and removes inactive persisted results for resources
+ * changed by a destructive mutation.
+ */
+export async function invalidateDeletedResourceQueries(
+  queryClient: QueryClient,
+  queryKeysToClear: QueryKey[],
+) {
+  await Promise.all(
+    queryKeysToClear.map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
+  queryKeysToClear.forEach((queryKey) => {
+    queryClient.removeQueries({ queryKey, type: "inactive" });
+  });
 }

@@ -29,6 +29,7 @@ import {
 } from "@/lib/api";
 import {
   cachedQueryOptions,
+  invalidateDeletedResourceQueries,
   invalidateJobQueries,
   queryKeys,
 } from "@/lib/query-cache";
@@ -304,7 +305,10 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     updateExpenses((prev) => prev.filter((e) => e.id !== id));
     try {
       await deleteExpenseApi(id);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
+      await invalidateDeletedResourceQueries(queryClient, [
+        queryKeys.expenses,
+        ["finance"],
+      ]);
     } catch {
       // Ignore API error
     }
@@ -331,7 +335,10 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     updatePayments((prev) => prev.filter((payment) => payment.id !== id));
     try {
       await deletePaymentApi(id);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
+      await invalidateDeletedResourceQueries(queryClient, [
+        queryKeys.payments,
+        ["finance"],
+      ]);
     } catch {
       // Ignore API error for optimistic update
     }
@@ -494,6 +501,11 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     try {
       await deleteJobApi(id);
       await invalidateJobQueries(queryClient);
+      await invalidateDeletedResourceQueries(queryClient, [
+        queryKeys.expenses,
+        queryKeys.payments,
+        ["finance"],
+      ]);
     } catch {
       await refreshData();
     }

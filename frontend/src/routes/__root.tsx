@@ -199,7 +199,15 @@ function AppContent({
 }) {
   const isInitialDataLoading =
     useIsFetching({
-      predicate: (query) => query.state.data === undefined,
+      predicate: (query) => {
+        const [resource, collection] = query.queryKey;
+        const isCalendarQuery =
+          resource === "moments" ||
+          (resource === "jobs" &&
+            (collection === "calendar" || collection === "unassigned"));
+
+        return query.state.data === undefined && !isCalendarQuery;
+      },
     }) > 0;
   const showMainLoader = showAppShell && (isNavigating || isInitialDataLoading);
 
