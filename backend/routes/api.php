@@ -17,8 +17,6 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
-    Route::apiResource('job-work-statuses', JobWorkStatusController::class);
-    Route::apiResource('expense-statuses', ExpenseStatusController::class);
     Route::get('jobs/calendar', [JobController::class, 'calendar']);
     Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);
@@ -49,8 +47,6 @@ Route::middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(func
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
-    Route::apiResource('job-work-statuses', JobWorkStatusController::class);
-    Route::apiResource('expense-statuses', ExpenseStatusController::class);
     Route::get('jobs/calendar', [JobController::class, 'calendar']);
     Route::get('jobs/unassigned', [JobController::class, 'unassigned']);
     Route::apiResource('jobs', JobController::class);

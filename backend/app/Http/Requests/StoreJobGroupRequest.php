@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\JobStatus;
 use App\Models\Client;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -29,7 +30,7 @@ class StoreJobGroupRequest extends FormRequest
             'quantity' => ['required', 'integer', 'min:2', 'max:100'],
             'distribute_due_dates' => ['sometimes', 'boolean'],
             'info' => ['nullable', 'string'],
-            'work_status_id' => ['required', 'uuid', 'exists:job_work_statuses,id'],
+            'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::enum(JobStatus::class)],
             'scheduled_date' => ['required', 'date_format:Y-m-d'],
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'hour' => ['nullable', 'integer', 'min:0', 'max:23'],

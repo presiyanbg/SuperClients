@@ -15,7 +15,9 @@ class PaymentResource extends JsonResource
             'label' => $this->label,
             'amount' => $this->amount,
             'date' => $this->date?->toDateString(),
-            'paid' => (bool) $this->paid,
+            'status' => $this->status?->value,
+            'paidAt' => $this->paid_at?->toIso8601String(),
+            'notes' => $this->notes,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

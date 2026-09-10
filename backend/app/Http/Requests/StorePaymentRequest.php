@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PaymentStatus;
 use App\Models\Client;
 use App\Models\Job;
 use Illuminate\Foundation\Http\FormRequest;
@@ -32,7 +33,8 @@ class StorePaymentRequest extends FormRequest
             'label' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'date' => ['nullable', 'date_format:Y-m-d'],
-            'paid' => ['boolean'],
+            'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::enum(PaymentStatus::class)],
+            'notes' => ['nullable', 'string'],
         ];
     }
 }

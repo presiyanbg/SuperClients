@@ -29,7 +29,7 @@ class JobController extends Controller
             abort(422, 'The week must use the YYYY-WW format.');
         }
 
-        $jobs = Job::with(['workStatus', 'group'])
+        $jobs = Job::with(['group'])
             ->whereNotNull('hour')
             ->whereBetween('scheduled_date', [
                 $start->toDateString(),
@@ -44,7 +44,7 @@ class JobController extends Controller
 
     public function unassigned()
     {
-        $jobs = Job::with(['workStatus', 'group'])
+        $jobs = Job::with(['group'])
             ->whereNull('hour')
             ->orderBy('scheduled_date')
             ->orderBy('created_at')
@@ -55,7 +55,11 @@ class JobController extends Controller
 
     public function index(Request $request)
     {
-        $query = Job::with(['workStatus', 'group']);
+        $query = Job::with(['group']);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
 
         if ($request->filled('week')) {
             $week = (string) $request->query('week');
@@ -123,7 +127,6 @@ class JobController extends Controller
         $data = $request->validated();
         $data['due_date'] ??= $data['scheduled_date'];
         $job = Job::create($data);
-        $job->load(['workStatus']);
         return new JobResource($job);
     }
 
@@ -157,7 +160,7 @@ class JobController extends Controller
                     'number' => $nextNumber + $index - 1,
                     'title' => sprintf('%s %02d', $data['title'], $index),
                     'info' => $data['info'] ?? null,
-                    'work_status_id' => $data['work_status_id'],
+                    'status' => $data['status'] ?? \App\Enums\JobStatus::NotStarted,
                     'scheduled_date' => $data['scheduled_date'],
                     'due_date' => $jobDueDate instanceof CarbonImmutable ? $jobDueDate->toDateString() : $jobDueDate,
                     'hour' => $data['hour'] ?? null,
@@ -167,7 +170,7 @@ class JobController extends Controller
         });
 
         $jobs = Job::whereIn('id', $jobs->pluck('id'))
-            ->with(['workStatus', 'group'])
+            ->with(['group'])
             ->get();
 
         return JobResource::collection($jobs)->response()->setStatusCode(201);
@@ -210,7 +213,7 @@ class JobController extends Controller
     public function show(Job $job)
     {
         $this->authorize('view', $job);
-        $job->load(['workStatus', 'group']);
+        $job->load(['group']);
         return new JobResource($job);
     }
 
@@ -218,7 +221,7 @@ class JobController extends Controller
     {
         $this->authorize('update', $job);
         $job->update($request->validated());
-        $job->load(['workStatus', 'group']);
+        $job->load(['group']);
         return new JobResource($job);
     }
 
@@ -227,7 +230,7 @@ class JobController extends Controller
         $this->authorize('update', $job);
         $job->scheduled_date = $request->validated()['scheduled_date'];
         $job->save();
-        $job->load(['workStatus', 'group']);
+        $job->load(['group']);
         return new JobResource($job);
     }
 
@@ -235,8 +238,6 @@ class JobController extends Controller
     {
         $this->authorize('update', $job);
         $job->update($request->validated());
-        $job->load(['workStatus']);
-
         return new JobResource($job);
     }
 

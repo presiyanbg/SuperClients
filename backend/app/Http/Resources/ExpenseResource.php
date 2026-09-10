@@ -15,13 +15,8 @@ class ExpenseResource extends JsonResource
             'amount' => $this->amount,
             'date' => $this->date?->toDateString(),
             'category' => $this->category,
-            'status' => $this->whenLoaded('status', function () {
-                return $this->status ? [
-                    'id' => $this->status->id,
-                    'key' => $this->status->key,
-                    'label' => $this->status->label,
-                ] : null;
-            }),
+            'status' => $this->status?->value,
+            'paidAt' => $this->paid_at?->toIso8601String(),
             'billable' => (bool) $this->billable,
             'markup' => $this->markup,
             'rebillPaid' => (bool) $this->rebill_paid,

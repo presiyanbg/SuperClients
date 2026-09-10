@@ -39,7 +39,8 @@ class Client extends Model
 
         static::deleting(function ($client) {
             $client->jobs()->delete();
-            $client->payments()->delete();
+            $client->expenses()->delete();
+            $client->payments()->withoutGlobalScopes()->delete();
         });
     }
 
@@ -51,6 +52,11 @@ class Client extends Model
     public function payments()
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function expenses()
+    {
+        return $this->hasManyThrough(Expense::class, Job::class);
     }
 
     public function status()

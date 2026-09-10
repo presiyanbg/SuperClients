@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PaymentStatus;
 use App\Models\Job;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,7 +24,7 @@ class StoreExpenseRequest extends FormRequest
             'amount' => 'required|numeric|min:0.01',
             'date' => 'required|date_format:Y-m-d',
             'category' => 'required|in:materials,travel,printing,software,other',
-            'expense_status_id' => 'nullable|uuid|exists:expense_statuses,id',
+            'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::enum(PaymentStatus::class)],
             'billable' => 'boolean',
             'markup' => 'nullable|integer|min:0|max:100',
             'rebill_paid' => 'boolean',

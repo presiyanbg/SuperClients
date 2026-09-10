@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\ClientStatus;
+use App\Models\User;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        User::created(function (User $user) {
+            foreach (['Lead', 'Active', 'Inactive'] as $order => $name) {
+                ClientStatus::withoutGlobalScopes()->create([
+                    'user_id' => $user->id,
+                    'name' => $name,
+                    'sort_order' => $order,
+                ]);
+            }
+        });
     }
 }

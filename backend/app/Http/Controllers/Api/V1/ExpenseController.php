@@ -13,7 +13,11 @@ class ExpenseController extends Controller
 {
     public function index(Request $request)
     {
-        $expenses = Expense::with('status')->orderBy('date', 'desc')->get();
+        $query = Expense::orderBy('date', 'desc');
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
+        $expenses = $query->get();
         return ExpenseResource::collection($expenses);
     }
 
@@ -22,14 +26,12 @@ class ExpenseController extends Controller
         $data = $request->validated();
         $data['user_id'] = auth()->id();
         $expense = Expense::create($data);
-        $expense->load('status');
         return new ExpenseResource($expense);
     }
 
     public function show(Expense $expense)
     {
         $this->authorize('view', $expense);
-        $expense->load('status');
         return new ExpenseResource($expense);
     }
 
@@ -37,7 +39,6 @@ class ExpenseController extends Controller
     {
         $this->authorize('update', $expense);
         $expense->update($request->validated());
-        $expense->load('status');
         return new ExpenseResource($expense);
     }
 

@@ -23,10 +23,7 @@ class DemoDataSeeder extends Seeder
         );
         $userId = $user->id;
 
-        // pick first status ids if present
-        $clientStatusId = DB::table('client_statuses')->value('id');
-        $workStatusId = DB::table('job_work_statuses')->value('id');
-        $expenseStatusId = DB::table('expense_statuses')->value('id');
+        $clientStatusId = DB::table('client_statuses')->where('user_id', $userId)->orderBy('sort_order')->value('id');
 
         $clientId = Str::uuid()->toString();
         Client::create([
@@ -46,7 +43,7 @@ class DemoDataSeeder extends Seeder
             'number' => 1,
             'title' => 'Website Design',
             'info' => 'Landing page redesign',
-            'work_status_id' => $workStatusId,
+            'status' => \App\Enums\JobStatus::InProgress,
             'date' => now()->addDays(3)->toDateString(),
             'hour' => 10,
             'duration' => 120,
@@ -60,7 +57,7 @@ class DemoDataSeeder extends Seeder
             'amount' => 50.00,
             'date' => now()->toDateString(),
             'category' => 'materials',
-            'expense_status_id' => $expenseStatusId,
+            'status' => \App\Enums\PaymentStatus::Due,
             'billable' => true,
         ]);
     }

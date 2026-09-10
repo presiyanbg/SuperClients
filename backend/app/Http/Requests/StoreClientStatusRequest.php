@@ -14,8 +14,8 @@ class StoreClientStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'key' => ['required', 'string', 'max:100', 'unique:client_statuses,key'],
-            'label' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'sort_order' => ['sometimes', 'integer', 'min:0'],
         ];
     }
 }

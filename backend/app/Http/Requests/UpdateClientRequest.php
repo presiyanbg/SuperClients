@@ -19,7 +19,7 @@ class UpdateClientRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
-            'client_status_id' => ['sometimes', 'required', 'uuid', 'exists:client_statuses,id'],
+            'client_status_id' => ['sometimes', 'required', 'uuid', \Illuminate\Validation\Rule::exists('client_statuses', 'id')->where('user_id', $this->user()?->id)],
             'notes' => ['sometimes', 'nullable', 'string'],
         ];
     }

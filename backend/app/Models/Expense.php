@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -19,7 +20,8 @@ class Expense extends Model
         'id',
         'user_id',
         'job_id',
-        'expense_status_id',
+        'status',
+        'paid_at',
         'label',
         'amount',
         'date',
@@ -38,6 +40,8 @@ class Expense extends Model
         'billable' => 'boolean',
         'rebill_paid' => 'boolean',
         'incurred_at' => 'date',
+        'status' => PaymentStatus::class,
+        'paid_at' => 'datetime',
     ];
 
     protected static function booted()
@@ -51,16 +55,17 @@ class Expense extends Model
                 $builder->where('user_id', auth()->id());
             }
         });
+
+        static::saving(function (self $expense) {
+            if ($expense->isDirty('status')) {
+                $expense->paid_at = $expense->status === PaymentStatus::Paid ? now() : null;
+            }
+        });
     }
 
     public function job()
     {
         return $this->belongsTo(Job::class);
-    }
-
-    public function status()
-    {
-        return $this->belongsTo(ExpenseStatus::class, 'expense_status_id');
     }
 
     public function user()

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\JobStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -25,7 +26,8 @@ class Job extends Model
         'number',
         'title',
         'info',
-        'work_status_id',
+        'status',
+        'completed_at',
         'scheduled_date',
         'due_date',
         'hour',
@@ -37,6 +39,8 @@ class Job extends Model
         'due_date' => 'date',
         'hour' => 'float',
         'duration' => 'float',
+        'status' => JobStatus::class,
+        'completed_at' => 'datetime',
     ];
 
     protected static function booted()
@@ -51,6 +55,13 @@ class Job extends Model
                     $q->where('user_id', auth()->id());
                 });
             }
+        });
+
+        static::saving(function (self $job) {
+            if (! $job->isDirty('status')) {
+                return;
+            }
+            $job->completed_at = $job->status === JobStatus::Done ? now() : null;
         });
     }
 
@@ -75,11 +86,6 @@ class Job extends Model
         return $this->belongsTo(JobGroup::class, 'job_group_id');
     }
 
-    public function workStatus()
-    {
-        return $this->belongsTo(JobWorkStatus::class);
-    }
-
     public function expenses()
     {
         return $this->hasMany(Expense::class);
@@ -90,12 +96,4 @@ class Job extends Model
         return $this->hasMany(Payment::class);
     }
 
-    public function getStatusAttribute()
-    {
-        if ($this->workStatus) {
-            return $this->workStatus->key;
-        }
-
-        return null;
-    }
 }

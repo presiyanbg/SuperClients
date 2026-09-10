@@ -22,19 +22,13 @@ class JobResource extends JsonResource
             'number' => $this->number,
             'title' => $this->title,
             'info' => $this->info,
-            'workStatus' => $this->whenLoaded('workStatus', function () {
-                return $this->workStatus ? [
-                    'id' => $this->workStatus->id,
-                    'key' => $this->workStatus->key,
-                    'label' => $this->workStatus->label,
-                ] : null;
-            }),
             'date' => $this->scheduled_date?->toDateString(),
             'scheduledDate' => $this->scheduled_date?->toDateString(),
             'dueDate' => $this->due_date?->toDateString(),
             'hour' => $this->hour,
             'duration' => $this->duration,
-            'status' => $this->status ?? null,
+            'status' => $this->status?->value,
+            'completedAt' => $this->completed_at?->toIso8601String(),
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

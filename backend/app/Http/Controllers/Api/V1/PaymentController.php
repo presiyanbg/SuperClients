@@ -14,7 +14,11 @@ class PaymentController extends Controller
 {
     public function index(Request $request)
     {
-        return PaymentResource::collection(Payment::orderByDesc('date')->orderByDesc('created_at')->get());
+        $query = Payment::orderByDesc('date')->orderByDesc('created_at');
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
+        return PaymentResource::collection($query->get());
     }
 
     public function store(StorePaymentRequest $request)
@@ -26,16 +30,19 @@ class PaymentController extends Controller
                 ->firstOrFail();
         }
 
+        $data['user_id'] = $request->user()->id;
         return new PaymentResource(Payment::create($data));
     }
 
     public function show(Payment $payment)
     {
+        $this->authorize('view', $payment);
         return new PaymentResource($payment);
     }
 
     public function update(UpdatePaymentRequest $request, Payment $payment)
     {
+        $this->authorize('update', $payment);
         $payment->update($request->validated());
 
         return new PaymentResource($payment->fresh());
@@ -43,6 +50,7 @@ class PaymentController extends Controller
 
     public function destroy(Payment $payment)
     {
+        $this->authorize('delete', $payment);
         $payment->delete();
 
         return response()->noContent();

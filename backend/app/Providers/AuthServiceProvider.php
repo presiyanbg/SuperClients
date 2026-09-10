@@ -5,9 +5,13 @@ namespace App\Providers;
 use App\Models\Client;
 use App\Models\Expense;
 use App\Models\Job;
+use App\Models\Payment;
+use App\Models\ClientStatus;
 use App\Policies\ClientPolicy;
 use App\Policies\ExpensePolicy;
 use App\Policies\JobPolicy;
+use App\Policies\PaymentPolicy;
+use App\Policies\ClientStatusPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 
 class AuthServiceProvider extends ServiceProvider
@@ -16,6 +20,8 @@ class AuthServiceProvider extends ServiceProvider
         Client::class => ClientPolicy::class,
         Expense::class => ExpensePolicy::class,
         Job::class => JobPolicy::class,
+        Payment::class => PaymentPolicy::class,
+        ClientStatus::class => ClientStatusPolicy::class,
     ];
 
     public function register(): void

@@ -14,8 +14,8 @@ class UpdateClientStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'key' => ['sometimes', 'string', 'max:100', 'unique:client_statuses,key,' . $this->route('client_status')->id],
-            'label' => ['sometimes', 'string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'sort_order' => ['sometimes', 'integer', 'min:0'],
         ];
     }
 }

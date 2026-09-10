@@ -10,8 +10,8 @@ class StatusResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'key' => $this->key,
-            'label' => $this->label,
+            'name' => $this->name,
+            'sortOrder' => $this->sort_order,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

@@ -2,6 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Client;
+use App\Models\ClientStatus;
+use App\Models\Expense;
+use App\Models\Job;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -11,54 +16,50 @@ class StatusCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_client_statuses_can_be_created_and_updated(): void
+    public function test_client_statuses_are_owned_reorderable_and_cannot_be_deleted_while_used(): void
     {
-        $user = User::factory()->create();
-        Sanctum::actingAs($user);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        Sanctum::actingAs($owner);
 
-        $create = $this->postJson('/api/v1/client-statuses', [
-            'key' => 'vip',
-            'label' => 'VIP',
-        ]);
+        $created = $this->postJson('/api/v1/client-statuses', ['name' => 'VIP'])
+            ->assertCreated()->assertJsonPath('data.name', 'VIP');
+        $id = $created->json('data.id');
+        $this->patchJson("/api/v1/client-statuses/{$id}", ['name' => 'Priority', 'sort_order' => 0])
+            ->assertOk()->assertJsonPath('data.sortOrder', 0);
 
-        $create->assertCreated();
-        $create->assertJsonPath('data.key', 'vip');
-        $create->assertJsonPath('data.label', 'VIP');
+        Client::factory()->create(['user_id' => $owner->id, 'client_status_id' => $id]);
+        $this->deleteJson("/api/v1/client-statuses/{$id}")->assertUnprocessable();
 
-        $statusId = $create->json('data.id');
-
-        $update = $this->patchJson('/api/v1/client-statuses/' . $statusId, [
-            'label' => 'VIP Client',
-        ]);
-
-        $update->assertOk();
-        $update->assertJsonPath('data.label', 'VIP Client');
-
-        $delete = $this->deleteJson('/api/v1/client-statuses/' . $statusId);
-        $delete->assertNoContent();
+        Sanctum::actingAs($other);
+        $this->getJson('/api/v1/client-statuses')->assertOk()->assertJsonMissing(['id' => $id]);
+        $this->patchJson("/api/v1/client-statuses/{$id}", ['name' => 'Nope'])->assertNotFound();
     }
 
-    public function test_status_index_endpoints_are_available(): void
+    public function test_fixed_statuses_reject_unknown_values_and_set_timestamps(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
+        $status = ClientStatus::where('user_id', $user->id)->firstOrFail();
+        $client = Client::factory()->create(['user_id' => $user->id, 'client_status_id' => $status->id]);
+        $job = Job::factory()->create(['client_id' => $client->id]);
+        $expense = Expense::factory()->create(['user_id' => $user->id, 'job_id' => $job->id]);
+        $payment = Payment::create(['client_id' => $client->id, 'label' => 'Deposit', 'amount' => 10]);
 
-        $this->getJson('/api/v1/client-statuses')->assertOk()->assertJsonStructure([
-            'data' => [
-                '*' => ['id', 'key', 'label'],
-            ],
-        ]);
+        $this->patchJson("/api/v1/jobs/{$job->id}", ['status' => 'invalid'])->assertUnprocessable();
+        $this->patchJson("/api/v1/expenses/{$expense->id}", ['status' => 'invalid'])->assertUnprocessable();
+        $this->patchJson("/api/v1/payments/{$payment->id}", ['status' => 'invalid'])->assertUnprocessable();
 
-        $this->getJson('/api/v1/job-work-statuses')->assertOk()->assertJsonStructure([
-            'data' => [
-                '*' => ['id', 'key', 'label'],
-            ],
-        ]);
+        $this->patchJson("/api/v1/jobs/{$job->id}", ['status' => 'done'])->assertOk();
+        $this->assertNotNull($job->fresh()->completed_at);
+        $this->patchJson("/api/v1/jobs/{$job->id}", ['status' => 'in_progress'])->assertOk();
+        $this->assertNull($job->fresh()->completed_at);
 
-        $this->getJson('/api/v1/expense-statuses')->assertOk()->assertJsonStructure([
-            'data' => [
-                '*' => ['id', 'key', 'label'],
-            ],
-        ]);
+        foreach ([['expenses', $expense], ['payments', $payment]] as [$route, $model]) {
+            $this->patchJson("/api/v1/{$route}/{$model->id}", ['status' => 'paid'])->assertOk();
+            $this->assertNotNull($model->fresh()->paid_at);
+            $this->patchJson("/api/v1/{$route}/{$model->id}", ['status' => 'due'])->assertOk();
+            $this->assertNull($model->fresh()->paid_at);
+        }
     }
 }
