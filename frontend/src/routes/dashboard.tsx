@@ -8,13 +8,18 @@ import {
   CircleDollarSign,
   Receipt,
   ArrowRight,
+  CalendarClock,
 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { StatCard } from "@/components/StatCard";
 import { StickCard } from "@/components/StickCard";
 import { ClientDetailSheet } from "@/components/ClientDetailSheet";
+import { JobDetailSheet } from "@/components/JobDetailSheet";
+import { StatusPill } from "@/components/StatusPill";
 import { useClients } from "@/context/clients-context";
+import { useJobs } from "@/context/jobs-context";
 import type { Client } from "@/data/clients";
+import type { Job } from "@/data/jobs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchExpensesForMonth, fetchPaymentsForMonth } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
@@ -41,7 +46,9 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const { clients, loading: clientsLoading } = useClients();
+  const { jobs, loading: jobsLoading } = useJobs();
   const [selected, setSelected] = useState<Client | null>(null);
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
   const month = new Date().toISOString().slice(0, 7);
 
@@ -82,6 +89,11 @@ function Dashboard() {
     expenses
       .filter((expense) => expense.status !== "paid")
       .reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const today = new Date().toLocaleDateString("en-CA");
+  const dueJobs = jobs
+    .filter((job) => job.dueDate <= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 10);
 
   return (
     <PageShell
@@ -168,9 +180,83 @@ function Dashboard() {
         )}
       </section>
 
+      <section className="mt-10">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="font-display text-lg font-bold tracking-wide">
+            Due work
+          </h2>
+
+          <Link
+            to="/jobs"
+            className="inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-semibold craft-shadow"
+          >
+            All jobs <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {jobsLoading ? (
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Skeleton
+                key={index}
+                variant="box"
+                className="h-[76px] rounded-[1.75rem]"
+              />
+            ))}
+          </div>
+        ) : dueJobs.length === 0 ? (
+          <p className="mt-6 rounded-[1.75rem] bg-card px-5 py-4 text-sm text-muted-foreground craft-shadow">
+            No work is due yet.
+          </p>
+        ) : (
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {dueJobs.map((job) => {
+              const client = clients.find((item) => item.id === job.clientId);
+              const isOverdue = job.dueDate < today;
+
+              return (
+                <button
+                  key={job.id}
+                  type="button"
+                  onClick={() => setSelectedJob(job)}
+                  className="flex min-w-0 items-center gap-3 rounded-[1.75rem] bg-card px-4 py-3 text-left craft-shadow transition-transform hover:-translate-y-0.5 hover:craft-shadow-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose/50 text-foreground">
+                    <CalendarClock className="h-5 w-5" />
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-display text-sm font-bold tracking-wide">
+                      {client?.name ?? "Client"} #{job.number}
+                    </span>
+
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {job.jobGroup?.title ?? job.title}
+                    </span>
+                  </span>
+
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <StatusPill status={job.status} />
+
+                    <span className="text-[10px] font-bold tracking-wide text-destructive uppercase">
+                      {isOverdue ? "Overdue" : "Due today"}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <ClientDetailSheet
         client={selected}
         onOpenChange={(o) => !o && setSelected(null)}
+      />
+
+      <JobDetailSheet
+        job={selectedJob}
+        onOpenChange={(open) => !open && setSelectedJob(null)}
       />
     </PageShell>
   );
