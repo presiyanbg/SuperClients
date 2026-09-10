@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import { AddPaymentDialog } from "@/components/AddPaymentDialog";
 import { AddExpenseDialog } from "@/components/AddExpenseDialog";
@@ -70,6 +71,9 @@ function FinancesPage() {
     removePayment,
   } = useJobs();
   const { theme } = useTheme();
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    new Date().toISOString().slice(0, 7),
+  );
 
   const paymentRows: LedgerRow[] = payments.map((payment) => ({
     id: `pay-${payment.id}`,
@@ -90,47 +94,54 @@ function FinancesPage() {
   }));
 
   const expenseRows: LedgerRow[] = expenses.flatMap((expense) => {
-      const job = jobs.find((item) => item.id === expense.jobId);
-      const client = job
-        ? clients.find((item) => item.id === job.clientId)
-        : undefined;
-      if (!job || !client) return [];
-      return [
-        {
-          id: `exp-${expense.id}`,
-          label: expense.label,
-          jobLabel: `#${job.number} · ${job.title}`,
-          amount: expense.amount,
-          date: expense.date,
-          paid: expense.status === "paid",
-          clientId: client.id,
-          clientName: client.name,
-          kind: "expense" as const,
-          expense,
-          expenseId: expense.id,
-        },
-      ];
-    });
+    const job = jobs.find((item) => item.id === expense.jobId);
+    const client = job
+      ? clients.find((item) => item.id === job.clientId)
+      : undefined;
+    if (!job || !client) return [];
+    return [
+      {
+        id: `exp-${expense.id}`,
+        label: expense.label,
+        jobLabel: `#${job.number} · ${job.title}`,
+        amount: expense.amount,
+        date: expense.date,
+        paid: expense.status === "paid",
+        clientId: client.id,
+        clientName: client.name,
+        kind: "expense" as const,
+        expense,
+        expenseId: expense.id,
+      },
+    ];
+  });
 
-  const rows = [...paymentRows, ...expenseRows].sort((a, b) =>
+  const isInSelectedMonth = (row: LedgerRow) =>
+    row.date.slice(0, 7) === selectedMonth;
+  const selectedPaymentRows = paymentRows.filter(isInSelectedMonth);
+  const selectedExpenseRows = expenseRows.filter(isInSelectedMonth);
+  const rows = [...selectedPaymentRows, ...selectedExpenseRows].sort((a, b) =>
     a.date === b.date
       ? a.clientName.localeCompare(b.clientName)
       : a.date < b.date
         ? 1
         : -1,
   );
-  const collected = paymentRows
-    .filter((row) => row.paid)
-    .reduce((sum, row) => sum + row.amount, 0);
-  const paymentsOwed = paymentRows
-    .filter((row) => !row.paid)
-    .reduce((sum, row) => sum + row.amount, 0);
-  const expensesPaid = expenseRows
-    .filter((row) => row.paid)
-    .reduce((sum, row) => sum + row.amount, 0);
-  const expensesOwed = expenseRows
-    .filter((row) => !row.paid)
-    .reduce((sum, row) => sum + row.amount, 0);
+  const monthDate = new Date(`${selectedMonth}-01T00:00:00`);
+  const monthLabel = monthDate.toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+  const changeMonth = (offset: number) => {
+    const nextMonth = new Date(
+      monthDate.getFullYear(),
+      monthDate.getMonth() + offset,
+      1,
+    );
+    setSelectedMonth(
+      `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}`,
+    );
+  };
 
   const renderRow = (row: LedgerRow) => (
     <li
@@ -278,84 +289,111 @@ function FinancesPage() {
       title="Finances"
       subtitle="A gentle view of what's in and what's owed."
     >
-      <div className="mb-5 flex justify-end gap-3">
-        <AddExpenseDialog />
-        <AddPaymentDialog />
-      </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold">Payments</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-3xl bg-sage/35 p-5">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Collected
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold">
-                ${collected.toLocaleString()}
-              </p>
-            </div>
-            <div className="rounded-3xl bg-rose/35 p-5">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Still owed
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold">
-                ${paymentsOwed.toLocaleString()}
-              </p>
-            </div>
-          </div>
-        </section>
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold">Expenses</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-3xl bg-sage/35 p-5">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Paid
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold">
-                ${expensesPaid.toLocaleString()}
-              </p>
-            </div>
-            <div className="rounded-3xl bg-rose/35 p-5">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Still owed
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold">
-                ${expensesOwed.toLocaleString()}
-              </p>
-            </div>
-          </div>
-        </section>
-      </div>
+      <div className="mb-8 flex items-center justify-between">
+        <button
+          type="button"
+          aria-label="Previous month"
+          onClick={() => changeMonth(-1)}
+          className="grid h-9 w-9 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
 
-      <div className="mt-8 grid items-start gap-8 md:grid-cols-2">
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold">Payments</h2>
-          {loading ? (
-            <LedgerSkeleton />
-          ) : (
-            <ul className="space-y-3">{paymentRows.map(renderRow)}</ul>
-          )}
-          {!loading && paymentRows.length === 0 && (
-            <p className="rounded-3xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
-              No payments recorded yet.
-            </p>
-          )}
-        </section>
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold">Expenses</h2>
-          {loading ? (
-            <LedgerSkeleton />
-          ) : (
-            <ul className="space-y-3">{expenseRows.map(renderRow)}</ul>
-          )}
-          {!loading && expenseRows.length === 0 && (
-            <p className="rounded-3xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
-              No expenses recorded yet.
-            </p>
-          )}
-        </section>
+        <h2 className="font-display text-lg font-bold">{monthLabel}</h2>
+
+        <button
+          type="button"
+          aria-label="Next month"
+          onClick={() => changeMonth(1)}
+          className="grid h-9 w-9 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="space-y-8">
+        <LedgerTable
+          title="Payments"
+          rows={selectedPaymentRows}
+          loading={loading}
+          emptyMessage="No payments recorded this month."
+          renderRow={renderRow}
+          action={
+            <AddPaymentDialog
+              trigger={<NewLedgerButton label="New Payment" />}
+            />
+          }
+        />
+
+        <LedgerTable
+          title="Expenses"
+          rows={selectedExpenseRows}
+          loading={loading}
+          emptyMessage="No expenses recorded this month."
+          renderRow={renderRow}
+          action={
+            <AddExpenseDialog
+              trigger={<NewLedgerButton label="New Expense" />}
+            />
+          }
+        />
+
+        <LedgerTable
+          title="Total"
+          rows={rows}
+          loading={loading}
+          emptyMessage="No payments or expenses recorded this month."
+          renderRow={renderRow}
+        />
       </div>
     </PageShell>
+  );
+}
+
+function NewLedgerButton({ label }: { label: string }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
+    >
+      <Plus className="h-4 w-4" />
+      {label}
+    </button>
+  );
+}
+
+function LedgerTable({
+  title,
+  rows,
+  loading,
+  emptyMessage,
+  renderRow,
+  action,
+}: {
+  title: string;
+  rows: LedgerRow[];
+  loading: boolean;
+  emptyMessage: string;
+  renderRow: (row: LedgerRow) => React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <h2 className="font-display text-lg font-bold">{title}</h2>
+
+        {action}
+      </div>
+
+      {loading ? (
+        <LedgerSkeleton />
+      ) : rows.length > 0 ? (
+        <ul className="space-y-3">{rows.map(renderRow)}</ul>
+      ) : (
+        <p className="rounded-3xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
+          {emptyMessage}
+        </p>
+      )}
+    </section>
   );
 }
 
