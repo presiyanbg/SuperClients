@@ -98,10 +98,18 @@ export function JobDetailSheet({
                 </SheetTitle>
               </SheetHeader>
               <p className="text-xs font-medium opacity-80">{job.title}</p>
-              <StatusPill
-                status={job.status}
-                className="mt-3 bg-card/80"
-              />
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <StatusPill
+                  status={job.status}
+                  className="bg-card/80"
+                />
+
+                {job.jobPriority && (
+                  <span className="inline-flex items-center rounded-full bg-card/80 px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground">
+                    {job.jobPriority.name}
+                  </span>
+                )}
+              </div>
               <AddJobDialog
                 job={job}
                 onJobAdded={onJobAdded}
