@@ -43,11 +43,7 @@ const NAV_COLLAPSE_BREAKPOINT = 1100;
 const NavigationContext = createContext<{ collapsed: boolean } | null>(null);
 
 export function NavigationProvider({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.innerWidth < NAV_COLLAPSE_BREAKPOINT,
-  );
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(

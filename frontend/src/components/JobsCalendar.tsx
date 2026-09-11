@@ -204,7 +204,9 @@ export function JobsCalendar({
     event: React.PointerEvent<HTMLButtonElement>,
     id: string,
   ) => {
-    if (event.pointerType !== "touch") return;
+    if (event.pointerType !== "touch" && event.pointerType !== "pen") {
+      return;
+    }
     clearLongPress();
     longPressTimerRef.current = window.setTimeout(() => {
       pointerDragRef.current = null;
@@ -478,6 +480,17 @@ export function JobsCalendar({
     <div
       className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4"
       onScroll={onScroll}
+      onPointerDown={(event) => {
+        if (!resizeHandlesId) return;
+        if (
+          event.target instanceof Element &&
+          event.target.closest("[data-resize-handle]")
+        ) {
+          return;
+        }
+        resizeClickRef.current = true;
+        setResizeHandlesId(null);
+      }}
     >
       <div className="min-w-2xl">
         <div
@@ -664,6 +677,9 @@ export function JobsCalendar({
                         ) {
                           return;
                         }
+                        if (resizeHandlesId) {
+                          return;
+                        }
                         pointerDragRef.current = {
                           kind: "job",
                           id: job.id,
@@ -691,6 +707,8 @@ export function JobsCalendar({
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
+                        resizeHandlesId === `job:${job.id}` &&
+                          "-translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
                         draggingId === `job:${job.id}` && "opacity-50",
                         resizing === job.id && "z-10",
                       )}
@@ -704,6 +722,7 @@ export function JobsCalendar({
                     >
                       <span
                         aria-label="Resize job start"
+                        data-resize-handle
                         onPointerDown={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
@@ -730,7 +749,7 @@ export function JobsCalendar({
                           setResizing(job.id);
                         }}
                         className={cn(
-                          "absolute inset-x-0 -top-6 z-30 flex h-6 cursor-ns-resize items-end justify-center transition-opacity",
+                          "absolute inset-x-0 -top-11 z-30 flex h-11 cursor-ns-resize items-end justify-center transition-opacity",
                           resizeHandlesId === `job:${job.id}`
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
@@ -804,6 +823,7 @@ export function JobsCalendar({
                       )}
                       <span
                         aria-label="Resize job duration"
+                        data-resize-handle
                         onPointerDown={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
@@ -831,7 +851,7 @@ export function JobsCalendar({
                           setResizing(job.id);
                         }}
                         className={cn(
-                          "absolute inset-x-0 -bottom-6 z-30 flex h-6 cursor-ns-resize items-start justify-center transition-opacity",
+                          "absolute inset-x-0 -bottom-11 z-30 flex h-11 cursor-ns-resize items-start justify-center transition-opacity",
                           resizeHandlesId === `job:${job.id}`
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
@@ -872,6 +892,9 @@ export function JobsCalendar({
                       key={moment.id}
                       type="button"
                       onPointerDown={(event) => {
+                        if (resizeHandlesId) {
+                          return;
+                        }
                         pointerDragRef.current = {
                           kind: "moment",
                           id: moment.id,
@@ -899,6 +922,8 @@ export function JobsCalendar({
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
+                        resizeHandlesId === `moment:${moment.id}` &&
+                          "-translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
                       )}
                       style={{
                         top: hourOffset(displayHour, rowHeights),
@@ -909,6 +934,7 @@ export function JobsCalendar({
                     >
                       <span
                         aria-label="Resize moment start"
+                        data-resize-handle
                         onPointerDown={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
@@ -935,7 +961,7 @@ export function JobsCalendar({
                           setResizing(moment.id);
                         }}
                         className={cn(
-                          "absolute inset-x-0 -top-6 z-30 flex h-6 cursor-ns-resize items-end justify-center transition-opacity",
+                          "absolute inset-x-0 -top-11 z-30 flex h-11 cursor-ns-resize items-end justify-center transition-opacity",
                           resizeHandlesId === `moment:${moment.id}`
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
@@ -966,6 +992,7 @@ export function JobsCalendar({
                       )}
                       <span
                         aria-label="Resize moment duration"
+                        data-resize-handle
                         onPointerDown={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
@@ -993,7 +1020,7 @@ export function JobsCalendar({
                           setResizing(moment.id);
                         }}
                         className={cn(
-                          "absolute inset-x-0 -bottom-6 z-30 flex h-6 cursor-ns-resize items-start justify-center transition-opacity",
+                          "absolute inset-x-0 -bottom-11 z-30 flex h-11 cursor-ns-resize items-start justify-center transition-opacity",
                           resizeHandlesId === `moment:${moment.id}`
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
