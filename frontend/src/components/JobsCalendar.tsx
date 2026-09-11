@@ -475,7 +475,12 @@ export function JobsCalendar({
   return (
     <div className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4">
       <div className="min-w-2xl">
-        <div className="grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2">
+        <div
+          className="grid gap-2"
+          style={{
+            gridTemplateColumns: `3.5rem repeat(${weekDays.length}, minmax(0, 1fr))`,
+          }}
+        >
           <span />
           {weekDays.map((day) => (
             <span
@@ -486,7 +491,12 @@ export function JobsCalendar({
             </span>
           ))}
         </div>
-        <div className="mt-2 grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2">
+        <div
+          className="mt-2 grid gap-2"
+          style={{
+            gridTemplateColumns: `3.5rem repeat(${weekDays.length}, minmax(0, 1fr))`,
+          }}
+        >
           <div
             className="flex flex-col"
             style={{ gap: GAP }}
@@ -733,9 +743,7 @@ export function JobsCalendar({
                             className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
                           />
 
-                          <span className="sr-only">
-                            Resize start
-                          </span>
+                          <span className="sr-only">Resize start</span>
                         </span>
                       </span>
                       <div className="relative z-20 flex w-full items-center justify-between">
@@ -836,9 +844,7 @@ export function JobsCalendar({
                             className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
                           />
 
-                          <span className="sr-only">
-                            Resize duration
-                          </span>
+                          <span className="sr-only">Resize duration</span>
                         </span>
                       </span>
                     </button>
@@ -937,9 +943,7 @@ export function JobsCalendar({
                             className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
                           />
 
-                          <span className="sr-only">
-                            Resize start
-                          </span>
+                          <span className="sr-only">Resize start</span>
                         </span>
                       </span>
                       <GooglyEyes
@@ -997,9 +1001,7 @@ export function JobsCalendar({
                             className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
                           />
 
-                          <span className="sr-only">
-                            Resize duration
-                          </span>
+                          <span className="sr-only">Resize duration</span>
                         </span>
                       </span>
                     </button>

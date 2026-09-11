@@ -4,27 +4,23 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { JobsCalendar } from "@/components/JobsCalendar";
+import { JobsMonthCalendar } from "@/components/JobsMonthCalendar";
 import { JobStickCard } from "@/components/JobStickCard";
 import { JobDetailSheet } from "@/components/JobDetailSheet";
 import { AddJobDialog } from "@/components/AddJobDialog";
 import { AddMomentDialog } from "@/components/AddMomentDialog";
 import { useJobs } from "@/context/jobs-context";
 import {
-  fetchCalendarJobs,
+  fetchCalendarJobsRange,
   fetchUnassignedJobs,
-  getMoments,
+  getMomentsRange,
   createMoment,
   deleteMoment,
   updateMoment,
   updateJobApi,
   type MomentPayload,
 } from "@/lib/api";
-import {
-  getCurrentWeekStart,
-  getWeekDays,
-  isoWeekKey,
-  type Job,
-} from "@/data/jobs";
+import { getCurrentWeekStart, getWeekDays, type Job } from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 import {
   Pagination,
@@ -37,6 +33,25 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 import { createTemporaryId } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+type CalendarView = "day" | "week" | "month";
+
+function addDays(dateString: string, days: number) {
+  const date = new Date(`${dateString}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function monthEnd(month: string) {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + 1, 0);
+  return date.getTime();
+}
+
+function dateFromTimestamp(timestamp: number) {
+  return new Date(timestamp).toISOString().slice(0, 10);
+}
 
 export const Route = createFileRoute("/calendar")({
   head: () => ({
@@ -62,23 +77,47 @@ function JobsPage() {
   const [hasMounted, setHasMounted] = useState(false);
   const [selectedWeekStart, setSelectedWeekStart] =
     useState(getCurrentWeekStart);
+  const [view, setView] = useState<CalendarView>("week");
   const [unassignedPage, setUnassignedPage] = useState(1);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [detailJob, setDetailJob] = useState<Job | null>(null);
   const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
   const draggedUnassignedJobRef = useRef<string | null>(null);
-  const selectedWeekDays = getWeekDays(selectedWeekStart);
-  const week = isoWeekKey(selectedWeekStart);
+  const weekStart = getCurrentWeekStart(
+    new Date(`${selectedWeekStart}T12:00:00`),
+  );
+  const selectedWeekDays = getWeekDays(weekStart);
+  const selectedDay = {
+    date: selectedWeekStart,
+    label: new Date(`${selectedWeekStart}T00:00:00`).toLocaleDateString(
+      undefined,
+      { weekday: "long" },
+    ),
+    short: new Date(`${selectedWeekStart}T00:00:00`).toLocaleDateString(
+      undefined,
+      { weekday: "short", day: "numeric" },
+    ),
+  };
+  const month = selectedWeekStart.slice(0, 7);
+  const range =
+    view === "day"
+      ? { from: selectedWeekStart, to: selectedWeekStart }
+      : view === "month"
+        ? { from: `${month}-01`, to: dateFromTimestamp(monthEnd(month)) }
+        : { from: weekStart, to: addDays(weekStart, 4) };
+  const calendarQueryKey = queryKeys.jobs.calendarRange(range.from, range.to);
+  const momentsQueryKey = queryKeys.momentsRange(range.from, range.to);
+  const visibleDays = view === "day" ? [selectedDay] : selectedWeekDays;
   const calendarJobsQuery = useQuery(
     cachedQueryOptions("calendar", {
-      queryKey: queryKeys.jobs.calendar(week),
-      queryFn: () => fetchCalendarJobs(week),
+      queryKey: calendarQueryKey,
+      queryFn: () => fetchCalendarJobsRange(range.from, range.to),
     }),
   );
   const momentsQuery = useQuery(
     cachedQueryOptions("calendar", {
-      queryKey: queryKeys.moments(week),
-      queryFn: () => getMoments(week),
+      queryKey: momentsQueryKey,
+      queryFn: () => getMomentsRange(range.from, range.to),
     }),
   );
   const unassignedQuery = useQuery(
@@ -105,15 +144,13 @@ function JobsPage() {
   }, []);
 
   const updateCalendarJobs = (updater: (current: Job[]) => Job[]) => {
-    queryClient.setQueryData<Job[]>(
-      queryKeys.jobs.calendar(week),
-      (current = []) => updater(current),
+    queryClient.setQueryData<Job[]>(calendarQueryKey, (current = []) =>
+      updater(current),
     );
   };
   const updateCalendarMoments = (updater: (current: Moment[]) => Moment[]) => {
-    queryClient.setQueryData<Moment[]>(
-      queryKeys.moments(week),
-      (current = []) => updater(current),
+    queryClient.setQueryData<Moment[]>(momentsQueryKey, (current = []) =>
+      updater(current),
     );
   };
   const updateUnassignedJobs = (updater: (current: Job[]) => Job[]) => {
@@ -169,7 +206,7 @@ function JobsPage() {
           : job.status,
     };
     void queryClient.cancelQueries({
-      queryKey: queryKeys.jobs.calendar(week),
+      queryKey: calendarQueryKey,
     });
     void queryClient.cancelQueries({
       queryKey: queryKeys.jobs.unassigned(unassignedPage),
@@ -199,7 +236,7 @@ function JobsPage() {
   ) => {
     const previousCalendar = calendarJobs;
     void queryClient.cancelQueries({
-      queryKey: queryKeys.jobs.calendar(week),
+      queryKey: calendarQueryKey,
     });
     updateCalendarJobs((current) =>
       current.map((item) =>
@@ -223,7 +260,7 @@ function JobsPage() {
     const status = job.status === "done" ? "in_progress" : "done";
 
     void queryClient.cancelQueries({
-      queryKey: queryKeys.jobs.calendar(week),
+      queryKey: calendarQueryKey,
     });
     updateCalendarJobs((current) =>
       current.map((item) => (item.id === job.id ? { ...item, status } : item)),
@@ -235,7 +272,7 @@ function JobsPage() {
     void updateJobApi(job.id, { status })
       .then(() =>
         queryClient.invalidateQueries({
-          queryKey: queryKeys.jobs.calendar(week),
+          queryKey: calendarQueryKey,
         }),
       )
       .catch(() => {
@@ -251,7 +288,7 @@ function JobsPage() {
       return;
     }
     const previousMoments = calendarMoments;
-    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    void queryClient.cancelQueries({ queryKey: momentsQueryKey });
     updateCalendarMoments((current) =>
       current.map((item) =>
         item.id === momentId ? { ...item, scheduledDate: date, hour } : item,
@@ -281,7 +318,7 @@ function JobsPage() {
       return;
     }
     const previousMoments = calendarMoments;
-    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    void queryClient.cancelQueries({ queryKey: momentsQueryKey });
     updateCalendarMoments((current) =>
       current.map((item) =>
         item.id === momentId
@@ -304,7 +341,7 @@ function JobsPage() {
   const saveMoment = (payload: MomentPayload, moment?: Moment) => {
     if (moment) {
       const previousMoments = calendarMoments;
-      void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+      void queryClient.cancelQueries({ queryKey: momentsQueryKey });
       const nextMoment: Moment = {
         ...moment,
         title: payload.title,
@@ -333,7 +370,7 @@ function JobsPage() {
       hour: payload.hour ?? null,
       duration: payload.duration ?? 1,
     };
-    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    void queryClient.cancelQueries({ queryKey: momentsQueryKey });
     updateCalendarMoments((current) => [...current, temporaryMoment]);
     return createMoment(payload)
       .then((created) => {
@@ -366,7 +403,7 @@ function JobsPage() {
 
   const removeMoment = (moment: Moment) => {
     const previousMoments = calendarMoments;
-    void queryClient.cancelQueries({ queryKey: queryKeys.moments(week) });
+    void queryClient.cancelQueries({ queryKey: momentsQueryKey });
     updateCalendarMoments((current) =>
       current.filter((item) => item.id !== moment.id),
     );
@@ -378,61 +415,118 @@ function JobsPage() {
       });
   };
 
-  const shiftWeek = (days: number) => {
-    const date = new Date(`${selectedWeekStart}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + days);
-    setSelectedWeekStart(date.toISOString().slice(0, 10));
+  const shiftCalendar = (amount: number) => {
+    if (view === "month") {
+      const date = new Date(`${selectedWeekStart}T00:00:00Z`);
+      date.setUTCMonth(date.getUTCMonth() + amount);
+      setSelectedWeekStart(date.toISOString().slice(0, 10));
+      return;
+    }
+    setSelectedWeekStart(addDays(selectedWeekStart, amount));
   };
 
   return (
     <PageShell
       title="Calendar"
-      subtitle="This week's working hours."
+      subtitle={
+        view === "month" ? "Monthly schedule." : "Working hours schedule."
+      }
     >
       <div className="grid h-[calc(100dvh-13rem)] grid-rows-[minmax(0,4fr)_minmax(0,1fr)] gap-3 sm:h-[calc(100dvh-15rem)] sm:gap-4">
         <section
           aria-label="Job calendar"
           className="flex min-h-0 min-w-0 flex-col"
         >
-        <div className="mb-3 flex justify-end gap-3">
-          <AddJobDialog
-            onJobAdded={async () => {
-              await refreshCalendar();
-            }}
-          />
-          <AddMomentDialog onMomentChange={saveMoment} />
-        </div>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            title="Previous week"
-            aria-label="Previous week"
-            onClick={() => shiftWeek(-7)}
-            className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="text-sm font-semibold">
-            {selectedWeekDays[0]?.short} – {selectedWeekDays[4]?.short}
-          </span>
-          <button
-            type="button"
-            title="Next week"
-            aria-label="Next week"
-            onClick={() => shiftWeek(7)}
-            className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+          <div className="mb-3 flex justify-end gap-3">
+            <AddJobDialog
+              onJobAdded={async () => {
+                await refreshCalendar();
+              }}
+            />
+            <AddMomentDialog onMomentChange={saveMoment} />
+          </div>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              title={`Previous ${view}`}
+              aria-label={`Previous ${view}`}
+              onClick={() =>
+                shiftCalendar(view === "month" ? -1 : view === "week" ? -7 : -1)
+              }
+              className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div className="flex min-w-0 flex-col items-center gap-2">
+              <span className="text-sm font-semibold">
+                {view === "month"
+                  ? new Date(`${month}-01T00:00:00`).toLocaleDateString(
+                      undefined,
+                      { month: "long", year: "numeric" },
+                    )
+                  : view === "day"
+                    ? selectedDay.short
+                    : `${selectedWeekDays[0]?.short} – ${selectedWeekDays[4]?.short}`}
+              </span>
+
+              <Tabs
+                value={view}
+                onValueChange={(nextView) => setView(nextView as CalendarView)}
+              >
+                <TabsList className="h-8">
+                  <TabsTrigger
+                    value="day"
+                    className="px-2 text-xs"
+                  >
+                    Day
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="week"
+                    className="px-2 text-xs"
+                  >
+                    Week
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="month"
+                    className="px-2 text-xs"
+                  >
+                    Month
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+            <button
+              type="button"
+              title={`Next ${view}`}
+              aria-label={`Next ${view}`}
+              onClick={() =>
+                shiftCalendar(view === "month" ? 1 : view === "week" ? 7 : 1)
+              }
+              className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
           <div className="min-h-0 flex-1">
             {calendarLoading ? (
-              <CalendarSkeleton />
+              <CalendarSkeleton
+                columns={view === "month" ? 7 : visibleDays.length}
+              />
+            ) : view === "month" ? (
+              <JobsMonthCalendar
+                month={month}
+                jobs={calendarJobs}
+                moments={calendarMoments}
+                activeJobId={activeJobId}
+                activeMomentId={detailMoment?.id || null}
+                onSelect={select}
+                onSelectMoment={selectMoment}
+              />
             ) : (
               <JobsCalendar
                 jobs={calendarJobs}
                 moments={calendarMoments}
-                weekDays={selectedWeekDays}
+                weekDays={visibleDays}
                 activeJobId={activeJobId}
                 activeMomentId={detailMoment?.id || null}
                 onSelect={select}
@@ -451,131 +545,131 @@ function JobsPage() {
           aria-label="Unassigned weekly jobs"
           className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-card p-2 craft-shadow sm:rounded-3xl sm:p-3"
         >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-[10px] font-bold tracking-[0.04em] sm:text-xs">
-            Unassigned jobs
-          </h2>
-          <span className="hidden text-xs text-muted-foreground lg:inline">
-            {hasMounted ? unassignedTotal : 0} jobs
-          </span>
-        </div>
-        {unassignedLoading ? (
-          <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-hidden pb-1">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton
-                key={index}
-                variant="box"
-                className="h-full w-28 shrink-0"
-              />
-            ))}
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-[10px] font-bold tracking-[0.04em] sm:text-xs">
+              Unassigned jobs
+            </h2>
+            <span className="hidden text-xs text-muted-foreground lg:inline">
+              {hasMounted ? unassignedTotal : 0} jobs
+            </span>
           </div>
-        ) : unassignedJobs.length === 0 ? (
-          <p className="mt-3 text-xs text-muted-foreground">
-            No unassigned jobs.
-          </p>
-        ) : (
-          <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-x-auto pb-1">
-            {unassignedJobs.map((job) => (
-              <div
-                key={job.id}
-                onPointerDown={(event) => {
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  window.dispatchEvent(
-                    new CustomEvent("calendar-unassigned-drag", {
-                      detail: {
-                        phase: "start",
-                        id: job.id,
-                        pointerId: event.pointerId,
-                        clientX: event.clientX,
-                        clientY: event.clientY,
-                      },
-                    }),
-                  );
-                }}
-                onPointerMove={(event) => {
-                  if (!event.currentTarget.hasPointerCapture(event.pointerId))
-                    return;
-                  draggedUnassignedJobRef.current = job.id;
-                  window.dispatchEvent(
-                    new CustomEvent("calendar-unassigned-drag", {
-                      detail: {
-                        phase: "move",
-                        id: job.id,
-                        pointerId: event.pointerId,
-                        clientX: event.clientX,
-                        clientY: event.clientY,
-                      },
-                    }),
-                  );
-                }}
-                onPointerUp={(event) => {
-                  if (!event.currentTarget.hasPointerCapture(event.pointerId))
-                    return;
-                  window.dispatchEvent(
-                    new CustomEvent("calendar-unassigned-drag", {
-                      detail: {
-                        phase: "end",
-                        id: job.id,
-                        pointerId: event.pointerId,
-                        clientX: event.clientX,
-                        clientY: event.clientY,
-                      },
-                    }),
-                  );
-                  window.setTimeout(() => {
-                    draggedUnassignedJobRef.current = null;
-                  }, 0);
-                }}
-                className="h-full shrink-0 touch-none cursor-grab active:cursor-grabbing"
-              >
-                <JobStickCard
-                  job={job}
-                  active={activeJobId === job.id}
-                  onSelect={(selectedJob) => {
-                    if (draggedUnassignedJobRef.current === selectedJob.id) {
-                      draggedUnassignedJobRef.current = null;
-                      return;
-                    }
-                    select(selectedJob);
-                  }}
-                  showPriorityAndDueDate
-                  compact
+          {unassignedLoading ? (
+            <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-hidden pb-1">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton
+                  key={index}
+                  variant="box"
+                  className="h-full w-28 shrink-0"
                 />
-              </div>
-            ))}
-          </div>
-        )}
-        {hasMounted && unassignedLastPage > 1 && (
-          <Pagination className="mt-1 justify-center">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setUnassignedPage((page) => Math.max(1, page - 1));
-                  }}
-                />
-              </PaginationItem>
-              <PaginationItem>
-                <span className="hidden px-1 text-[10px] text-muted-foreground lg:inline">
-                  Page {unassignedPage} of {unassignedLastPage}
-                </span>
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setUnassignedPage((page) =>
-                      Math.min(unassignedLastPage, page + 1),
+              ))}
+            </div>
+          ) : unassignedJobs.length === 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              No unassigned jobs.
+            </p>
+          ) : (
+            <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-x-auto pb-1">
+              {unassignedJobs.map((job) => (
+                <div
+                  key={job.id}
+                  onPointerDown={(event) => {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    window.dispatchEvent(
+                      new CustomEvent("calendar-unassigned-drag", {
+                        detail: {
+                          phase: "start",
+                          id: job.id,
+                          pointerId: event.pointerId,
+                          clientX: event.clientX,
+                          clientY: event.clientY,
+                        },
+                      }),
                     );
                   }}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        )}
+                  onPointerMove={(event) => {
+                    if (!event.currentTarget.hasPointerCapture(event.pointerId))
+                      return;
+                    draggedUnassignedJobRef.current = job.id;
+                    window.dispatchEvent(
+                      new CustomEvent("calendar-unassigned-drag", {
+                        detail: {
+                          phase: "move",
+                          id: job.id,
+                          pointerId: event.pointerId,
+                          clientX: event.clientX,
+                          clientY: event.clientY,
+                        },
+                      }),
+                    );
+                  }}
+                  onPointerUp={(event) => {
+                    if (!event.currentTarget.hasPointerCapture(event.pointerId))
+                      return;
+                    window.dispatchEvent(
+                      new CustomEvent("calendar-unassigned-drag", {
+                        detail: {
+                          phase: "end",
+                          id: job.id,
+                          pointerId: event.pointerId,
+                          clientX: event.clientX,
+                          clientY: event.clientY,
+                        },
+                      }),
+                    );
+                    window.setTimeout(() => {
+                      draggedUnassignedJobRef.current = null;
+                    }, 0);
+                  }}
+                  className="h-full shrink-0 touch-none cursor-grab active:cursor-grabbing"
+                >
+                  <JobStickCard
+                    job={job}
+                    active={activeJobId === job.id}
+                    onSelect={(selectedJob) => {
+                      if (draggedUnassignedJobRef.current === selectedJob.id) {
+                        draggedUnassignedJobRef.current = null;
+                        return;
+                      }
+                      select(selectedJob);
+                    }}
+                    showPriorityAndDueDate
+                    compact
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          {hasMounted && unassignedLastPage > 1 && (
+            <Pagination className="mt-1 justify-center">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setUnassignedPage((page) => Math.max(1, page - 1));
+                    }}
+                  />
+                </PaginationItem>
+                <PaginationItem>
+                  <span className="hidden px-1 text-[10px] text-muted-foreground lg:inline">
+                    Page {unassignedPage} of {unassignedLastPage}
+                  </span>
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setUnassignedPage((page) =>
+                        Math.min(unassignedLastPage, page + 1),
+                      );
+                    }}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          )}
         </section>
       </div>
 
@@ -596,12 +690,17 @@ function JobsPage() {
   );
 }
 
-function CalendarSkeleton() {
+function CalendarSkeleton({ columns }: { columns: number }) {
   return (
-    <div className="overflow-hidden rounded-3xl bg-card p-3 craft-shadow sm:p-4">
-      <div className="grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2">
+    <div className="h-full min-h-0 overflow-hidden rounded-3xl bg-card p-3 craft-shadow sm:p-4">
+      <div
+        className="grid gap-2"
+        style={{
+          gridTemplateColumns: `3.5rem repeat(${columns}, minmax(0, 1fr))`,
+        }}
+      >
         <span />
-        {Array.from({ length: 5 }).map((_, index) => (
+        {Array.from({ length: columns }).map((_, index) => (
           <Skeleton
             key={index}
             variant="line"
@@ -609,7 +708,12 @@ function CalendarSkeleton() {
           />
         ))}
       </div>
-      <div className="mt-2 grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2">
+      <div
+        className="mt-2 grid gap-2"
+        style={{
+          gridTemplateColumns: `3.5rem repeat(${columns}, minmax(0, 1fr))`,
+        }}
+      >
         <div className="space-y-2">
           {Array.from({ length: 10 }).map((_, index) => (
             <Skeleton
@@ -619,7 +723,7 @@ function CalendarSkeleton() {
             />
           ))}
         </div>
-        {Array.from({ length: 5 }).map((_, column) => (
+        {Array.from({ length: columns }).map((_, column) => (
           <div
             key={column}
             className="space-y-2"

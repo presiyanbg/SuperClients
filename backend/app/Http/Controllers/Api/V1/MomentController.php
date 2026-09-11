@@ -31,6 +31,11 @@ class MomentController extends Controller
                 $start->toDateString(),
                 $start->endOfWeek()->toDateString(),
             ]);
+        } elseif ($request->filled('from') && $request->filled('to')) {
+            $query->whereBetween('scheduled_date', [
+                (string) $request->query('from'),
+                (string) $request->query('to'),
+            ]);
         }
 
         return MomentResource::collection(

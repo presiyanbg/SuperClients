@@ -37,9 +37,13 @@ export const queryKeys = {
       scheduledMonth?: string;
     }) => ["jobs", "page", params] as const,
     calendar: (week: string) => ["jobs", "calendar", week] as const,
+    calendarRange: (from: string, to: string) =>
+      ["jobs", "calendar", { from, to }] as const,
     unassigned: (page: number) => ["jobs", "unassigned", page] as const,
   },
   moments: (week: string) => ["moments", week] as const,
+  momentsRange: (from: string, to: string) =>
+    ["moments", { from, to }] as const,
   expenses: ["expenses"] as const,
   payments: ["payments"] as const,
   finance: {

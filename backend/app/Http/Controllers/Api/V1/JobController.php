@@ -21,6 +21,20 @@ class JobController extends Controller
 {
     public function calendar(Request $request)
     {
+        if ($request->filled('from') && $request->filled('to')) {
+            $start = CarbonImmutable::parse((string) $request->query('from'))->startOfDay();
+            $end = CarbonImmutable::parse((string) $request->query('to'))->endOfDay();
+
+            return JobResource::collection(
+                Job::with(['group', 'priority'])
+                    ->whereNotNull('hour')
+                    ->whereBetween('scheduled_date', [$start->toDateString(), $end->toDateString()])
+                    ->orderBy('scheduled_date')
+                    ->orderBy('hour')
+                    ->get(),
+            );
+        }
+
         $week = (string) $request->query('week');
         preg_match('/^(\d{4})-W(\d{2})$/', $week, $parts);
         $start = count($parts) === 3

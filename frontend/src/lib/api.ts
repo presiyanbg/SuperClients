@@ -329,6 +329,11 @@ export async function fetchCalendarJobs(week: string) {
   return res?.data || res || [];
 }
 
+export async function fetchCalendarJobsRange(from: string, to: string) {
+  const res = await api.get(`/v1/jobs/calendar?from=${from}&to=${to}`);
+  return res?.data || res || [];
+}
+
 export async function fetchUnassignedJobs(page: number) {
   const res = await api.get(`/v1/jobs/unassigned?page=${page}`);
   return {
@@ -395,6 +400,11 @@ export type MomentPayload = {
 export async function getMoments(week?: string) {
   const query = week ? `?week=${encodeURIComponent(week)}` : "";
   const res = await api.get(`/v1/moments${query}`);
+  return res?.data || res || [];
+}
+
+export async function getMomentsRange(from: string, to: string) {
+  const res = await api.get(`/v1/moments?from=${from}&to=${to}`);
   return res?.data || res || [];
 }
 
