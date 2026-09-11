@@ -1,4 +1,14 @@
-export type ThemeName = "pink" | "blue" | "brown" | "black" | "white";
+export type ThemeName =
+  | "pink"
+  | "blue"
+  | "brown"
+  | "black"
+  | "white"
+  | "green"
+  | "purple"
+  | "orange"
+  | "teal"
+  | "yellow";
 
 export type ThemePreset = {
   name: ThemeName;
@@ -63,6 +73,36 @@ export const themePresets: ThemePreset[] = [
       "oklch(0.87 0.006 250)",
     ],
     paintCount: 3,
+  },
+  {
+    name: "green",
+    label: "Green",
+    swatches: ["oklch(0.48 0.1 155)", "oklch(0.72 0.1 145)", "oklch(0.62 0.09 165)", "oklch(0.88 0.06 150)"],
+    paintCount: 4,
+  },
+  {
+    name: "purple",
+    label: "Purple",
+    swatches: ["oklch(0.45 0.16 300)", "oklch(0.7 0.13 310)", "oklch(0.58 0.15 285)", "oklch(0.88 0.07 305)"],
+    paintCount: 4,
+  },
+  {
+    name: "orange",
+    label: "Orange",
+    swatches: ["oklch(0.58 0.16 45)", "oklch(0.77 0.13 65)", "oklch(0.68 0.16 35)", "oklch(0.91 0.08 75)"],
+    paintCount: 4,
+  },
+  {
+    name: "teal",
+    label: "Teal",
+    swatches: ["oklch(0.42 0.09 205)", "oklch(0.7 0.1 195)", "oklch(0.56 0.1 215)", "oklch(0.87 0.06 200)"],
+    paintCount: 4,
+  },
+  {
+    name: "yellow",
+    label: "Yellow",
+    swatches: ["oklch(0.62 0.14 85)", "oklch(0.82 0.13 95)", "oklch(0.72 0.15 75)", "oklch(0.93 0.08 100)"],
+    paintCount: 4,
   },
 ];
 

@@ -63,8 +63,8 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="mt-auto pt-4 border-t border-sidebar-border">
         {user && (
-          <div className="px-4 py-1 mb-2 text-xs text-muted-foreground truncate">
-            {user.email || user.name}
+          <div className="mb-2 px-4 py-1 text-xs text-muted-foreground truncate">
+            {user.name}
           </div>
         )}
         <button
@@ -83,7 +83,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function Brand() {
   return (
     <div className="flex items-center gap-3 px-2">
-      <span className="grid h-10 w-8 shrink-0 place-items-start rounded-t-lg rounded-b-2xl bg-terracotta pt-1.5">
+      <span className="grid h-10 w-8 shrink-0 place-items-start rounded-t-lg rounded-b-2xl bg-primary pt-1.5">
         <span className="flex gap-[3px]">
           <span className="grid h-2.5 w-2.5 place-items-center rounded-full bg-card">
             <span className="h-1 w-1 rounded-full bg-foreground" />

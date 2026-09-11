@@ -10,7 +10,9 @@ import {
 import { defaultTheme, type ThemeName } from "@/data/themes";
 
 const STORAGE_KEY = "stickly-theme";
-const themeNames: ThemeName[] = ["pink", "blue", "brown", "black", "white"];
+const themeNames: ThemeName[] = [
+  "pink", "blue", "brown", "black", "white", "green", "purple", "orange", "teal", "yellow",
+];
 
 function isThemeName(value: string | null): value is ThemeName {
   return value !== null && themeNames.includes(value as ThemeName);

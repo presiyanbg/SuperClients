@@ -143,7 +143,7 @@ function SettingsPage() {
           </button>
         </section>
 
-        <section className="rounded-3xl bg-card p-6 craft-shadow">
+        <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
           <h2 className="font-display text-base font-bold tracking-wide">
             Theme
           </h2>

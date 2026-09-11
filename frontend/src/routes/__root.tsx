@@ -28,7 +28,7 @@ import { initializeQueryCachePersistence } from "@/lib/query-cache";
 const themeInitializationScript = `
   try {
     const theme = localStorage.getItem("stickly-theme");
-    if (["pink", "blue", "brown", "black", "white"].includes(theme)) {
+    if (["pink", "blue", "brown", "black", "white", "green", "purple", "orange", "teal", "yellow"].includes(theme)) {
       document.documentElement.dataset.theme = theme;
     }
   } catch {}

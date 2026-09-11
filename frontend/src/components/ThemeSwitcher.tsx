@@ -10,7 +10,7 @@ export function ThemeSwitcher() {
     <div
       role="radiogroup"
       aria-label="Theme"
-      className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      className="mt-4 grid gap-3 sm:grid-cols-2"
     >
       {themePresets.map((preset) => {
         const active = theme === preset.name;
@@ -22,7 +22,7 @@ export function ThemeSwitcher() {
             aria-checked={active}
             onClick={() => setTheme(preset.name)}
             className={cn(
-              "flex items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all",
+              "flex min-h-24 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all",
               active
                 ? "bg-accent text-accent-foreground craft-shadow"
                 : "bg-secondary/60 hover:bg-accent/60",
