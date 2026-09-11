@@ -50,8 +50,10 @@ export const workingHours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
 export function formatHour(hour: number) {
   const suffix = hour >= 12 ? "pm" : "am";
-  const h = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h}${suffix}`;
+  const wholeHour = Math.floor(hour);
+  const h = wholeHour % 12 === 0 ? 12 : wholeHour % 12;
+  const minutes = hour % 1 === 0.5 ? ":30" : "";
+  return `${h}${minutes}${suffix}`;
 }
 
 /** Monday of the demo week. */

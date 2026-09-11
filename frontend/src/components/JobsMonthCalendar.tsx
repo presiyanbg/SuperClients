@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { useClients } from "@/context/clients-context";
-import type { Job } from "@/data/jobs";
+import { formatHour, type Job } from "@/data/jobs";
 import type { Moment } from "@/data/moments";
 
 const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -91,7 +91,9 @@ export function JobsMonthCalendar({
                         )}
                         style={paint}
                       >
-                        {job.hour === null ? "Unscheduled" : `${job.hour}:00`}{" "}
+                        {job.hour === null
+                          ? "Unscheduled"
+                          : formatHour(job.hour)}{" "}
                         {client?.name ?? "Client"}
                       </button>
                     );
@@ -107,7 +109,9 @@ export function JobsMonthCalendar({
                         activeMomentId === moment.id && "ring-2 ring-ring/60",
                       )}
                     >
-                      {moment.hour === null ? "Any time" : `${moment.hour}:00`}{" "}
+                      {moment.hour === null
+                        ? "Any time"
+                        : formatHour(moment.hour)}{" "}
                       {moment.title}
                     </button>
                   ))}

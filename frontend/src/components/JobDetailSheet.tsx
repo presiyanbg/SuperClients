@@ -134,7 +134,7 @@ export function JobDetailSheet({
                 <span className="block truncate text-sm font-semibold">
                   {job.hour === null
                     ? `${day} · Unassigned`
-                    : `${day} · ${formatHour(job.hour)}–${formatHour(job.hour + Math.max(1, job.duration))}`}
+                    : `${day} · ${formatHour(job.hour)}–${formatHour(job.hour + Math.max(0.5, job.duration))}`}
                 </span>
               </span>
             </div>
