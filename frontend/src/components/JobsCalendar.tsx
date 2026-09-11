@@ -39,7 +39,9 @@ function hourAtPointer(
         firstHour,
         Math.min(
           lastHour + 0.5,
-          firstHour + index + (pointerOffset - rowTop < rowHeight / 2 ? 0 : 0.5),
+          firstHour +
+            index +
+            (pointerOffset - rowTop < rowHeight / 2 ? 0 : 0.5),
         ),
       );
     }
@@ -51,7 +53,10 @@ function hourAtPointer(
 
 function hourOffset(hour: number, rowHeights: number[]) {
   const firstHour = workingHours[0]!;
-  const boundedHour = Math.max(firstHour, Math.min(firstHour + rowHeights.length, hour));
+  const boundedHour = Math.max(
+    firstHour,
+    Math.min(firstHour + rowHeights.length, hour),
+  );
   const wholeHours = Math.floor(boundedHour - firstHour);
   const fraction = boundedHour - firstHour - wholeHours;
   const rowsBefore = rowHeights
@@ -147,8 +152,24 @@ export function JobsCalendar({
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragPreview, setDragPreview] = useState<{
+    kind: "job" | "moment" | "unassigned-job";
+    id: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const draggedRef = useRef(false);
+  const pointerDragRef = useRef<{
+    kind: "job" | "moment" | "unassigned-job";
+    id: string;
+    pointerId: number;
+    started: boolean;
+    startX: number;
+    startY: number;
+  } | null>(null);
   const resizeClickRef = useRef(false);
+  const longPressTimerRef = useRef<number | null>(null);
+  const [resizeHandlesId, setResizeHandlesId] = useState<string | null>(null);
   const [over, setOver] = useState<{ date: string; hour: number } | null>(null);
   const [resizeSlot, setResizeSlot] = useState<{
     date: string;
@@ -171,12 +192,33 @@ export function JobsCalendar({
     hour: number;
     duration: number;
   } | null>(null);
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+  const showResizeHandles = (
+    event: React.PointerEvent<HTMLButtonElement>,
+    id: string,
+  ) => {
+    if (event.pointerType !== "touch") return;
+    clearLongPress();
+    longPressTimerRef.current = window.setTimeout(() => {
+      pointerDragRef.current = null;
+      resizeClickRef.current = true;
+      setResizeHandlesId(id);
+      longPressTimerRef.current = null;
+    }, 450);
+  };
   const firstHour = workingHours[0]!;
   const activeSlotHour = Math.floor((over ?? resizeSlot)?.hour ?? -1);
   const rowHeights = workingHours.map((hour) => {
     const hasScheduledItem = [...jobs, ...moments].some((item) => {
       if (item.hour === null) return false;
-      return item.hour < hour + 1 && calendarEnd(item.hour, item.duration) > hour;
+      return (
+        item.hour < hour + 1 && calendarEnd(item.hour, item.duration) > hour
+      );
     });
     return hasScheduledItem || activeSlotHour === hour
       ? OCCUPIED_ROW
@@ -197,7 +239,8 @@ export function JobsCalendar({
           0,
           Math.min(
             workingHours[workingHours.length - 1]! + 1 - firstHour,
-            hourAtPointer(event.clientY, resize.gridTop, rowHeights) - firstHour,
+            hourAtPointer(event.clientY, resize.gridTop, rowHeights) -
+              firstHour,
           ),
         );
       const minHour =
@@ -288,6 +331,147 @@ export function JobsCalendar({
     };
   }, [firstHour, jobs, moments, onResize, onResizeMoment, rowHeights]);
 
+  useEffect(() => {
+    const columnAtPointer = (clientX: number, clientY: number) => {
+      const target = document.elementFromPoint(clientX, clientY);
+      return target?.closest<HTMLElement>("[data-calendar-column]") ?? null;
+    };
+    const move = (clientX: number, clientY: number) => {
+      const drag = pointerDragRef.current;
+      if (!drag) return;
+      if (!drag.started) {
+        if (Math.hypot(clientX - drag.startX, clientY - drag.startY) < 8)
+          return;
+        clearLongPress();
+        drag.started = true;
+        draggedRef.current = true;
+        setDraggingId(`${drag.kind}:${drag.id}`);
+        setDragPreview({
+          kind: drag.kind,
+          id: drag.id,
+          x: clientX,
+          y: clientY,
+        });
+      }
+      setDragPreview((preview) =>
+        preview ? { ...preview, x: clientX, y: clientY } : preview,
+      );
+      const column = columnAtPointer(clientX, clientY);
+      if (!column) {
+        setOver(null);
+        return;
+      }
+      setOver({
+        date: column.dataset.calendarColumn!,
+        hour: hourAtPointer(
+          clientY,
+          column.getBoundingClientRect().top,
+          rowHeights,
+        ),
+      });
+    };
+    const end = (clientX: number, clientY: number) => {
+      const drag = pointerDragRef.current;
+      pointerDragRef.current = null;
+      if (!drag?.started) return;
+      const column = columnAtPointer(clientX, clientY);
+      if (column) {
+        const date = column.dataset.calendarColumn!;
+        const hour = hourAtPointer(
+          clientY,
+          column.getBoundingClientRect().top,
+          rowHeights,
+        );
+        if (drag.kind === "unassigned-job") {
+          onMove?.(drag.id, date, hour, true);
+        } else if (drag.kind === "job") {
+          const job = jobs.find((item) => item.id === drag.id);
+          if (
+            job &&
+            (job.scheduledDate !== date || job.hour !== hour) &&
+            !overlapsJob(jobs, job.id, date, hour, job.duration)
+          ) {
+            onMove?.(job.id, date, hour);
+          }
+        } else {
+          const moment = moments.find((item) => item.id === drag.id);
+          if (
+            moment &&
+            (moment.scheduledDate !== date || moment.hour !== hour) &&
+            !overlapsMoment(moments, moment.id, date, hour, moment.duration)
+          ) {
+            onMoveMoment?.(moment.id, date, hour);
+          }
+        }
+      }
+      setDraggingId(null);
+      setDragPreview(null);
+      setOver(null);
+    };
+    const handlePointerMove = (event: PointerEvent) => {
+      if (pointerDragRef.current?.pointerId === event.pointerId) {
+        move(event.clientX, event.clientY);
+      }
+    };
+    const handlePointerUp = (event: PointerEvent) => {
+      clearLongPress();
+      if (pointerDragRef.current?.pointerId === event.pointerId) {
+        end(event.clientX, event.clientY);
+      }
+    };
+    const handleExternalDrag = (event: Event) => {
+      const { phase, pointerId, clientX, clientY, id } = (
+        event as CustomEvent<{
+          phase: "start" | "move" | "end";
+          pointerId: number;
+          clientX: number;
+          clientY: number;
+          id: string;
+        }>
+      ).detail;
+      if (phase === "start") {
+        pointerDragRef.current = {
+          kind: "unassigned-job",
+          id,
+          pointerId,
+          started: false,
+          startX: clientX,
+          startY: clientY,
+        };
+      } else if (phase === "move") {
+        move(clientX, clientY);
+      } else {
+        end(clientX, clientY);
+      }
+    };
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+    window.addEventListener("calendar-unassigned-drag", handleExternalDrag);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+      window.removeEventListener(
+        "calendar-unassigned-drag",
+        handleExternalDrag,
+      );
+      clearLongPress();
+    };
+  }, [jobs, moments, onMove, onMoveMoment, rowHeights]);
+
+  const previewJob =
+    dragPreview?.kind === "job"
+      ? jobs.find((job) => job.id === dragPreview.id)
+      : null;
+  const previewMoment =
+    dragPreview?.kind === "moment"
+      ? moments.find((moment) => moment.id === dragPreview.id)
+      : null;
+  const previewPaint = previewJob
+    ? paintForIndex(paintIndex(previewJob.clientId), theme)
+    : null;
+
   return (
     <div className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4">
       <div className="min-w-2xl">
@@ -328,6 +512,7 @@ export function JobsCalendar({
             return (
               <div
                 key={day.date}
+                data-calendar-column={day.date}
                 className="relative"
                 style={{ height: columnHeight }}
                 onDragOver={(event) => {
@@ -457,26 +642,23 @@ export function JobsCalendar({
                     <button
                       key={job.id}
                       type="button"
-                      draggable
-                      onDragStart={(event) => {
+                      onPointerDown={(event) => {
                         if (
                           event.target instanceof Element &&
                           event.target.closest("[data-job-done-toggle]")
                         ) {
-                          event.preventDefault();
                           return;
                         }
-                        draggedRef.current = true;
-                        setDraggingId(`job:${job.id}`);
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData(
-                          "text/plain",
-                          `job:${job.id}`,
-                        );
-                      }}
-                      onDragEnd={() => {
-                        setDraggingId(null);
-                        setOver(null);
+                        pointerDragRef.current = {
+                          kind: "job",
+                          id: job.id,
+                          pointerId: event.pointerId,
+                          started: false,
+                          startX: event.clientX,
+                          startY: event.clientY,
+                        };
+                        showResizeHandles(event, `job:${job.id}`);
+                        event.currentTarget.setPointerCapture(event.pointerId);
                       }}
                       onClick={() => {
                         if (draggedRef.current || resizeClickRef.current) {
@@ -484,11 +666,12 @@ export function JobsCalendar({
                           resizeClickRef.current = false;
                           return;
                         }
+                        setResizeHandlesId(null);
                         onSelect(job);
                       }}
                       aria-pressed={active}
                       className={cn(
-                        "absolute inset-x-0 flex cursor-grab flex-col items-start overflow-hidden rounded-2xl px-2.5 py-1.5 text-left active:cursor-grabbing",
+                        "group absolute inset-x-0 flex touch-none cursor-grab flex-col items-start overflow-visible rounded-2xl px-2.5 py-1.5 text-left active:cursor-grabbing",
                         "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
@@ -532,8 +715,29 @@ export function JobsCalendar({
                           );
                           setResizing(job.id);
                         }}
-                        className="absolute inset-x-0 top-0 z-10 h-3 cursor-ns-resize"
-                      />
+                        className={cn(
+                          "absolute inset-x-0 -top-6 z-30 flex h-6 cursor-ns-resize items-end justify-center transition-opacity",
+                          resizeHandlesId === `job:${job.id}`
+                            ? "opacity-100"
+                            : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "relative grid h-4 w-4 -rotate-12 place-items-center rounded-full border-2 border-card/90 craft-shadow",
+                            paint.bg,
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
+                          />
+
+                          <span className="sr-only">
+                            Resize start
+                          </span>
+                        </span>
+                      </span>
                       <div className="relative z-20 flex w-full items-center justify-between">
                         <GooglyEyes
                           size="xs"
@@ -614,8 +818,29 @@ export function JobsCalendar({
                           );
                           setResizing(job.id);
                         }}
-                        className="absolute inset-x-0 bottom-0 z-10 h-3 cursor-ns-resize"
-                      />
+                        className={cn(
+                          "absolute inset-x-0 -bottom-6 z-30 flex h-6 cursor-ns-resize items-start justify-center transition-opacity",
+                          resizeHandlesId === `job:${job.id}`
+                            ? "opacity-100"
+                            : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "relative grid h-4 w-4 rotate-12 place-items-center rounded-full border-2 border-card/90 craft-shadow",
+                            paint.bg,
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
+                          />
+
+                          <span className="sr-only">
+                            Resize duration
+                          </span>
+                        </span>
+                      </span>
                     </button>
                   );
                 })}
@@ -636,19 +861,17 @@ export function JobsCalendar({
                     <button
                       key={moment.id}
                       type="button"
-                      draggable
-                      onDragStart={(event) => {
-                        draggedRef.current = true;
-                        setDraggingId(`moment:${moment.id}`);
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData(
-                          "text/plain",
-                          `moment:${moment.id}`,
-                        );
-                      }}
-                      onDragEnd={() => {
-                        setDraggingId(null);
-                        setOver(null);
+                      onPointerDown={(event) => {
+                        pointerDragRef.current = {
+                          kind: "moment",
+                          id: moment.id,
+                          pointerId: event.pointerId,
+                          started: false,
+                          startX: event.clientX,
+                          startY: event.clientY,
+                        };
+                        showResizeHandles(event, `moment:${moment.id}`);
+                        event.currentTarget.setPointerCapture(event.pointerId);
                       }}
                       onClick={() => {
                         if (draggedRef.current || resizeClickRef.current) {
@@ -656,11 +879,12 @@ export function JobsCalendar({
                           resizeClickRef.current = false;
                           return;
                         }
+                        setResizeHandlesId(null);
                         onSelectMoment(moment);
                       }}
                       aria-pressed={activeMomentId === moment.id}
                       className={cn(
-                        "absolute inset-x-0 z-20 flex flex-col items-start overflow-hidden rounded-2xl border-2 border-primary/60 bg-primary/50 px-2.5 py-1.5 text-left text-foreground",
+                        "group absolute inset-x-0 z-20 flex touch-none flex-col items-start overflow-visible rounded-2xl border-2 border-primary/60 bg-primary/50 px-2.5 py-1.5 text-left text-foreground",
                         "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&
@@ -700,8 +924,24 @@ export function JobsCalendar({
                           );
                           setResizing(moment.id);
                         }}
-                        className="absolute inset-x-0 top-0 z-10 h-3 cursor-ns-resize"
-                      />
+                        className={cn(
+                          "absolute inset-x-0 -top-6 z-30 flex h-6 cursor-ns-resize items-end justify-center transition-opacity",
+                          resizeHandlesId === `moment:${moment.id}`
+                            ? "opacity-100"
+                            : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
+                        )}
+                      >
+                        <span className="relative grid h-4 w-4 -rotate-12 place-items-center rounded-full border-2 border-card/90 bg-primary craft-shadow">
+                          <span
+                            aria-hidden
+                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
+                          />
+
+                          <span className="sr-only">
+                            Resize start
+                          </span>
+                        </span>
+                      </span>
                       <GooglyEyes
                         size="xs"
                         className="justify-start"
@@ -744,8 +984,24 @@ export function JobsCalendar({
                           );
                           setResizing(moment.id);
                         }}
-                        className="absolute inset-x-0 bottom-0 z-10 h-3 cursor-ns-resize"
-                      />
+                        className={cn(
+                          "absolute inset-x-0 -bottom-6 z-30 flex h-6 cursor-ns-resize items-start justify-center transition-opacity",
+                          resizeHandlesId === `moment:${moment.id}`
+                            ? "opacity-100"
+                            : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
+                        )}
+                      >
+                        <span className="relative grid h-4 w-4 rotate-12 place-items-center rounded-full border-2 border-card/90 bg-primary craft-shadow">
+                          <span
+                            aria-hidden
+                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
+                          />
+
+                          <span className="sr-only">
+                            Resize duration
+                          </span>
+                        </span>
+                      </span>
                     </button>
                   );
                 })}
@@ -754,6 +1010,25 @@ export function JobsCalendar({
           })}
         </div>
       </div>
+      {dragPreview && (
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none fixed z-50 w-44 -rotate-2 rounded-2xl px-3 py-2.5 craft-shadow-lift",
+            previewPaint?.bg ?? "border-2 border-primary/60 bg-primary/80",
+            previewPaint?.text ?? "text-foreground",
+          )}
+          style={{ left: dragPreview.x + 14, top: dragPreview.y + 14 }}
+        >
+          <span className="block truncate text-xs font-bold">
+            {previewJob?.title ?? previewMoment?.title ?? "Unassigned job"}
+          </span>
+
+          <span className="mt-0.5 block text-[10px] font-semibold opacity-75">
+            Moving
+          </span>
+        </div>
+      )}
     </div>
   );
 }

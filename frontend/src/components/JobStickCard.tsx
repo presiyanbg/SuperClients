@@ -12,11 +12,13 @@ export function JobStickCard({
   active,
   onSelect,
   showPriorityAndDueDate = false,
+  compact = false,
 }: {
   job: Job;
   active: boolean;
   onSelect: (job: Job) => void;
   showPriorityAndDueDate?: boolean;
+  compact?: boolean;
 }) {
   const { clients, paintIndex } = useClients();
   const { jobs, totalsForJobId } = useJobs();
@@ -24,7 +26,7 @@ export function JobStickCard({
   const totals = totalsForJobId(job.id);
   const client = clients.find((c) => c.id === job.clientId);
   const paint = paintForIndex(paintIndex(job.clientId), theme);
-  const groupedJobs = job.jobGroupId
+  const groupedJobs = !compact && job.jobGroupId
     ? jobs.filter((item) => item.jobGroupId === job.jobGroupId)
     : [];
   const completedCount = groupedJobs.filter(
@@ -55,8 +57,10 @@ export function JobStickCard({
       aria-label={`Job number ${job.number} for ${client?.name ?? "client"}`}
       className={cn(
         "group relative flex h-full shrink-0 snap-start flex-col items-center overflow-hidden",
-        showPriorityAndDueDate ? "w-52" : "w-40",
-        "rounded-t-[1.75rem] rounded-b-[4.5rem] px-3 pt-4 pb-6 text-center",
+        compact ? "w-36" : showPriorityAndDueDate ? "w-52" : "w-40",
+        compact
+          ? "rounded-2xl px-2 py-2 text-center"
+          : "rounded-t-[1.75rem] rounded-b-[4.5rem] px-3 pt-4 pb-6 text-center",
         "craft-shadow transition-all duration-300 ease-out",
         "hover:-translate-y-1.5 hover:craft-shadow-lift",
         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
@@ -65,24 +69,39 @@ export function JobStickCard({
         paint.text,
       )}
     >
-      <GooglyEyes size="sm" />
-      <h3 className="mt-2.5 font-display text-sm leading-tight font-bold tracking-wide">
+      {!compact && <GooglyEyes size="sm" />}
+      <h3
+        className={cn(
+          "font-display leading-tight font-bold tracking-wide",
+          compact ? "line-clamp-2 text-[11px]" : "mt-2.5 text-sm",
+        )}
+      >
         {client?.name ?? "Client"}
       </h3>
-      <p className="mt-0.5 font-display text-xs font-bold opacity-80">
+      <p
+        className={cn(
+          "font-display font-bold opacity-80",
+          compact ? "mt-0.5 text-[10px]" : "mt-0.5 text-xs",
+        )}
+      >
         #{job.number}
       </p>
-      <p className="mt-1 text-[11px] font-medium opacity-75">
+      <p
+        className={cn(
+          "font-medium opacity-75",
+          compact ? "mt-1 line-clamp-2 text-[9px]" : "mt-1 text-[11px]",
+        )}
+      >
         {job.jobGroup?.title ?? job.title}
       </p>
-      {job.jobGroup && (
+      {!compact && job.jobGroup && (
         <p className="text-[10px] font-semibold opacity-65">
           {completedCount}/{job.jobGroup.quantity} complete
         </p>
       )}
       <div
         className={cn(
-          "mt-2 flex justify-center gap-1.5",
+          compact ? "mt-2 flex flex-col items-center gap-1" : "mt-2 flex justify-center gap-1.5",
           showPriorityAndDueDate ? "flex-col items-center" : "flex-wrap",
         )}
       >
@@ -94,13 +113,23 @@ export function JobStickCard({
         )}
 
         {showPriorityAndDueDate && job.jobPriority && (
-          <span className="inline-flex items-center rounded-full bg-card/85 px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground">
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full bg-card/85 font-semibold tracking-wide text-foreground",
+              compact ? "max-w-full px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[11px]",
+            )}
+          >
             {job.jobPriority.name}
           </span>
         )}
 
         {showPriorityAndDueDate && (
-          <span className="inline-flex items-center rounded-full bg-card/85 px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground">
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full bg-card/85 font-semibold tracking-wide text-foreground",
+              compact ? "max-w-full px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[11px]",
+            )}
+          >
             Due {dueDate}
           </span>
         )}
@@ -112,7 +141,7 @@ export function JobStickCard({
             : `${day} · ${formatHour(job.hour)}`}
         </p>
       )}
-      {totals.spend > 0 && (
+      {!compact && totals.spend > 0 && (
         <p className="mt-0.5 text-[10px] font-semibold opacity-70">
           ${totals.spend.toLocaleString()} spend
         </p>

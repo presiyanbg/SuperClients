@@ -389,10 +389,11 @@ function JobsPage() {
       title="Calendar"
       subtitle="This week's working hours."
     >
-      <section
-        aria-label="Job calendar"
-        className="min-h-0 pb-20"
-      >
+      <div className="grid h-[calc(100dvh-13rem)] grid-rows-[minmax(0,4fr)_minmax(0,1fr)] gap-3 sm:h-[calc(100dvh-15rem)] sm:gap-4">
+        <section
+          aria-label="Job calendar"
+          className="flex min-h-0 min-w-0 flex-col"
+        >
         <div className="mb-3 flex justify-end gap-3">
           <AddJobDialog
             onJobAdded={async () => {
@@ -424,45 +425,47 @@ function JobsPage() {
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
-        {calendarLoading ? (
-          <CalendarSkeleton />
-        ) : (
-          <JobsCalendar
-            jobs={calendarJobs}
-            moments={calendarMoments}
-            weekDays={selectedWeekDays}
-            activeJobId={activeJobId}
-            activeMomentId={detailMoment?.id || null}
-            onSelect={select}
-            onSelectMoment={selectMoment}
-            onToggleDone={toggleDone}
-            onMove={move}
-            onMoveMoment={moveMoment}
-            onResize={resize}
-            onResizeMoment={resizeMoment}
-          />
-        )}
-      </section>
+          <div className="min-h-0 flex-1">
+            {calendarLoading ? (
+              <CalendarSkeleton />
+            ) : (
+              <JobsCalendar
+                jobs={calendarJobs}
+                moments={calendarMoments}
+                weekDays={selectedWeekDays}
+                activeJobId={activeJobId}
+                activeMomentId={detailMoment?.id || null}
+                onSelect={select}
+                onSelectMoment={selectMoment}
+                onToggleDone={toggleDone}
+                onMove={move}
+                onMoveMoment={moveMoment}
+                onResize={resize}
+                onResizeMoment={resizeMoment}
+              />
+            )}
+          </div>
+        </section>
 
-      <section
-        aria-label="Unassigned weekly jobs"
-        className="rounded-3xl bg-card p-4 craft-shadow"
-      >
+        <section
+          aria-label="Unassigned weekly jobs"
+          className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-card p-2 craft-shadow sm:rounded-3xl sm:p-3"
+        >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-sm font-bold tracking-[0.08em]">
+          <h2 className="font-display text-[10px] font-bold tracking-[0.04em] sm:text-xs">
             Unassigned jobs
           </h2>
-          <span className="text-xs text-muted-foreground">
+          <span className="hidden text-xs text-muted-foreground lg:inline">
             {hasMounted ? unassignedTotal : 0} jobs
           </span>
         </div>
         {unassignedLoading ? (
-          <div className="mt-3 flex gap-4 overflow-hidden pb-1">
+          <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-hidden pb-1">
             {Array.from({ length: 4 }).map((_, index) => (
               <Skeleton
                 key={index}
                 variant="box"
-                className="h-52 w-52 shrink-0"
+                className="h-full w-28 shrink-0"
               />
             ))}
           </div>
@@ -471,25 +474,59 @@ function JobsPage() {
             No unassigned jobs.
           </p>
         ) : (
-          <div className="mt-3 flex gap-4 overflow-x-auto pb-1">
+          <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-x-auto pb-1">
             {unassignedJobs.map((job) => (
               <div
                 key={job.id}
-                draggable
-                onDragStart={(event) => {
-                  draggedUnassignedJobRef.current = job.id;
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData(
-                    "text/plain",
-                    `unassigned-job:${job.id}`,
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  window.dispatchEvent(
+                    new CustomEvent("calendar-unassigned-drag", {
+                      detail: {
+                        phase: "start",
+                        id: job.id,
+                        pointerId: event.pointerId,
+                        clientX: event.clientX,
+                        clientY: event.clientY,
+                      },
+                    }),
                   );
                 }}
-                onDragEnd={() => {
+                onPointerMove={(event) => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId))
+                    return;
+                  draggedUnassignedJobRef.current = job.id;
+                  window.dispatchEvent(
+                    new CustomEvent("calendar-unassigned-drag", {
+                      detail: {
+                        phase: "move",
+                        id: job.id,
+                        pointerId: event.pointerId,
+                        clientX: event.clientX,
+                        clientY: event.clientY,
+                      },
+                    }),
+                  );
+                }}
+                onPointerUp={(event) => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId))
+                    return;
+                  window.dispatchEvent(
+                    new CustomEvent("calendar-unassigned-drag", {
+                      detail: {
+                        phase: "end",
+                        id: job.id,
+                        pointerId: event.pointerId,
+                        clientX: event.clientX,
+                        clientY: event.clientY,
+                      },
+                    }),
+                  );
                   window.setTimeout(() => {
                     draggedUnassignedJobRef.current = null;
                   }, 0);
                 }}
-                className="h-52 shrink-0 cursor-grab active:cursor-grabbing"
+                className="h-full shrink-0 touch-none cursor-grab active:cursor-grabbing"
               >
                 <JobStickCard
                   job={job}
@@ -502,13 +539,14 @@ function JobsPage() {
                     select(selectedJob);
                   }}
                   showPriorityAndDueDate
+                  compact
                 />
               </div>
             ))}
           </div>
         )}
         {hasMounted && unassignedLastPage > 1 && (
-          <Pagination className="mt-4 justify-end">
+          <Pagination className="mt-1 justify-center">
             <PaginationContent>
               <PaginationItem>
                 <PaginationPrevious
@@ -520,7 +558,7 @@ function JobsPage() {
                 />
               </PaginationItem>
               <PaginationItem>
-                <span className="px-3 text-xs text-muted-foreground">
+                <span className="hidden px-1 text-[10px] text-muted-foreground lg:inline">
                   Page {unassignedPage} of {unassignedLastPage}
                 </span>
               </PaginationItem>
@@ -538,7 +576,8 @@ function JobsPage() {
             </PaginationContent>
           </Pagination>
         )}
-      </section>
+        </section>
+      </div>
 
       <JobDetailSheet
         job={detailJob}
