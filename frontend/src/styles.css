@@ -61,6 +61,7 @@
   --color-cocoa: var(--cocoa);
   --color-amber-soft: var(--amber-soft);
 
+
   /* theme-driven client card palette (never hardcode per-client colours) */
   --color-paint-1: var(--paint-1);
   --color-paint-1-foreground: var(--paint-1-foreground);
@@ -252,8 +253,8 @@ html {
 
 /*
  * Theme presets. The active theme is set via data-theme on <html>.
- * Each theme owns the accent tokens plus a fixed 3–4 shade client-card palette
- * (--paint-1..4). Individual clients never store a colour.
+ * Each theme owns the accent tokens. Client-card colours are generated from the
+ * active theme in TypeScript, so 50 clients receive distinct colours.
  */
 
 :root,

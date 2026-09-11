@@ -688,10 +688,9 @@ export function JobsCalendar({
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
                         draggingId === `job:${job.id}` && "opacity-50",
                         resizing === job.id && "z-10",
-                        paint.bg,
-                        paint.text,
                       )}
                       style={{
+                        ...paint,
                         top: hourOffset(displayHour, rowHeights),
                         height:
                           hourOffset(displayHour + span, rowHeights) -
@@ -735,8 +734,8 @@ export function JobsCalendar({
                         <span
                           className={cn(
                             "relative grid h-4 w-4 -rotate-12 place-items-center rounded-full border-2 border-card/90 craft-shadow",
-                            paint.bg,
                           )}
+                          style={paint}
                         >
                           <span
                             aria-hidden
@@ -836,8 +835,8 @@ export function JobsCalendar({
                         <span
                           className={cn(
                             "relative grid h-4 w-4 rotate-12 place-items-center rounded-full border-2 border-card/90 craft-shadow",
-                            paint.bg,
                           )}
+                          style={paint}
                         >
                           <span
                             aria-hidden
@@ -890,7 +889,7 @@ export function JobsCalendar({
                       }}
                       aria-pressed={activeMomentId === moment.id}
                       className={cn(
-                        "group absolute inset-x-0 z-20 flex touch-none flex-col items-start overflow-visible rounded-2xl border-2 border-primary/60 bg-primary/50 px-2.5 py-1.5 text-left text-foreground",
+                        "group absolute inset-x-0 z-20 flex touch-none flex-col items-start overflow-visible rounded-2xl border border-primary bg-primary/50 px-2.5 py-1.5 text-left text-primary",
                         "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&
@@ -937,10 +936,10 @@ export function JobsCalendar({
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}
                       >
-                        <span className="relative grid h-4 w-4 -rotate-12 place-items-center rounded-full border-2 border-card/90 bg-primary craft-shadow">
+                        <span className="relative grid h-4 w-4 -rotate-12 place-items-center rounded-full border border-primary bg-primary/50 craft-shadow">
                           <span
                             aria-hidden
-                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
+                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-primary"
                           />
 
                           <span className="sr-only">Resize start</span>
@@ -995,10 +994,10 @@ export function JobsCalendar({
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}
                       >
-                        <span className="relative grid h-4 w-4 rotate-12 place-items-center rounded-full border-2 border-card/90 bg-primary craft-shadow">
+                        <span className="relative grid h-4 w-4 rotate-12 place-items-center rounded-full border border-primary bg-primary/50 craft-shadow">
                           <span
                             aria-hidden
-                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-card/90"
+                            className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-primary"
                           />
 
                           <span className="sr-only">Resize duration</span>
@@ -1017,10 +1016,19 @@ export function JobsCalendar({
           aria-hidden
           className={cn(
             "pointer-events-none fixed z-50 w-44 -rotate-2 rounded-2xl px-3 py-2.5 craft-shadow-lift",
-            previewPaint?.bg ?? "border-2 border-primary/60 bg-primary/80",
-            previewPaint?.text ?? "text-foreground",
+            previewMoment && "border border-primary bg-primary/50 text-primary",
           )}
-          style={{ left: dragPreview.x + 14, top: dragPreview.y + 14 }}
+          style={{
+            ...(previewPaint ??
+              (previewMoment
+                ? {}
+                : {
+                    backgroundColor: "var(--primary)",
+                    color: "var(--primary-foreground)",
+                  })),
+            left: dragPreview.x + 14,
+            top: dragPreview.y + 14,
+          }}
         >
           <span className="block truncate text-xs font-bold">
             {previewJob?.title ?? previewMoment?.title ?? "Unassigned job"}

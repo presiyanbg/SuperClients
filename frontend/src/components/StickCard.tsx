@@ -35,9 +35,8 @@ export function StickCard({
         "craft-shadow transition-all duration-300 ease-out",
         "hover:-translate-y-2 hover:craft-shadow-lift focus-visible:-translate-y-2",
         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
-        paint.bg,
-        paint.text,
       )}
+      style={paint}
     >
       {client.spotted &&
         spots.map((s, i) => (

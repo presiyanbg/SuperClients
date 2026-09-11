@@ -88,9 +88,8 @@ export function JobsMonthCalendar({
                         className={cn(
                           "block w-full truncate rounded-lg px-1.5 py-1 text-left text-[10px] font-semibold transition-transform hover:-translate-y-px",
                           activeJobId === job.id && "ring-2 ring-ring/60",
-                          paint.bg,
-                          paint.text,
                         )}
+                        style={paint}
                       >
                         {job.hour === null ? "Unscheduled" : `${job.hour}:00`}{" "}
                         {client?.name ?? "Client"}
@@ -104,7 +103,7 @@ export function JobsMonthCalendar({
                       type="button"
                       onClick={() => onSelectMoment(moment)}
                       className={cn(
-                        "block w-full truncate rounded-lg bg-primary/50 px-1.5 py-1 text-left text-[10px] font-semibold",
+                        "block w-full truncate rounded-lg border border-primary bg-primary/50 px-1.5 py-1 text-left text-[10px] font-semibold text-primary",
                         activeMomentId === moment.id && "ring-2 ring-ring/60",
                       )}
                     >

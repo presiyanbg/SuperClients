@@ -87,9 +87,8 @@ export function JobDetailSheet({
             <div
               className={cn(
                 "group flex flex-col items-center rounded-t-[2rem] rounded-b-[3rem] px-6 py-6 craft-shadow",
-                paint?.bg,
-                paint?.text,
               )}
+              style={paint ?? undefined}
             >
               <GooglyEyes />
               <SheetHeader className="items-center space-y-1 p-0">

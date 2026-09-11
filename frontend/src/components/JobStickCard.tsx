@@ -65,9 +65,8 @@ export function JobStickCard({
         "hover:-translate-y-1.5 hover:craft-shadow-lift",
         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
         active && "-translate-y-1.5 craft-shadow-lift ring-4 ring-ring/50",
-        paint.bg,
-        paint.text,
       )}
+      style={paint}
     >
       {!compact && <GooglyEyes size="sm" />}
       <h3

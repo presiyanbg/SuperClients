@@ -219,7 +219,7 @@ export function useClients() {
   return ctx;
 }
 
-/** Card colours come only from the active theme palette, cycled by list order. */
+/** Card colours come from the active theme's 50-colour palette by list order. */
 export function useClientPaintIndex(clientId: string) {
   return useClients().paintIndex(clientId);
 }

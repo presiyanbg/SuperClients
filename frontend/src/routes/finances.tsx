@@ -206,10 +206,8 @@ function FinancesPage() {
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden
-          className={cn(
-            "h-9 w-4 shrink-0 rounded-t-sm rounded-b-xl",
-            paintForIndex(paintIndex(row.clientId), theme).bg,
-          )}
+          className="h-9 w-4 shrink-0 rounded-t-sm rounded-b-xl"
+          style={paintForIndex(paintIndex(row.clientId), theme)}
         />
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold">{row.label}</span>
