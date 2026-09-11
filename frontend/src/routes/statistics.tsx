@@ -63,6 +63,7 @@ function StatisticsPage() {
           <label className="flex items-center gap-2 rounded-full bg-card px-4 py-2 text-sm font-semibold craft-shadow">
             <span className="text-muted-foreground">Year</span>
             <select
+              data-testid="statistics-year-select"
               value={year}
               onChange={(event) => setYear(Number(event.target.value))}
               className="bg-transparent outline-none"

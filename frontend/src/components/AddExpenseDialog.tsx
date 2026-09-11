@@ -114,6 +114,7 @@ export function AddExpenseDialog({
           (expense ? (
             <button
               type="button"
+              data-testid="expense-create-button"
               aria-label={`Edit ${expense.label}`}
               className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
@@ -147,6 +148,7 @@ export function AddExpenseDialog({
         </DialogHeader>
         <form
           onSubmit={submit}
+          data-testid="expense-form"
           className="space-y-4"
         >
           <Field label="Client">

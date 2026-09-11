@@ -120,6 +120,7 @@ function JobsPage() {
         </label>
         <select
           id="job-client-filter"
+          data-testid="job-client-filter"
           value={clientFilter}
           onChange={(event) => setClientFilter(event.target.value)}
           className="h-9 min-w-48 rounded-full border-0 bg-card px-4 text-sm craft-shadow outline-none focus:ring-2 focus:ring-ring"

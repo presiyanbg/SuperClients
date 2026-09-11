@@ -72,6 +72,7 @@ function ClientsPage() {
         <div className="flex items-center gap-3 rounded-full bg-card px-5 py-3 craft-shadow">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
+            data-testid="client-search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search clients, companies or projects…"
@@ -111,7 +112,10 @@ function ClientsPage() {
       </div>
 
       {loading ? (
-        <div className="mt-10 flex flex-wrap justify-center gap-6 sm:justify-start">
+        <div
+          data-testid="client-list-loading"
+          className="mt-10 flex flex-wrap justify-center gap-6 sm:justify-start"
+        >
           {Array.from({ length: 5 }).map((_, index) => (
             <Skeleton
               key={index}

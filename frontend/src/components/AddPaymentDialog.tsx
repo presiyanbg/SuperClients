@@ -118,6 +118,7 @@ export function AddPaymentDialog({
         {trigger || (
           <button
             type="button"
+            data-testid="payment-create-button"
             className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
           >
             <Plus className="h-4 w-4" /> Add payment
@@ -143,6 +144,7 @@ export function AddPaymentDialog({
         </DialogHeader>
         <form
           onSubmit={submit}
+          data-testid="payment-form"
           className="space-y-4"
         >
           <Field label="Client">
