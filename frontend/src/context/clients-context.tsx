@@ -65,13 +65,20 @@ function normalizeClient(c: ApiClient, archived = false): Client {
   };
 }
 
-export function ClientsProvider({ children }: { children: ReactNode }) {
+export function ClientsProvider({
+  children,
+  enabled = true,
+}: {
+  children: ReactNode;
+  enabled?: boolean;
+}) {
   const [archived, setArchivedState] = useState(false);
   const queryClient = useQueryClient();
   const clientsQuery = useQuery(
     cachedQueryOptions("clients", {
       queryKey: queryKeys.clients(archived),
       queryFn: () => fetchClients(archived),
+      enabled,
     }),
   );
   const clients = useMemo(
@@ -81,7 +88,8 @@ export function ClientsProvider({ children }: { children: ReactNode }) {
         : [],
     [archived, clientsQuery.data],
   );
-  const loading = clientsQuery.isPending && clientsQuery.data === undefined;
+  const loading =
+    enabled && clientsQuery.isPending && clientsQuery.data === undefined;
 
   const refreshClients = async (archivedOverride = archived) => {
     const queryKey = queryKeys.clients(archivedOverride);

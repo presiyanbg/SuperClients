@@ -73,12 +73,12 @@ export function AddMomentDialog({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (isSubmitting || !title.trim()) return;
+    if (isSubmitting || !title.trim() || hour === "") return;
     const data = {
       title: title.trim(),
       info: info.trim(),
       scheduled_date: scheduledDate,
-      hour: hour === "" ? null : Number(hour),
+      hour: Number(hour),
       duration: Math.max(0.5, Number(duration) || 1),
     };
     setIsSubmitting(true);
@@ -175,8 +175,14 @@ export function AddMomentDialog({
                 className={fieldClass}
                 value={hour}
                 onChange={(event) => setHour(event.target.value)}
+                required
               >
-                <option value="">Unassigned</option>
+                <option
+                  value=""
+                  disabled
+                >
+                  Select a start time
+                </option>
                 {hours.map((value) => (
                   <option
                     key={value}

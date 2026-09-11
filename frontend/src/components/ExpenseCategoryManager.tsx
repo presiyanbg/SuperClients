@@ -9,6 +9,7 @@ import {
   type ApiExpenseCategory,
 } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+import { createTemporaryId } from "@/lib/utils";
 
 export function ExpenseCategoryManager() {
   const queryClient = useQueryClient();
@@ -42,7 +43,7 @@ export function ExpenseCategoryManager() {
     if (!categoryName) return;
     const previous = queryClient.getQueryData<ApiExpenseCategory[]>(categoryKey);
     const temporaryCategory: ApiExpenseCategory = {
-      id: `temporary-${crypto.randomUUID()}`,
+      id: createTemporaryId(),
       name: categoryName,
       sortOrder: Math.max(0, ...categories.map((category) => category.sortOrder)) + 1,
     };

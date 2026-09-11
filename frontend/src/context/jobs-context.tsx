@@ -189,7 +189,13 @@ function normalizePayment(p: ApiPayment): JobPayment {
   };
 }
 
-export function JobsProvider({ children }: { children: ReactNode }) {
+export function JobsProvider({
+  children,
+  enabled = true,
+}: {
+  children: ReactNode;
+  enabled?: boolean;
+}) {
   const queryClient = useQueryClient();
   const shouldLoadJobs =
     typeof window === "undefined" ||
@@ -201,21 +207,21 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     cachedQueryOptions("jobs", {
       queryKey: queryKeys.jobs.all,
       queryFn: fetchJobs,
-      enabled: shouldLoadJobs,
+      enabled: enabled && shouldLoadJobs,
     }),
   );
   const expensesQuery = useQuery(
     cachedQueryOptions("finance", {
       queryKey: queryKeys.expenses,
       queryFn: fetchExpenses,
-      enabled: shouldLoadFinanceData,
+      enabled: enabled && shouldLoadFinanceData,
     }),
   );
   const paymentsQuery = useQuery(
     cachedQueryOptions("finance", {
       queryKey: queryKeys.payments,
       queryFn: fetchPayments,
-      enabled: shouldLoadFinanceData,
+      enabled: enabled && shouldLoadFinanceData,
     }),
   );
   const jobs: Job[] = useMemo(
@@ -231,11 +237,14 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     [paymentsQuery.data],
   );
   const loading =
-    (shouldLoadJobs && jobsQuery.isPending && jobsQuery.data === undefined) ||
-    (shouldLoadFinanceData &&
+    (enabled &&
+      shouldLoadJobs &&
+      jobsQuery.isPending &&
+      jobsQuery.data === undefined) ||
+    (enabled && shouldLoadFinanceData &&
       expensesQuery.isPending &&
       expensesQuery.data === undefined) ||
-    (shouldLoadFinanceData &&
+    (enabled && shouldLoadFinanceData &&
       paymentsQuery.isPending &&
       paymentsQuery.data === undefined);
 

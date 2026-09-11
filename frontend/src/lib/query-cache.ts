@@ -9,7 +9,7 @@ import {
 import { toast } from "sonner";
 import { getToken } from "@/lib/api";
 
-const CACHE_BUSTER = "v1";
+const CACHE_BUSTER = "v2";
 const CACHE_PREFIX = "stickly-query-cache:";
 const PERSIST_MAX_AGE = 1000 * 60 * 60 * 24;
 
@@ -110,7 +110,9 @@ function persistQueryCache(queryClient: QueryClient) {
     const payload: PersistedQueryCache = {
       buster: CACHE_BUSTER,
       timestamp: Date.now(),
-      clientState: dehydrate(queryClient),
+      clientState: dehydrate(queryClient, {
+        shouldDehydrateQuery: (query) => query.queryKey[0] !== "user",
+      }),
     };
     window.localStorage.setItem(key, JSON.stringify(payload));
   } catch {

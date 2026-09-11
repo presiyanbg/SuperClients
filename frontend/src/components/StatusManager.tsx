@@ -14,6 +14,7 @@ import {
   type ApiStatus,
 } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+import { createTemporaryId } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -62,7 +63,7 @@ export function StatusManager({ priority = false }: StatusManagerProps) {
     if (!statusName) return;
     const previous = queryClient.getQueryData<ApiStatus[]>(statusKey);
     const temporaryStatus: ApiStatus = {
-      id: `temporary-${crypto.randomUUID()}`,
+      id: createTemporaryId(),
       name: statusName,
       sortOrder: Math.max(0, ...statuses.map((status) => status.sortOrder)) + 1,
     };

@@ -36,6 +36,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+import { createTemporaryId } from "@/lib/utils";
 
 export const Route = createFileRoute("/calendar")({
   head: () => ({
@@ -325,7 +326,7 @@ function JobsPage() {
     }
 
     const temporaryMoment: Moment = {
-      id: `temporary-${crypto.randomUUID()}`,
+      id: createTemporaryId(),
       title: payload.title,
       info: payload.info,
       scheduledDate: payload.scheduled_date,

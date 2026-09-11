@@ -19,7 +19,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppSidebar } from "@/components/AppSidebar";
 import { MainLoader } from "@/components/MainLoader";
 import { ClientsProvider } from "@/context/clients-context";
-import { AuthProvider } from "@/context/auth-context";
+import { AuthProvider, useAuth } from "@/context/auth-context";
 import { ThemeProvider } from "@/context/theme-context";
 import { JobsProvider } from "@/context/jobs-context";
 import { Toaster } from "@/components/ui/sonner";
@@ -176,17 +176,28 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <ClientsProvider>
-            <JobsProvider>
-              <AppContent
-                showAppShell={showAppShell}
-                isNavigating={isNavigating}
-              />
-            </JobsProvider>
-          </ClientsProvider>
+          <AuthenticatedDataProviders>
+            <AppContent
+              showAppShell={showAppShell}
+              isNavigating={isNavigating}
+            />
+          </AuthenticatedDataProviders>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
+  );
+}
+
+function AuthenticatedDataProviders({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const enabled = !loading && user !== null;
+
+  return (
+    <ClientsProvider enabled={enabled}>
+      <JobsProvider enabled={enabled}>
+        {children}
+      </JobsProvider>
+    </ClientsProvider>
   );
 }
 

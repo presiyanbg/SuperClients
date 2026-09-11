@@ -34,8 +34,6 @@ function LandingPage() {
     }
   }, [loading, navigate, user]);
 
-  if (loading || user) return null;
-
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
       <div

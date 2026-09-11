@@ -388,7 +388,7 @@ export type MomentPayload = {
   title: string;
   info?: string;
   scheduled_date: string;
-  hour?: number | null;
+  hour: number;
   duration?: number;
 };
 
