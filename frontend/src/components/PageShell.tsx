@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { initializeQueryCachePersistence } from "@/lib/query-cache";
+import { useNavigation } from "@/components/AppSidebar";
 
 export function PageShell({
   title,
@@ -18,13 +19,16 @@ export function PageShell({
   hideHeader?: boolean;
 }) {
   const queryClient = useQueryClient();
+  const navigation = useNavigation();
 
   // PageShell lives inside each lazy route boundary. Restoring the browser cache
   // here guarantees that boundary has hydrated before cached data can render.
   useEffect(() => initializeQueryCachePersistence(queryClient), [queryClient]);
 
   return (
-    <div className="min-h-screen md:pl-60">
+    <div
+      className={`min-h-screen transition-[padding] duration-200 ${navigation?.collapsed ? "md:pl-20" : "md:pl-60"}`}
+    >
       <div
         aria-hidden
         className="h-2 w-full bg-gradient-to-r from-sage via-mustard to-rose"

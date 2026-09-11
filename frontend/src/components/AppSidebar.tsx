@@ -1,4 +1,10 @@
-import { useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   LayoutGrid,
@@ -10,6 +16,8 @@ import {
   Settings,
   Menu,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -30,7 +38,52 @@ const items = [
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+const NAV_COLLAPSE_BREAKPOINT = 1100;
+
+const NavigationContext = createContext<{ collapsed: boolean } | null>(null);
+
+export function NavigationProvider({ children }: { children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.innerWidth < NAV_COLLAPSE_BREAKPOINT,
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(
+      `(max-width: ${NAV_COLLAPSE_BREAKPOINT - 1}px)`,
+    );
+    const updateCollapsedState = () => setCollapsed(mediaQuery.matches);
+
+    updateCollapsedState();
+    mediaQuery.addEventListener("change", updateCollapsedState);
+
+    return () => mediaQuery.removeEventListener("change", updateCollapsedState);
+  }, []);
+
+  return (
+    <NavigationContext.Provider value={{ collapsed }}>
+      <AppSidebar
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
+      />
+
+      {children}
+    </NavigationContext.Provider>
+  );
+}
+
+export function useNavigation() {
+  return useContext(NavigationContext);
+}
+
+function NavList({
+  collapsed = false,
+  onNavigate,
+}: {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { logout, user } = useAuth();
   const navigate = useNavigate();
@@ -50,21 +103,26 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             key={item.url}
             to={item.url}
             onClick={onNavigate}
+            aria-label={collapsed ? item.title : undefined}
+            title={collapsed ? item.title : undefined}
             className={cn(
               "flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors",
+              collapsed && "justify-center px-2",
               active
                 ? "bg-sidebar-accent text-sidebar-accent-foreground craft-shadow"
                 : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
             )}
           >
             <item.icon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{item.title}</span>
+            <span className={cn("truncate", collapsed && "sr-only")}>
+              {item.title}
+            </span>
           </Link>
         );
       })}
 
       <div className="mt-auto pt-4 border-t border-sidebar-border">
-        {user && (
+        {user && !collapsed && (
           <div className="mb-2 px-4 py-1 text-xs text-muted-foreground truncate">
             {user.name}
           </div>
@@ -72,17 +130,24 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors"
+          aria-label={collapsed ? "Sign out" : undefined}
+          title={collapsed ? "Sign out" : undefined}
+          className={cn(
+            "flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors",
+            collapsed && "justify-center px-2",
+          )}
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          <span className="truncate">Sign out</span>
+          <span className={cn("truncate", collapsed && "sr-only")}>
+            Sign out
+          </span>
         </button>
       </div>
     </nav>
   );
 }
 
-function Brand() {
+function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <div className="flex items-center gap-3 px-2">
       <span className="grid h-10 w-8 shrink-0 place-items-start rounded-t-lg rounded-b-2xl bg-primary pt-1.5">
@@ -95,7 +160,7 @@ function Brand() {
           </span>
         </span>
       </span>
-      <span className="min-w-0">
+      <span className={cn("min-w-0", collapsed && "sr-only")}>
         <span className="block truncate font-display text-base font-bold tracking-[0.08em]">
           Stickly
         </span>
@@ -107,14 +172,47 @@ function Brand() {
   );
 }
 
-export function AppSidebar() {
+export function AppSidebar({
+  collapsed = false,
+  onCollapsedChange,
+}: {
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-8 bg-sidebar px-4 py-7 craft-shadow md:flex">
-        <Brand />
-        <NavList />
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 hidden flex-col gap-8 bg-sidebar py-7 craft-shadow transition-[width,padding] duration-200 md:flex",
+          collapsed ? "w-20 px-3" : "w-60 px-4",
+        )}
+      >
+        <div
+          className={cn(
+            "flex items-center",
+            collapsed ? "flex-col gap-3" : "justify-between",
+          )}
+        >
+          <Brand collapsed={collapsed} />
+
+          <button
+            type="button"
+            onClick={() => onCollapsedChange?.(!collapsed)}
+            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+            title={collapsed ? "Expand navigation" : "Collapse navigation"}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+
+        <NavList collapsed={collapsed} />
       </aside>
 
       <div className="sticky top-0 z-30 flex items-center gap-3 bg-sidebar px-4 py-3 craft-shadow md:hidden">

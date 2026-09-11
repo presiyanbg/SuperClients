@@ -16,7 +16,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppSidebar } from "@/components/AppSidebar";
+import { NavigationProvider } from "@/components/AppSidebar";
 import { MainLoader } from "@/components/MainLoader";
 import { ClientsProvider } from "@/context/clients-context";
 import { AuthProvider, useAuth } from "@/context/auth-context";
@@ -191,9 +191,7 @@ function AuthenticatedDataProviders({ children }: { children: ReactNode }) {
 
   return (
     <ClientsProvider enabled={enabled}>
-      <JobsProvider enabled={enabled}>
-        {children}
-      </JobsProvider>
+      <JobsProvider enabled={enabled}>{children}</JobsProvider>
     </ClientsProvider>
   );
 }
@@ -221,12 +219,16 @@ function AppContent({
 
   return (
     <>
-      {showAppShell && <AppSidebar />}
+      {showAppShell ? (
+        <NavigationProvider>
+          {showMainLoader && <MainLoader />}
 
-      {showMainLoader && <MainLoader />}
-
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </NavigationProvider>
+      ) : (
+        <Outlet />
+      )}
 
       <Toaster />
     </>
