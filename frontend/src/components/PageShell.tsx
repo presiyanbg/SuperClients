@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { initializeQueryCachePersistence } from "@/lib/query-cache";
 
 export function PageShell({
   title,
@@ -11,6 +13,12 @@ export function PageShell({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const queryClient = useQueryClient();
+
+  // PageShell lives inside each lazy route boundary. Restoring the browser cache
+  // here guarantees that boundary has hydrated before cached data can render.
+  useEffect(() => initializeQueryCachePersistence(queryClient), [queryClient]);
+
   return (
     <div className="min-h-screen md:pl-60">
       <div
