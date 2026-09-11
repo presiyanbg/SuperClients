@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: stickly_test
+      POSTGRES_USER: stickly_test
+      POSTGRES_PASSWORD: stickly_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stickly_test -d stickly_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: testing
+      APP_DEBUG: "true"
+      APP_KEY: base64:U3RpY2tseUVuZFRvRW5kVGVzdEtleTAwMDAwMDAwMDA=
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: stickly_test
+      DB_USERNAME: stickly_test
+      DB_PASSWORD: stickly_test
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      NODE_ENV: production
+
+  nginx:
+    ports:
+      - "${E2E_PORT:-8082}:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./backend/public:/var/www/html:ro
