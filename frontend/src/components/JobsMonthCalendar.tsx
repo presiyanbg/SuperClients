@@ -19,6 +19,7 @@ export function JobsMonthCalendar({
   activeMomentId,
   onSelect,
   onSelectMoment,
+  onScroll,
 }: {
   month: string;
   jobs: Job[];
@@ -27,6 +28,7 @@ export function JobsMonthCalendar({
   activeMomentId: string | null;
   onSelect: (job: Job) => void;
   onSelectMoment: (moment: Moment) => void;
+  onScroll?: () => void;
 }) {
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
@@ -39,7 +41,10 @@ export function JobsMonthCalendar({
   });
 
   return (
-    <div className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4">
+    <div
+      className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4"
+      onScroll={onScroll}
+    >
       <div className="min-w-2xl">
         <div className="grid grid-cols-7 gap-2">
           {weekdayLabels.map((label) => (

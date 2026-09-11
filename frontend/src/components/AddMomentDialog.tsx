@@ -46,6 +46,7 @@ export function AddMomentDialog({
   onMomentDeleted,
   onMomentChange,
   onMomentRemove,
+  compact = false,
 }: {
   moment?: Moment;
   trigger?: React.ReactNode;
@@ -53,6 +54,7 @@ export function AddMomentDialog({
   onMomentDeleted?: () => void | Promise<void>;
   onMomentChange?: MomentChangeHandler;
   onMomentRemove?: (moment: Moment) => void | Promise<void>;
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(Boolean(moment));
   const [title, setTitle] = useState("");
@@ -120,9 +122,14 @@ export function AddMomentDialog({
           <button
             type="button"
             data-testid="moment-create-button"
-            className="inline-flex items-center gap-2 rounded-full border border-primary bg-white/85 px-5 py-2.5 text-sm font-bold text-primary craft-shadow transition-transform hover:-translate-y-0.5 hover:bg-white/95"
+            className={cn(
+              "inline-flex items-center rounded-full border border-primary bg-white/85 font-bold text-primary craft-shadow transition-all duration-500 ease-in-out hover:-translate-y-0.5 hover:bg-white/95",
+              compact
+                ? "h-8 gap-1.5 px-3 text-xs"
+                : "gap-2 px-5 py-2.5 text-sm",
+            )}
           >
-            <Plus className="h-4 w-4" /> New moment
+            <Plus className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} /> New moment
           </button>
         )}
       </DialogTrigger>

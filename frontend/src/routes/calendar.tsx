@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { JobsCalendar } from "@/components/JobsCalendar";
 import { JobsMonthCalendar } from "@/components/JobsMonthCalendar";
@@ -78,6 +78,7 @@ function JobsPage() {
   const [selectedWeekStart, setSelectedWeekStart] =
     useState(getCurrentWeekStart);
   const [view, setView] = useState<CalendarView>("week");
+  const [isExpanded, setIsExpanded] = useState(false);
   const [unassignedPage, setUnassignedPage] = useState(1);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [detailJob, setDetailJob] = useState<Job | null>(null);
@@ -99,6 +100,9 @@ function JobsPage() {
     ),
   };
   const month = selectedWeekStart.slice(0, 7);
+  const shortMonth = new Date(
+    `${selectedWeekStart}T00:00:00`,
+  ).toLocaleDateString(undefined, { month: "short" });
   const range =
     view === "day"
       ? { from: selectedWeekStart, to: selectedWeekStart }
@@ -431,21 +435,67 @@ function JobsPage() {
       subtitle={
         view === "month" ? "Monthly schedule." : "Working hours schedule."
       }
+      contentClassName={
+        isExpanded ? "px-3 py-3 sm:px-4 sm:py-3 md:pb-0" : "md:pb-0"
+      }
+      hideHeader={isExpanded}
     >
-      <div className="grid h-[calc(100dvh-13rem)] grid-rows-[minmax(0,4fr)_minmax(0,1fr)] gap-3 sm:h-[calc(100dvh-15rem)] sm:gap-4">
+      <div
+        className={
+          isExpanded
+            ? "grid h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)_auto] gap-3 pb-2 transition-[height] duration-500 ease-in-out sm:gap-4"
+            : "grid h-[calc(100dvh-13rem)] grid-rows-[minmax(0,1fr)_auto] gap-3 pb-2 transition-[height] duration-500 ease-in-out sm:h-[calc(100dvh-15rem)] sm:gap-4 md:h-[calc(100dvh-9rem)]"
+        }
+      >
         <section
           aria-label="Job calendar"
-          className="flex min-h-0 min-w-0 flex-col"
+          className="relative flex min-h-0 min-w-0 flex-col"
         >
-          <div className="mb-3 flex justify-end gap-3">
+          <div
+            className={
+              isExpanded
+                ? "mb-3 flex justify-end gap-2 transition-all duration-500 ease-in-out md:absolute md:top-2 md:right-0 md:z-10"
+                : "mb-3 flex justify-end gap-3 transition-all duration-500 ease-in-out"
+            }
+          >
+            <button
+              type="button"
+              title={isExpanded ? "Exit expanded calendar" : "Expand calendar"}
+              aria-label={
+                isExpanded ? "Exit expanded calendar" : "Expand calendar"
+              }
+              onClick={() => setIsExpanded((expanded) => !expanded)}
+              className={
+                isExpanded
+                  ? "grid h-8 w-8 place-items-center rounded-full bg-card text-muted-foreground craft-shadow transition-all duration-500 ease-in-out hover:bg-accent hover:text-foreground"
+                  : "grid h-10 w-10 place-items-center rounded-full bg-card text-muted-foreground craft-shadow transition-all duration-500 ease-in-out hover:bg-accent hover:text-foreground"
+              }
+            >
+              {isExpanded ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+
             <AddJobDialog
+              compact={isExpanded}
               onJobAdded={async () => {
                 await refreshCalendar();
               }}
             />
-            <AddMomentDialog onMomentChange={saveMoment} />
+            <AddMomentDialog
+              compact={isExpanded}
+              onMomentChange={saveMoment}
+            />
           </div>
-          <div className="mb-3 flex items-center justify-between gap-3">
+          <div
+            className={
+              isExpanded
+                ? "mb-3 flex items-center gap-2 transition-all duration-500 ease-in-out md:pr-[18rem]"
+                : "mb-3 flex items-center justify-between gap-3 transition-all duration-500 ease-in-out"
+            }
+          >
             <button
               type="button"
               title={`Previous ${view}`}
@@ -453,42 +503,58 @@ function JobsPage() {
               onClick={() =>
                 shiftCalendar(view === "month" ? -1 : view === "week" ? -7 : -1)
               }
-              className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+              className={
+                isExpanded
+                  ? "grid h-8 w-8 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+                  : "grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+              }
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className={isExpanded ? "h-3.5 w-3.5" : "h-4 w-4"} />
             </button>
-            <div className="flex min-w-0 flex-col items-center gap-2">
-              <span className="text-sm font-semibold">
+            <div
+              className={`flex min-w-0 flex-col items-center ${isExpanded ? "gap-1" : "gap-2"}`}
+            >
+              <span
+                className={
+                  isExpanded ? "text-xs font-semibold" : "text-sm font-semibold"
+                }
+              >
                 {view === "month"
                   ? new Date(`${month}-01T00:00:00`).toLocaleDateString(
                       undefined,
-                      { month: "long", year: "numeric" },
+                      { month: "short", year: "numeric" },
                     )
                   : view === "day"
-                    ? selectedDay.short
-                    : `${selectedWeekDays[0]?.short} – ${selectedWeekDays[4]?.short}`}
+                    ? `${shortMonth} · ${selectedDay.short}`
+                    : `${shortMonth} · ${selectedWeekDays[0]?.short} – ${selectedWeekDays[4]?.short}`}
               </span>
 
               <Tabs
                 value={view}
                 onValueChange={(nextView) => setView(nextView as CalendarView)}
               >
-                <TabsList className="h-8">
+                <TabsList className={isExpanded ? "h-7" : "h-8"}>
                   <TabsTrigger
                     value="day"
-                    className="px-2 text-xs"
+                    className={
+                      isExpanded ? "px-1.5 text-[11px]" : "px-2 text-xs"
+                    }
                   >
                     Day
                   </TabsTrigger>
                   <TabsTrigger
                     value="week"
-                    className="px-2 text-xs"
+                    className={
+                      isExpanded ? "px-1.5 text-[11px]" : "px-2 text-xs"
+                    }
                   >
                     Week
                   </TabsTrigger>
                   <TabsTrigger
                     value="month"
-                    className="px-2 text-xs"
+                    className={
+                      isExpanded ? "px-1.5 text-[11px]" : "px-2 text-xs"
+                    }
                   >
                     Month
                   </TabsTrigger>
@@ -502,9 +568,15 @@ function JobsPage() {
               onClick={() =>
                 shiftCalendar(view === "month" ? 1 : view === "week" ? 7 : 1)
               }
-              className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+              className={
+                isExpanded
+                  ? "grid h-8 w-8 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+                  : "grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground craft-shadow hover:bg-accent"
+              }
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight
+                className={isExpanded ? "h-3.5 w-3.5" : "h-4 w-4"}
+              />
             </button>
           </div>
           <div className="min-h-0 flex-1">
@@ -521,6 +593,7 @@ function JobsPage() {
                 activeMomentId={detailMoment?.id || null}
                 onSelect={select}
                 onSelectMoment={selectMoment}
+                onScroll={() => setIsExpanded(true)}
               />
             ) : (
               <JobsCalendar
@@ -536,6 +609,7 @@ function JobsPage() {
                 onMoveMoment={moveMoment}
                 onResize={resize}
                 onResizeMoment={resizeMoment}
+                onScroll={() => setIsExpanded(true)}
               />
             )}
           </div>
@@ -543,7 +617,7 @@ function JobsPage() {
 
         <section
           aria-label="Unassigned weekly jobs"
-          className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-card p-2 craft-shadow sm:rounded-3xl sm:p-3"
+          className="mb-2 flex min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-card p-2 craft-shadow sm:rounded-3xl sm:p-3"
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-[10px] font-bold tracking-[0.04em] sm:text-xs">
@@ -554,7 +628,7 @@ function JobsPage() {
             </span>
           </div>
           {unassignedLoading ? (
-            <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-hidden pb-1">
+            <div className="mt-2 flex h-32 gap-2 overflow-hidden pb-1">
               {Array.from({ length: 4 }).map((_, index) => (
                 <Skeleton
                   key={index}
@@ -568,7 +642,7 @@ function JobsPage() {
               No unassigned jobs.
             </p>
           ) : (
-            <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-x-auto pb-1">
+            <div className="mt-2 flex h-32 gap-2 overflow-x-auto overflow-y-hidden pb-1">
               {unassignedJobs.map((job) => (
                 <div
                   key={job.id}

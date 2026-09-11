@@ -120,6 +120,7 @@ export function JobsCalendar({
   onMoveMoment,
   onResize,
   onResizeMoment,
+  onScroll,
 }: {
   jobs: Job[];
   moments: Moment[];
@@ -148,6 +149,7 @@ export function JobsCalendar({
     hour: number,
     duration: number,
   ) => void;
+  onScroll?: () => void;
 }) {
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
@@ -473,7 +475,10 @@ export function JobsCalendar({
     : null;
 
   return (
-    <div className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4">
+    <div
+      className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4"
+      onScroll={onScroll}
+    >
       <div className="min-w-2xl">
         <div
           className="grid gap-2"

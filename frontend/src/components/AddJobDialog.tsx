@@ -42,10 +42,12 @@ export function AddJobDialog({
   job,
   trigger,
   onJobAdded,
+  compact = false,
 }: {
   job?: Job;
   trigger?: React.ReactNode;
   onJobAdded?: () => void | Promise<void>;
+  compact?: boolean;
 }) {
   const { clients } = useClients();
   const { addJob, addJobGroup, updateJob } = useJobs();
@@ -148,9 +150,14 @@ export function AddJobDialog({
           <button
             type="button"
             data-testid="job-create-button"
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
+            className={cn(
+              "inline-flex items-center rounded-full bg-primary font-bold text-primary-foreground craft-shadow transition-all duration-500 ease-in-out hover:-translate-y-0.5",
+              compact
+                ? "h-8 gap-1.5 px-3 text-xs"
+                : "gap-2 px-5 py-2.5 text-sm",
+            )}
           >
-            <Plus className="h-4 w-4" /> New job
+            <Plus className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} /> New job
           </button>
         )}
       </DialogTrigger>
