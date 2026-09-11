@@ -39,7 +39,7 @@ class Client extends Model
 
         static::deleting(function ($client) {
             $client->jobs()->delete();
-            $client->expenses()->delete();
+            Expense::where('client_id', $client->id)->delete();
             $client->payments()->withoutGlobalScopes()->delete();
         });
     }

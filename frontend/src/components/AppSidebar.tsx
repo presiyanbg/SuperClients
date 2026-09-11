@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ClipboardList,
   Wallet,
+  ChartNoAxesCombined,
   Settings,
   Menu,
   LogOut,
@@ -25,6 +26,7 @@ const items = [
   { title: "Calendar", url: "/calendar", icon: CalendarClock },
   { title: "Jobs", url: "/jobs", icon: ClipboardList },
   { title: "Finances", url: "/finances", icon: Wallet },
+  { title: "Statistics", url: "/statistics", icon: ChartNoAxesCombined },
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
 

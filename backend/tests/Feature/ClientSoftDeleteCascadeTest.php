@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\Expense;
 use App\Models\Job;
 use App\Models\User;
 use Database\Seeders\StatusLookupSeeder;
@@ -23,10 +24,15 @@ class ClientSoftDeleteCascadeTest extends TestCase
 
         $client = Client::factory()->create(['user_id' => $user->id]);
         $job = Job::factory()->create(['client_id' => $client->id]);
+        $expense = Expense::factory()->create([
+            'user_id' => $user->id,
+            'client_id' => $client->id,
+        ]);
 
         $this->deleteJson("/api/v1/clients/{$client->id}")->assertNoContent();
 
         $this->assertSoftDeleted('clients', ['id' => $client->id]);
         $this->assertSoftDeleted('jobs_main', ['id' => $job->id]);
+        $this->assertSoftDeleted('expenses', ['id' => $expense->id]);
     }
 }

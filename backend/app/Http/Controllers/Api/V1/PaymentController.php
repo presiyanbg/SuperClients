@@ -15,7 +15,7 @@ class PaymentController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Payment::orderByDesc('date')->orderByDesc('created_at');
+        $query = Payment::whereHas('client')->orderByDesc('date')->orderByDesc('created_at');
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }

@@ -23,7 +23,6 @@ import { AuthProvider, useAuth } from "@/context/auth-context";
 import { ThemeProvider } from "@/context/theme-context";
 import { JobsProvider } from "@/context/jobs-context";
 import { Toaster } from "@/components/ui/sonner";
-import { initializeQueryCachePersistence } from "@/lib/query-cache";
 
 const themeInitializationScript = `
   try {
@@ -169,8 +168,6 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isNavigating = useRouterState({ select: (s) => s.isLoading });
   const showAppShell = pathname !== "/" && pathname !== "/auth";
-
-  useEffect(() => initializeQueryCachePersistence(queryClient), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

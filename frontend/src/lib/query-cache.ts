@@ -9,7 +9,7 @@ import {
 import { toast } from "sonner";
 import { getToken } from "@/lib/api";
 
-const CACHE_BUSTER = "v2";
+const CACHE_BUSTER = "v4";
 const CACHE_PREFIX = "stickly-query-cache:";
 const PERSIST_MAX_AGE = 1000 * 60 * 60 * 24;
 
@@ -20,6 +20,7 @@ export const cacheTtls = {
   jobs: 1000 * 60,
   finance: 1000 * 60,
   calendar: 1000 * 30,
+  statistics: 1000 * 60 * 5,
 } as const;
 
 type CacheResource = keyof typeof cacheTtls;
@@ -53,6 +54,7 @@ export const queryKeys = {
       ["payments", { month, page }] as const,
     dashboard: (month: string) => ["finance", "dashboard", month] as const,
   },
+  statistics: (year: number) => ["statistics", { year }] as const,
 } as const;
 
 export function cachedQueryOptions<T>(
@@ -149,9 +151,7 @@ export function createAppQueryClient() {
 }
 
 /**
- * Restores browser-only cached data after React has hydrated the server HTML.
- * Calling this while creating the router makes cached user data available during
- * the client's first render, which can differ from the server render.
+ * Restores browser-only cached data before React mounts query consumers.
  */
 export function initializeQueryCachePersistence(queryClient: QueryClient) {
   if (typeof window === "undefined") return () => undefined;
@@ -176,6 +176,13 @@ export function clearPersistedQueryCache() {
 export async function invalidateJobQueries(queryClient: QueryClient) {
   await queryClient.invalidateQueries({ queryKey: ["jobs"] });
   queryClient.removeQueries({ queryKey: ["jobs"], type: "inactive" });
+}
+
+export async function invalidateStatisticsQueries(queryClient: QueryClient) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["statistics"] }),
+    queryClient.invalidateQueries({ queryKey: ["finance", "dashboard"] }),
+  ]);
 }
 
 /**

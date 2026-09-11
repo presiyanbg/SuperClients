@@ -18,6 +18,7 @@ import {
 import {
   cachedQueryOptions,
   invalidateDeletedResourceQueries,
+  invalidateStatisticsQueries,
   queryKeys,
 } from "@/lib/query-cache";
 
@@ -104,7 +105,10 @@ export function ClientsProvider({
         queryFn: fetchClientStatuses,
       }),
     );
-    const defaultStatus = statuses.find((status: { name: string }) => status.name === clientData.status) || statuses[0];
+    const defaultStatus =
+      statuses.find(
+        (status: { name: string }) => status.name === clientData.status,
+      ) || statuses[0];
     const created = await createClient({
       name: clientData.name,
       email: clientData.email,
@@ -119,6 +123,7 @@ export function ClientsProvider({
       );
     }
     await queryClient.invalidateQueries({ queryKey: ["clients"] });
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const updateClient = async (clientData: Client) => {
@@ -128,7 +133,9 @@ export function ClientsProvider({
         queryFn: fetchClientStatuses,
       }),
     );
-    const status = statuses.find((item: { name: string }) => item.name === clientData.status);
+    const status = statuses.find(
+      (item: { name: string }) => item.name === clientData.status,
+    );
     const updated = await updateClientApi(clientData.id, {
       name: clientData.name,
       email: clientData.email,
@@ -148,6 +155,7 @@ export function ClientsProvider({
       );
     }
     await queryClient.invalidateQueries({ queryKey: ["clients"] });
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const setArchived = async (nextArchived: boolean) => {
@@ -166,6 +174,7 @@ export function ClientsProvider({
       queryKeys.expenses,
       queryKeys.payments,
       ["finance"],
+      ["statistics"],
     ]);
   };
 
@@ -176,6 +185,7 @@ export function ClientsProvider({
       (current = []) => current.filter((client) => client.id !== clientId),
     );
     await queryClient.invalidateQueries({ queryKey: ["clients"] });
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const value = useMemo<ClientsContextValue>(

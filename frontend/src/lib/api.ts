@@ -75,6 +75,28 @@ export const api = {
   getToken,
 };
 
+export interface StatisticsMonth {
+  month: number;
+  payments: number;
+  revenue: number;
+  expenses: number;
+}
+
+export interface Statistics {
+  year: number;
+  total_clients: number;
+  total_jobs: number;
+  total_payments: number;
+  total_revenue: number;
+  total_expenses: number;
+  monthly_breakdown: StatisticsMonth[];
+}
+
+export async function fetchStatistics(year: number): Promise<Statistics> {
+  const res = await api.get(`/v1/statistics?year=${encodeURIComponent(year)}`);
+  return res?.data || res;
+}
+
 export async function login(email: string, password: string) {
   const data = await api.post("/v1/login", { email, password });
   if (data?.token) setToken(data.token);

@@ -31,6 +31,7 @@ import {
   cachedQueryOptions,
   invalidateDeletedResourceQueries,
   invalidateJobQueries,
+  invalidateStatisticsQueries,
   queryKeys,
 } from "@/lib/query-cache";
 
@@ -241,10 +242,12 @@ export function JobsProvider({
       shouldLoadJobs &&
       jobsQuery.isPending &&
       jobsQuery.data === undefined) ||
-    (enabled && shouldLoadFinanceData &&
+    (enabled &&
+      shouldLoadFinanceData &&
       expensesQuery.isPending &&
       expensesQuery.data === undefined) ||
-    (enabled && shouldLoadFinanceData &&
+    (enabled &&
+      shouldLoadFinanceData &&
       paymentsQuery.isPending &&
       paymentsQuery.data === undefined);
 
@@ -287,6 +290,7 @@ export function JobsProvider({
       updateExpenses((prev) => [...prev, normalized]);
     }
     await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const updateExpense = async (
@@ -305,6 +309,7 @@ export function JobsProvider({
         status: patch.status,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
+      await invalidateStatisticsQueries(queryClient);
     } catch {
       // Ignore API error for optimistic update
     }
@@ -317,6 +322,7 @@ export function JobsProvider({
       await invalidateDeletedResourceQueries(queryClient, [
         queryKeys.expenses,
         ["finance"],
+        ["statistics"],
       ]);
     } catch {
       // Ignore API error
@@ -338,6 +344,7 @@ export function JobsProvider({
         normalizePayment({ ...created, ...paymentData }),
       ]);
     await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const removePayment = async (id: string) => {
@@ -347,6 +354,7 @@ export function JobsProvider({
       await invalidateDeletedResourceQueries(queryClient, [
         queryKeys.payments,
         ["finance"],
+        ["statistics"],
       ]);
     } catch {
       // Ignore API error for optimistic update
@@ -370,6 +378,7 @@ export function JobsProvider({
           : { status: patch.paid ? "paid" : "due" }),
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
+      await invalidateStatisticsQueries(queryClient);
     } catch {
       // Ignore API error for optimistic update
     }
@@ -408,6 +417,7 @@ export function JobsProvider({
       throw new Error("Unable to move job.");
     }
     await invalidateJobQueries(queryClient);
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const resizeJob = async (
@@ -435,6 +445,7 @@ export function JobsProvider({
       throw new Error("Unable to resize job.");
     }
     await invalidateJobQueries(queryClient);
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const addJob = async (
@@ -455,6 +466,7 @@ export function JobsProvider({
     if (created?.id)
       updateJobs((prev) => [...prev, normalizeJob({ ...created, ...jobData })]);
     await invalidateJobQueries(queryClient);
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const addJobGroup = async (
@@ -479,6 +491,7 @@ export function JobsProvider({
     if (Array.isArray(created))
       updateJobs((prev) => [...prev, ...created.map(normalizeJob)]);
     await invalidateJobQueries(queryClient);
+    await invalidateStatisticsQueries(queryClient);
   };
 
   const updateJob = async (jobData: Job) => {
@@ -510,10 +523,12 @@ export function JobsProvider({
     try {
       await deleteJobApi(id);
       await invalidateJobQueries(queryClient);
+      await invalidateStatisticsQueries(queryClient);
       await invalidateDeletedResourceQueries(queryClient, [
         queryKeys.expenses,
         queryKeys.payments,
         ["finance"],
+        ["statistics"],
       ]);
     } catch {
       await refreshData();

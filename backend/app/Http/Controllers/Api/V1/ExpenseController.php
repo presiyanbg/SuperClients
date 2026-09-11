@@ -14,7 +14,7 @@ class ExpenseController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Expense::orderBy('date', 'desc');
+        $query = Expense::whereHas('client')->orderBy('date', 'desc');
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }

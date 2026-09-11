@@ -14,8 +14,10 @@ use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\ExpenseStatusController;
 use App\Http\Controllers\Api\V1\ExpenseCategoryController;
 use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\StatisticsController;
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(function () {
+    Route::get('statistics', StatisticsController::class);
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
@@ -48,6 +50,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
 
 // Backwards compatible routes (no version prefix)
 Route::middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(function () {
+    Route::get('statistics', StatisticsController::class);
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
