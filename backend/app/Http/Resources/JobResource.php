@@ -35,6 +35,7 @@ class JobResource extends JsonResource
             'dueDate' => $this->due_date?->toDateString(),
             'hour' => $this->hour,
             'duration' => $this->duration,
+            'overworkWarning' => (bool) ($this->overwork_warning ?? false),
             'status' => $this->status?->value,
             'completedAt' => $this->completed_at?->toIso8601String(),
             'createdAt' => $this->created_at?->toIso8601String(),

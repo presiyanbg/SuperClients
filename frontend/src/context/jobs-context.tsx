@@ -34,6 +34,7 @@ import {
   invalidateStatisticsQueries,
   queryKeys,
 } from "@/lib/query-cache";
+import { toast } from "sonner";
 
 type ApiJob = {
   id: string;
@@ -56,6 +57,7 @@ type ApiJob = {
   jobPriorityId?: string | null;
   job_priority_id?: string | null;
   jobPriority?: JobPriority | null;
+  overworkWarning?: boolean;
 };
 
 type ApiExpense = {
@@ -155,7 +157,14 @@ function normalizeJob(j: ApiJob): Job {
     jobGroup: j.jobGroup || null,
     jobPriorityId: j.jobPriorityId || j.job_priority_id || null,
     jobPriority: j.jobPriority || null,
+    overworkWarning: j.overworkWarning,
   };
+}
+
+function showOverworkWarning(job: ApiJob | undefined) {
+  if (job?.overworkWarning) {
+    toast.warning("This day is now over your daily work-hours limit.");
+  }
 }
 
 function normalizeExpense(e: ApiExpense): Expense {
@@ -407,7 +416,14 @@ export function JobsProvider({
       ),
     );
     try {
-      await patchJobScheduleApi(jobId, date, hour, undefined, fromUnassigned);
+      const updated = await patchJobScheduleApi(
+        jobId,
+        date,
+        hour,
+        undefined,
+        fromUnassigned,
+      );
+      showOverworkWarning(updated);
     } catch {
       if (previous) {
         updateJobs((prev) =>
@@ -435,7 +451,8 @@ export function JobsProvider({
       ),
     );
     try {
-      await patchJobScheduleApi(jobId, date, hour, duration);
+      const updated = await patchJobScheduleApi(jobId, date, hour, duration);
+      showOverworkWarning(updated);
     } catch {
       if (previous) {
         updateJobs((prev) =>
@@ -465,6 +482,7 @@ export function JobsProvider({
     });
     if (created?.id)
       updateJobs((prev) => [...prev, normalizeJob({ ...created, ...jobData })]);
+    showOverworkWarning(created);
     await invalidateJobQueries(queryClient);
     await invalidateStatisticsQueries(queryClient);
   };
@@ -490,6 +508,9 @@ export function JobsProvider({
     });
     if (Array.isArray(created))
       updateJobs((prev) => [...prev, ...created.map(normalizeJob)]);
+    if (Array.isArray(created) && created.some((job) => job.overworkWarning)) {
+      toast.warning("This day is now over your daily work-hours limit.");
+    }
     await invalidateJobQueries(queryClient);
     await invalidateStatisticsQueries(queryClient);
   };
@@ -515,6 +536,7 @@ export function JobsProvider({
             : job,
         ),
       );
+    showOverworkWarning(updated);
     await invalidateJobQueries(queryClient);
   };
 

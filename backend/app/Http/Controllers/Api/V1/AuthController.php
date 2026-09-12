@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -27,7 +28,7 @@ class AuthController extends Controller
 
         $token = $user->createToken('api-token')->plainTextToken;
 
-        return response()->json(['token' => $token, 'user' => $user], 201);
+        return response()->json(['token' => $token, 'user' => (new UserResource($user))->resolve()], 201);
     }
 
     public function login(Request $request)
@@ -44,7 +45,7 @@ class AuthController extends Controller
 
         $token = $user->createToken('api-token')->plainTextToken;
 
-        return response()->json(['token' => $token, 'user' => $user]);
+        return response()->json(['token' => $token, 'user' => (new UserResource($user))->resolve()]);
     }
 
     public function logout(Request $request)
@@ -58,7 +59,7 @@ class AuthController extends Controller
 
     public function user(Request $request)
     {
-        return response()->json($request->user());
+        return response()->json((new UserResource($request->user()))->resolve());
     }
 
     public function update(Request $request)
@@ -66,9 +67,13 @@ class AuthController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'calendar_start_time' => ['sometimes', 'required', 'date_format:H:i'],
+            'calendar_end_time' => ['sometimes', 'required', 'date_format:H:i', 'after:calendar_start_time'],
+            'max_daily_work_hours' => ['sometimes', 'required', 'numeric', 'min:0.5', 'max:24', 'multiple_of:0.5'],
         ]);
 
         $user->update($data);
-        return response()->json($user);
+
+        return response()->json((new UserResource($user))->resolve());
     }
 }

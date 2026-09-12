@@ -10,6 +10,7 @@ import { JobDetailSheet } from "@/components/JobDetailSheet";
 import { AddJobDialog } from "@/components/AddJobDialog";
 import { AddMomentDialog } from "@/components/AddMomentDialog";
 import { useJobs } from "@/context/jobs-context";
+import { useAuth } from "@/context/auth-context";
 import {
   fetchCalendarJobsRange,
   fetchUnassignedJobs,
@@ -34,6 +35,15 @@ import { toast } from "sonner";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 import { createTemporaryId } from "@/lib/utils";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type CalendarView = "day" | "week" | "month";
 
@@ -51,6 +61,13 @@ function monthEnd(month: string) {
 
 function dateFromTimestamp(timestamp: number) {
   return new Date(timestamp).toISOString().slice(0, 10);
+}
+
+function timeToHour(time: string | undefined, fallback: number) {
+  if (!time) return fallback;
+  const [hours, minutes] = time.split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return fallback;
+  return hours + minutes / 60;
 }
 
 export const Route = createFileRoute("/calendar")({
@@ -73,6 +90,7 @@ export const Route = createFileRoute("/calendar")({
 
 function JobsPage() {
   const { moveJob, resizeJob } = useJobs();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [hasMounted, setHasMounted] = useState(false);
   const [selectedWeekStart, setSelectedWeekStart] =
@@ -83,11 +101,15 @@ function JobsPage() {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [detailJob, setDetailJob] = useState<Job | null>(null);
   const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
+  const [overworkBlocked, setOverworkBlocked] = useState(false);
   const draggedUnassignedJobRef = useRef<string | null>(null);
   const weekStart = getCurrentWeekStart(
     new Date(`${selectedWeekStart}T12:00:00`),
   );
   const selectedWeekDays = getWeekDays(weekStart);
+  const calendarStartHour = timeToHour(user?.calendarStartTime, 8);
+  const calendarEndHour = timeToHour(user?.calendarEndTime, 17);
+  const maxDailyWorkHours = user?.maxDailyWorkHours ?? 8;
   const selectedDay = {
     date: selectedWeekStart,
     label: new Date(`${selectedWeekStart}T00:00:00`).toLocaleDateString(
@@ -171,6 +193,19 @@ function JobsPage() {
       }),
     );
   };
+  const exceedsDailyWorkLimit = (
+    jobId: string,
+    date: string,
+    duration: number,
+  ) => {
+    const scheduledHours = calendarJobs
+      .filter(
+        (job) =>
+          job.id !== jobId && job.scheduledDate === date && job.hour !== null,
+      )
+      .reduce((total, job) => total + Math.max(0.5, job.duration), 0);
+    return scheduledHours + Math.max(0.5, duration) > maxDailyWorkHours;
+  };
   const refreshCalendar = async () => {
     await Promise.all([
       calendarJobsQuery.refetch(),
@@ -198,6 +233,10 @@ function JobsPage() {
       (item) => item.id === jobId,
     );
     if (!job) return;
+    if (exceedsDailyWorkLimit(jobId, date, job.duration)) {
+      setOverworkBlocked(true);
+      return;
+    }
     const previousCalendar = calendarJobs;
     const previousUnassigned = unassignedJobs;
     const movedJob = {
@@ -238,6 +277,10 @@ function JobsPage() {
     hour: number,
     duration: number,
   ) => {
+    if (exceedsDailyWorkLimit(jobId, date, duration)) {
+      setOverworkBlocked(true);
+      return;
+    }
     const previousCalendar = calendarJobs;
     void queryClient.cancelQueries({
       queryKey: calendarQueryKey,
@@ -521,9 +564,9 @@ function JobsPage() {
               >
                 {view === "month"
                   ? new Date(`${month}-01T00:00:00`).toLocaleDateString(
-                      undefined,
-                      { month: "short", year: "numeric" },
-                    )
+                    undefined,
+                    { month: "short", year: "numeric" },
+                  )
                   : view === "day"
                     ? `${shortMonth} · ${selectedDay.short}`
                     : `${shortMonth} · ${selectedWeekDays[0]?.short} – ${selectedWeekDays[4]?.short}`}
@@ -610,6 +653,8 @@ function JobsPage() {
                 onResize={resize}
                 onResizeMoment={resizeMoment}
                 onScroll={() => setIsExpanded(true)}
+                startHour={calendarStartHour}
+                endHour={calendarEndHour}
               />
             )}
           </div>
@@ -617,7 +662,7 @@ function JobsPage() {
 
         <section
           aria-label="Unassigned weekly jobs"
-          className="mb-2 flex min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-card p-2 craft-shadow sm:rounded-3xl sm:p-3"
+          className="flex min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-card p-2 craft-shadow sm:rounded-3xl sm:p-3"
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-[10px] font-bold tracking-[0.04em] sm:text-xs">
@@ -760,6 +805,29 @@ function JobsPage() {
           onMomentRemove={removeMoment}
         />
       )}
+      <AlertDialog
+        open={overworkBlocked}
+        onOpenChange={setOverworkBlocked}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Daily work limit reached
+            </AlertDialogTitle>
+
+            <AlertDialogDescription>
+              Your calendar settings prevent scheduling more work on this day.
+              The change has been reverted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogAction>
+              OK
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageShell>
   );
 }

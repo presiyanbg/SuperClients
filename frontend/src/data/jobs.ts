@@ -16,6 +16,7 @@ export type Job = {
   hour: number | null;
   /** Length in hours (1 = a single block). Clamped to the end of the day. */
   duration: number;
+  overworkWarning?: boolean;
   jobGroupId?: string | null;
   jobGroup?: JobGroup | null;
   jobPriorityId?: string | null;
@@ -44,9 +45,6 @@ export type JobPayment = {
   status?: "due" | "paid";
   paid: boolean;
 };
-
-/** Working-hour blocks shown per day: 8am → 6pm, one block per hour. */
-export const workingHours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
 export function formatHour(hour: number) {
   const suffix = hour >= 12 ? "pm" : "am";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/PageShell";
@@ -37,12 +37,29 @@ function SettingsPage() {
   const queryClient = useQueryClient();
   const [displayName, setDisplayName] = useState(user?.name || "Wilma Crafts");
   const [saving, setSaving] = useState(false);
+  const [calendarStartTime, setCalendarStartTime] = useState(
+    user?.calendarStartTime || "08:00",
+  );
+  const [calendarEndTime, setCalendarEndTime] = useState(
+    user?.calendarEndTime || "17:00",
+  );
+  const [maxDailyWorkHours, setMaxDailyWorkHours] = useState(
+    String(user?.maxDailyWorkHours || 8),
+  );
+  const [calendarSaving, setCalendarSaving] = useState(false);
   const [paymentNudges, setPaymentNudges] = useState(true);
   const [weeklyDigest, setWeeklyDigest] = useState(false);
 
   useEffect(() => {
     if (user?.name) setDisplayName(user.name);
   }, [user?.name]);
+
+  useEffect(() => {
+    if (!user) return;
+    setCalendarStartTime(user.calendarStartTime);
+    setCalendarEndTime(user.calendarEndTime);
+    setMaxDailyWorkHours(String(user.maxDailyWorkHours));
+  }, [user]);
 
   useEffect(() => {
     setPaymentNudges(localStorage.getItem("payment_nudges") !== "false");
@@ -80,6 +97,39 @@ function SettingsPage() {
       localStorage.setItem("weekly_digest", String(v));
   };
 
+  const saveCalendarSettings = () => {
+    const threshold = Number(maxDailyWorkHours);
+    if (
+      !user ||
+      calendarEndTime <= calendarStartTime ||
+      !Number.isFinite(threshold) ||
+      threshold < 0.5 ||
+      threshold > 24
+    ) {
+      return;
+    }
+    const previousUser = queryClient.getQueryData<typeof user>(queryKeys.user);
+    const nextUser = {
+      ...user,
+      calendarStartTime,
+      calendarEndTime,
+      maxDailyWorkHours: threshold,
+    };
+    queryClient.setQueryData(queryKeys.user, nextUser);
+    setCalendarSaving(true);
+    void updateUser({
+      calendar_start_time: calendarStartTime,
+      calendar_end_time: calendarEndTime,
+      max_daily_work_hours: threshold,
+    }).then(
+      () => setCalendarSaving(false),
+      () => {
+        queryClient.setQueryData(queryKeys.user, previousUser);
+        setCalendarSaving(false);
+      },
+    );
+  };
+
   const handleLogout = async () => {
     await logout();
     navigate({ to: "/auth" });
@@ -91,10 +141,11 @@ function SettingsPage() {
       subtitle="Tidy up your corner of the craft table."
     >
       <div className="grid gap-5 lg:grid-cols-2">
-        <StatusManager />
-        <JobPriorityManager />
-        <ExpenseCategoryManager />
-        <section className="rounded-3xl bg-card p-6 craft-shadow">
+        <SectionTitle>
+          Your account
+        </SectionTitle>
+
+        <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
           <h2 className="font-display text-base font-bold tracking-wide">
             Your details
           </h2>
@@ -143,6 +194,119 @@ function SettingsPage() {
           </button>
         </section>
 
+        <SectionTitle>
+          Work-life balance
+        </SectionTitle>
+
+        <section className="rounded-3xl bg-card p-6 craft-shadow">
+          <h2 className="font-display text-base font-bold tracking-wide">
+            Workday boundaries
+          </h2>
+
+          <p className="mt-1 text-xs text-muted-foreground">
+            Keep client work visible without crowding out personal time.
+          </p>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveCalendarSettings();
+            }}
+            className="mt-4 space-y-3"
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-1.5">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Calendar starts
+                </span>
+
+                <input
+                  type="time"
+                  step="3600"
+                  value={calendarStartTime}
+                  onChange={(event) =>
+                    setCalendarStartTime(event.target.value)
+                  }
+                  className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                />
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Calendar ends
+                </span>
+
+                <input
+                  type="time"
+                  step="3600"
+                  value={calendarEndTime}
+                  onChange={(event) =>
+                    setCalendarEndTime(event.target.value)
+                  }
+                  className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                />
+              </label>
+            </div>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-muted-foreground">
+                Daily work-hours alert
+              </span>
+
+              <input
+                type="number"
+                min="0.5"
+                max="24"
+                step="0.5"
+                value={maxDailyWorkHours}
+                onChange={(event) =>
+                  setMaxDailyWorkHours(event.target.value)
+                }
+                className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={
+                calendarSaving ||
+                calendarEndTime <= calendarStartTime ||
+                Number(maxDailyWorkHours) < 0.5 ||
+                Number(maxDailyWorkHours) > 24
+              }
+              className="rounded-2xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground craft-shadow disabled:opacity-50"
+            >
+              {calendarSaving ? "Saving…" : "Save workday"}
+            </button>
+          </form>
+        </section>
+
+        <section className="rounded-3xl bg-card p-6 craft-shadow">
+          <h2 className="font-display text-base font-bold tracking-wide">
+            Gentle reminders
+          </h2>
+
+          <div className="mt-4 space-y-4">
+            <Toggle
+              label="Payment nudges"
+              hint="Remind me when an invoice has been due for a week."
+              checked={paymentNudges}
+              onChange={togglePaymentNudges}
+            />
+
+            <Toggle
+              label="Weekly digest"
+              hint="A Monday summary of pending work across all clients."
+              checked={weeklyDigest}
+              onChange={toggleWeeklyDigest}
+            />
+          </div>
+        </section>
+
+        <SectionTitle>
+          Look and feel
+        </SectionTitle>
+
         <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
           <h2 className="font-display text-base font-bold tracking-wide">
             Theme
@@ -154,27 +318,27 @@ function SettingsPage() {
           <ThemeSwitcher />
         </section>
 
-        <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
-          <h2 className="font-display text-base font-bold tracking-wide">
-            Gentle reminders
-          </h2>
-          <div className="mt-4 space-y-4">
-            <Toggle
-              label="Payment nudges"
-              hint="Remind me when an invoice has been due for a week."
-              checked={paymentNudges}
-              onChange={togglePaymentNudges}
-            />
-            <Toggle
-              label="Weekly digest"
-              hint="A Monday summary of pending work across all clients."
-              checked={weeklyDigest}
-              onChange={toggleWeeklyDigest}
-            />
-          </div>
-        </section>
+        <SectionTitle>
+          Categories and workflow
+        </SectionTitle>
+
+        <StatusManager />
+
+        <JobPriorityManager />
+
+        <ExpenseCategoryManager />
       </div>
     </PageShell>
+  );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="lg:col-span-2">
+      <h2 className="font-display text-sm font-bold tracking-wide text-muted-foreground">
+        {children}
+      </h2>
+    </div>
   );
 }
 

@@ -13,10 +13,13 @@ import {
   queryKeys,
 } from "@/lib/query-cache";
 
-type User = {
+export type User = {
   id: number;
   name: string;
   email: string;
+  calendarStartTime: string;
+  calendarEndTime: string;
+  maxDailyWorkHours: number;
 };
 
 interface AuthContextValue {

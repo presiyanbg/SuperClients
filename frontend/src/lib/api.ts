@@ -500,7 +500,12 @@ export async function deleteExpenseApi(id: string) {
   return await api.del(`/v1/expenses/${id}`);
 }
 
-export async function updateUser(payload: { name?: string }) {
+export async function updateUser(payload: {
+  name?: string;
+  calendar_start_time?: string;
+  calendar_end_time?: string;
+  max_daily_work_hours?: number;
+}) {
   return await api.put("/v1/user", payload);
 }
 

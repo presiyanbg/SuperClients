@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreJobRequest;
-use App\Http\Requests\StoreJobGroupRequest;
-use App\Http\Requests\UpdateJobRequest;
 use App\Http\Requests\PatchJobDateRequest;
 use App\Http\Requests\PatchJobScheduleRequest;
+use App\Http\Requests\StoreJobGroupRequest;
+use App\Http\Requests\StoreJobRequest;
+use App\Http\Requests\UpdateJobRequest;
 use App\Http\Resources\JobResource;
-use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\JobGroup;
 use App\Models\JobPriority;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class JobController extends Controller
 {
@@ -99,8 +99,12 @@ class JobController extends Controller
         } elseif ($request->filled('from') || $request->filled('to')) {
             $from = $request->query('from');
             $to = $request->query('to');
-            if ($from) $query->where('scheduled_date', '>=', $from);
-            if ($to) $query->where('scheduled_date', '<=', $to);
+            if ($from) {
+                $query->where('scheduled_date', '>=', $from);
+            }
+            if ($to) {
+                $query->where('scheduled_date', '<=', $to);
+            }
         }
 
         if ($request->filled('client_id')) {
@@ -153,6 +157,7 @@ class JobController extends Controller
             ->orderByDesc('job_priorities.sort_order')
             ->orderBy('jobs_main.title')
             ->get();
+
         return JobResource::collection($jobs);
     }
 
@@ -162,6 +167,8 @@ class JobController extends Controller
         $data['due_date'] ??= $data['scheduled_date'];
         $data['job_priority_id'] ??= $this->defaultPriorityId();
         $job = Job::create($data);
+        $this->setOverworkWarning($job, $request->user());
+
         return new JobResource($job);
     }
 
@@ -185,7 +192,7 @@ class JobController extends Controller
             ]);
             $nextNumber = ((int) Job::where('client_id', $data['client_id'])->max('number')) + 1;
 
-            return collect(range(1, $quantity))->map(function (int $index) use ($data, $group, $quantity, $nextNumber, $dueDate, $spacing, $today) {
+            return collect(range(1, $quantity))->map(function (int $index) use ($data, $group, $nextNumber, $dueDate, $spacing, $today) {
                 $jobDueDate = $data['distribute_due_dates'] ?? false
                     ? $this->distributedDueDate($dueDate, $today, $spacing, $index - 1)
                     : ($data['due_date'] ?? $data['scheduled_date']);
@@ -197,7 +204,7 @@ class JobController extends Controller
                     'number' => $nextNumber + $index - 1,
                     'title' => sprintf('%s %02d', $data['title'], $index),
                     'info' => $data['info'] ?? null,
-                    'status' => $data['status'] ?? \App\Enums\JobStatus::NotStarted,
+                    'status' => $data['status'] ?? JobStatus::NotStarted,
                     'scheduled_date' => $data['scheduled_date'],
                     'due_date' => $jobDueDate instanceof CarbonImmutable ? $jobDueDate->toDateString() : $jobDueDate,
                     'hour' => $data['hour'] ?? null,
@@ -209,6 +216,7 @@ class JobController extends Controller
         $jobs = Job::whereIn('id', $jobs->pluck('id'))
             ->with(['group', 'priority'])
             ->get();
+        $jobs->each(fn (Job $job) => $this->setOverworkWarning($job, $request->user()));
 
         return JobResource::collection($jobs)->response()->setStatusCode(201);
     }
@@ -256,6 +264,7 @@ class JobController extends Controller
     {
         $this->authorize('view', $job);
         $job->load(['group', 'priority']);
+
         return new JobResource($job);
     }
 
@@ -264,6 +273,8 @@ class JobController extends Controller
         $this->authorize('update', $job);
         $job->update($request->validated());
         $job->load(['group', 'priority']);
+        $this->setOverworkWarning($job, $request->user());
+
         return new JobResource($job);
     }
 
@@ -273,6 +284,8 @@ class JobController extends Controller
         $job->scheduled_date = $request->validated()['scheduled_date'];
         $job->save();
         $job->load(['group', 'priority']);
+        $this->setOverworkWarning($job, $request->user());
+
         return new JobResource($job);
     }
 
@@ -283,6 +296,8 @@ class JobController extends Controller
         if ($request->boolean('from_unassigned') && $job->status === JobStatus::NotStarted) {
             $job->update(['status' => JobStatus::InProgress]);
         }
+        $this->setOverworkWarning($job, $request->user());
+
         return new JobResource($job);
     }
 
@@ -290,6 +305,26 @@ class JobController extends Controller
     {
         $this->authorize('delete', $job);
         $job->delete();
+
         return response()->noContent();
+    }
+
+    private function setOverworkWarning(Job $job, $user): void
+    {
+        if (! $job->scheduled_date || $job->hour === null) {
+            $job->setAttribute('overwork_warning', false);
+
+            return;
+        }
+
+        $scheduledHours = Job::query()
+            ->whereDate('scheduled_date', $job->scheduled_date)
+            ->whereNotNull('hour')
+            ->sum('duration');
+
+        $job->setAttribute(
+            'overwork_warning',
+            (float) $scheduledHours > (float) $user->max_daily_work_hours,
+        );
     }
 }
