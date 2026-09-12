@@ -60,6 +60,41 @@ test("Pencil long press enters and exits resize mode without console errors", as
   expect(consoleErrors).toEqual([]);
 });
 
+test("an adjacent task does not cover the active task bottom resize handle", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+  await page.getByRole("tab", { name: "Week" }).click();
+
+  const task = page
+    .getByText("Seeded Calendar Task")
+    .locator("xpath=ancestor::button");
+  await task.dispatchEvent("pointerdown", {
+    pointerId: 1,
+    pointerType: "pen",
+  });
+  await page.waitForTimeout(500);
+
+  const resizeEnd = task.getByLabel("Resize task duration");
+  await resizeEnd.scrollIntoViewIfNeeded();
+  const box = await resizeEnd.boundingBox();
+  expect(box).not.toBeNull();
+
+  const targetLabel = await page.evaluate(
+    ({ x, y }) => {
+      return document
+        .elementFromPoint(x, y)
+        ?.closest("[data-resize-handle]")
+        ?.getAttribute("aria-label");
+    },
+    {
+      x: box!.x + box!.width / 2,
+      y: box!.y + box!.height / 2,
+    },
+  );
+  expect(targetLabel).toBe("Resize task duration");
+});
+
 test("unassigned tasks can be dropped into the calendar", async ({ page }) => {
   await page.goto("/calendar");
   await page.getByRole("tab", { name: "Week" }).click();

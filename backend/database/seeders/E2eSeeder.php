@@ -67,6 +67,19 @@ class E2eSeeder extends Seeder
             'duration' => 3,
         ]);
         Task::withoutGlobalScopes()->create([
+            'id' => '10000000-0000-4000-8000-000000000007',
+            'client_id' => $client->id,
+            'task_priority_id' => $priority,
+            'number' => 103,
+            'title' => 'Seeded Adjacent Task',
+            'info' => 'A task directly after the seeded calendar task',
+            'status' => 'not_started',
+            'scheduled_date' => $today,
+            'due_date' => $today,
+            'hour' => 13,
+            'duration' => 1,
+        ]);
+        Task::withoutGlobalScopes()->create([
             'id' => '20000000-0000-4000-8000-000000000002',
             'client_id' => $otherClient->id,
             'number' => 201,

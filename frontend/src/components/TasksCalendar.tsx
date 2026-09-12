@@ -759,15 +759,15 @@ export function TasksCalendar({
                       }}
                       aria-pressed={active}
                       className={cn(
-                        "group absolute inset-x-0 flex touch-none select-none cursor-grab flex-col items-start overflow-visible rounded-2xl px-2.5 py-1.5 text-left active:cursor-grabbing",
-                        "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
+                        "group absolute inset-x-0 z-10 flex touch-none select-none cursor-grab flex-col items-start overflow-visible rounded-2xl px-2.5 py-1.5 text-left active:cursor-grabbing",
+                        "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:z-30 hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
                         resizeHandlesId === `task:${task.id}` &&
-                          "-translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
+                          "z-40 -translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
                         draggingId === `task:${task.id}` && "opacity-50",
-                        resizing === task.id && "z-10",
+                        resizing === task.id && "z-40",
                       )}
                       style={{
                         ...paint,
@@ -975,12 +975,12 @@ export function TasksCalendar({
                       aria-pressed={activeMomentId === moment.id}
                       className={cn(
                         "group absolute inset-x-0 z-20 flex touch-none select-none flex-col items-start overflow-visible rounded-2xl border border-primary bg-primary/50 px-2.5 py-1.5 text-left text-primary",
-                        "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
+                        "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:z-30 hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
                         resizeHandlesId === `moment:${moment.id}` &&
-                          "-translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
+                          "z-40 -translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
                       )}
                       style={{
                         top: hourOffset(displayHour, rowHeights, firstHour),
