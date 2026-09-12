@@ -17,7 +17,7 @@ export const cacheTtls = {
   user: 1000 * 60 * 5,
   clients: 1000 * 60,
   statuses: 1000 * 60 * 10,
-  jobs: 1000 * 60,
+  tasks: 1000 * 60,
   finance: 1000 * 60,
   calendar: 1000 * 30,
   statistics: 1000 * 60 * 5,
@@ -29,18 +29,18 @@ export const queryKeys = {
   user: ["user"] as const,
   clients: (archived: boolean) => ["clients", { archived }] as const,
   statuses: (collection: string) => ["statuses", collection] as const,
-  jobs: {
-    all: ["jobs", "all"] as const,
+  tasks: {
+    all: ["tasks", "all"] as const,
     page: (params: {
       page: number;
       clientId?: string;
       dueMonth?: string;
       scheduledMonth?: string;
-    }) => ["jobs", "page", params] as const,
-    calendar: (week: string) => ["jobs", "calendar", week] as const,
+    }) => ["tasks", "page", params] as const,
+    calendar: (week: string) => ["tasks", "calendar", week] as const,
     calendarRange: (from: string, to: string) =>
-      ["jobs", "calendar", { from, to }] as const,
-    unassigned: (page: number) => ["jobs", "unassigned", page] as const,
+      ["tasks", "calendar", { from, to }] as const,
+    unassigned: (page: number) => ["tasks", "unassigned", page] as const,
   },
   moments: (week: string) => ["moments", week] as const,
   momentsRange: (from: string, to: string) =>
@@ -173,9 +173,9 @@ export function clearPersistedQueryCache() {
   }
 }
 
-export async function invalidateJobQueries(queryClient: QueryClient) {
-  await queryClient.invalidateQueries({ queryKey: ["jobs"] });
-  queryClient.removeQueries({ queryKey: ["jobs"], type: "inactive" });
+export async function invalidateTaskQueries(queryClient: QueryClient) {
+  await queryClient.invalidateQueries({ queryKey: ["tasks"] });
+  queryClient.removeQueries({ queryKey: ["tasks"], type: "inactive" });
 }
 
 export async function invalidateStatisticsQueries(queryClient: QueryClient) {

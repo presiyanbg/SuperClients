@@ -11,13 +11,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Stickly is a handmade-feeling client manager for small creative businesses. Track clients, jobs, expenses and payments on colourful craft-stick cards.",
+          "Stickly is a handmade-feeling client manager for small creative businesses. Track clients, tasks, expenses and payments on colourful craft-stick cards.",
       },
       { property: "og:title", content: "Stickly — Cozy Client Manager" },
       {
         property: "og:description",
         content:
-          "Track clients, jobs, expenses and payments on colourful craft-stick cards.",
+          "Track clients, tasks, expenses and payments on colourful craft-stick cards.",
       },
     ],
   }),
@@ -56,7 +56,7 @@ function LandingPage() {
 
           <p className="mt-6 text-base leading-relaxed text-muted-foreground">
             A cozy client manager for small creative businesses. Keep track of
-            your clients, jobs, expenses and payments — all on
+            your clients, tasks, expenses and payments — all on
             colourful, googly-eyed craft-stick cards.
           </p>
 
@@ -84,7 +84,7 @@ function LandingPage() {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-mustard" />
-              Jobs
+              Tasks
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-rose" />

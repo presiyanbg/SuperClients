@@ -1,5 +1,5 @@
 import { StatusManager } from "@/components/StatusManager";
 
-export function JobPriorityManager() {
+export function TaskPriorityManager() {
   return <StatusManager priority />;
 }

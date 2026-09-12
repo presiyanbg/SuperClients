@@ -3,7 +3,7 @@ export type ExpenseCategory = string;
 export type Expense = {
   id: string;
   clientId: string;
-  jobId: string | null;
+  taskId: string | null;
   label: string;
   amount: number;
   /** ISO date, yyyy-mm-dd */
@@ -12,17 +12,17 @@ export type Expense = {
   status?: "due" | "paid";
 };
 
-export type JobExpenseTotals = {
+export type TaskExpenseTotals = {
   spend: number;
 };
 
-export function totalsForJob(
+export function totalsForTask(
   expenses: Expense[],
-  jobId: string,
-): JobExpenseTotals {
+  taskId: string,
+): TaskExpenseTotals {
   return expenses
-    .filter((e) => e.jobId === jobId)
-    .reduce<JobExpenseTotals>(
+    .filter((e) => e.taskId === taskId)
+    .reduce<TaskExpenseTotals>(
       (acc, e) => ({
         spend: acc.spend + e.amount,
       }),
@@ -33,7 +33,7 @@ export function totalsForJob(
 export const demoExpenses: Expense[] = [
   {
     id: "e1",
-    jobId: "j1",
+    taskId: "j1",
     label: "Kraft board samples",
     amount: 64,
     date: "2026-08-03",
@@ -41,7 +41,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e2",
-    jobId: "j1",
+    taskId: "j1",
     label: "Studio courier",
     amount: 18,
     date: "2026-08-03",
@@ -49,7 +49,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e3",
-    jobId: "j2",
+    taskId: "j2",
     label: "Proof prints",
     amount: 42.5,
     date: "2026-08-05",
@@ -57,7 +57,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e4",
-    jobId: "j3",
+    taskId: "j3",
     label: "Stock photo licence",
     amount: 89,
     date: "2026-08-02",
@@ -65,7 +65,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e5",
-    jobId: "j4",
+    taskId: "j4",
     label: "Ink and gouache",
     amount: 55,
     date: "2026-08-04",
@@ -73,7 +73,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e6",
-    jobId: "j6",
+    taskId: "j6",
     label: "Paper stock pack",
     amount: 120,
     date: "2026-08-06",
@@ -81,7 +81,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e7",
-    jobId: "j7",
+    taskId: "j7",
     label: "Van hire for shoot",
     amount: 95,
     date: "2026-08-05",
@@ -89,7 +89,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e8",
-    jobId: "j7",
+    taskId: "j7",
     label: "Lighting gels",
     amount: 27.4,
     date: "2026-08-05",
@@ -97,7 +97,7 @@ export const demoExpenses: Expense[] = [
   },
   {
     id: "e9",
-    jobId: "j9",
+    taskId: "j9",
     label: "Vinyl test cut",
     amount: 38,
     date: "2026-08-07",

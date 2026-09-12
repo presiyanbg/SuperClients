@@ -225,7 +225,7 @@ html {
 
 /* Keep calendar scroll tracks discoverable and easy to grab on touch devices. */
 .calendar-scroll,
-.unassigned-jobs-scroll {
+.unassigned-tasks-scroll {
   scrollbar-gutter: stable;
 }
 
@@ -235,12 +235,12 @@ html {
     height: 18px;
   }
 
-  .unassigned-jobs-scroll::-webkit-scrollbar {
+  .unassigned-tasks-scroll::-webkit-scrollbar {
     height: 18px;
   }
 
   .calendar-scroll::-webkit-scrollbar-thumb,
-  .unassigned-jobs-scroll::-webkit-scrollbar-thumb {
+  .unassigned-tasks-scroll::-webkit-scrollbar-thumb {
     min-height: 52px;
     border-width: 4px;
   }

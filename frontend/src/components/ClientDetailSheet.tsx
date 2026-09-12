@@ -18,16 +18,16 @@ import { GooglyEyes } from "./GooglyEyes";
 import { type Client } from "@/data/clients";
 import { paintForIndex } from "@/data/themes";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
+import { useTasks } from "@/context/tasks-context";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
 import { AddClientDialog } from "./AddClientDialog";
 
-function ClientJobExpenses({ clientId }: { clientId: string }) {
-  const { jobsForClient, totalsForJobId } = useJobs();
-  const jobs = jobsForClient(clientId);
-  const rows = jobs
-    .map((job) => ({ job, totals: totalsForJobId(job.id) }))
+function ClientTaskExpenses({ clientId }: { clientId: string }) {
+  const { tasksForClient, totalsForTaskId } = useTasks();
+  const tasks = tasksForClient(clientId);
+  const rows = tasks
+    .map((task) => ({ task, totals: totalsForTaskId(task.id) }))
     .filter((r) => r.totals.spend > 0);
 
   if (rows.length === 0) return null;
@@ -37,17 +37,17 @@ function ClientJobExpenses({ clientId }: { clientId: string }) {
   return (
     <section className="mt-4 rounded-3xl bg-card p-5 craft-shadow">
       <h4 className="font-display text-sm font-bold tracking-wide">
-        Job expenses
+        Task expenses
       </h4>
       <ul className="mt-3 space-y-2.5">
-        {rows.map(({ job, totals }) => (
+        {rows.map(({ task, totals }) => (
           <li
-            key={job.id}
+            key={task.id}
             className="flex items-center justify-between gap-3"
           >
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">
-                #{job.number} · {job.title}
+                #{task.number} · {task.title}
               </span>
             </span>
             <span className="shrink-0 text-sm font-bold">
@@ -71,7 +71,7 @@ export function ClientDetailSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { archiveClient, paintIndex, restoreClient } = useClients();
-  const { refreshData } = useJobs();
+  const { refreshData } = useTasks();
   const { theme } = useTheme();
   const paint = client ? paintForIndex(paintIndex(client.id), theme) : null;
 
@@ -178,7 +178,7 @@ export function ClientDetailSheet({
               )}
             </section>
 
-            <ClientJobExpenses clientId={client.id} />
+            <ClientTaskExpenses clientId={client.id} />
 
             <AddClientDialog
               client={client}

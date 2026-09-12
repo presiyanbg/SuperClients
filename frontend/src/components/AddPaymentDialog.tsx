@@ -10,8 +10,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
-import { type JobPayment } from "@/data/jobs";
+import { useTasks } from "@/context/tasks-context";
+import { type TaskPayment } from "@/data/tasks";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -20,14 +20,14 @@ export function AddPaymentDialog({
   payment,
   trigger,
 }: {
-  payment?: JobPayment;
+  payment?: TaskPayment;
   trigger?: React.ReactNode;
 }) {
   const { clients } = useClients();
-  const { jobs, addPayment, updatePayment, removePayment } = useJobs();
+  const { tasks, addPayment, updatePayment, removePayment } = useTasks();
   const [open, setOpen] = useState(false);
   const [clientId, setClientId] = useState("");
-  const [jobId, setJobId] = useState("");
+  const [taskId, setTaskId] = useState("");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
@@ -38,7 +38,7 @@ export function AddPaymentDialog({
     if (!open) return;
     if (payment) {
       setClientId(payment.clientId);
-      setJobId(payment.jobId || "");
+      setTaskId(payment.taskId || "");
       setLabel(payment.label);
       setAmount(String(payment.amount));
       setDate(payment.date);
@@ -46,20 +46,20 @@ export function AddPaymentDialog({
       return;
     }
     setClientId("");
-    setJobId("");
+    setTaskId("");
     setDate((current) => current || new Date().toISOString().slice(0, 10));
   }, [open, payment, clients]);
 
-  const clientJobs = jobs.filter((job) => job.clientId === clientId);
+  const clientTasks = tasks.filter((task) => task.clientId === clientId);
 
   useEffect(() => {
-    if (!payment && jobId && !clientJobs.some((job) => job.id === jobId))
-      setJobId("");
-  }, [clientId, clientJobs, jobId, payment]);
+    if (!payment && taskId && !clientTasks.some((task) => task.id === taskId))
+      setTaskId("");
+  }, [clientId, clientTasks, taskId, payment]);
 
   const reset = () => {
     setClientId("");
-    setJobId("");
+    setTaskId("");
     setLabel("");
     setAmount("");
     setDate("");
@@ -79,7 +79,7 @@ export function AddPaymentDialog({
       return;
     const data = {
       clientId,
-      jobId: jobId || null,
+      taskId: taskId || null,
       label: label.trim(),
       amount: Math.round(value * 100) / 100,
       date,
@@ -166,20 +166,20 @@ export function AddPaymentDialog({
               ))}
             </select>
           </Field>
-          <Field label="Job">
+          <Field label="Task">
             <select
               disabled={!!payment}
               className={fieldClass}
-              value={jobId}
-              onChange={(event) => setJobId(event.target.value)}
+              value={taskId}
+              onChange={(event) => setTaskId(event.target.value)}
             >
-              <option value="">No specific job</option>
-              {clientJobs.map((job) => (
+              <option value="">No specific task</option>
+              {clientTasks.map((task) => (
                 <option
-                  key={job.id}
-                  value={job.id}
+                  key={task.id}
+                  value={task.id}
                 >
-                  #{job.number} · {job.title}
+                  #{task.number} · {task.title}
                 </option>
               ))}
             </select>

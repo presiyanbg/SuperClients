@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { useClients } from "@/context/clients-context";
-import { formatHour, type Job } from "@/data/jobs";
+import { formatHour, type Task } from "@/data/tasks";
 import type { Moment } from "@/data/moments";
 import { GooglyEyes } from "./GooglyEyes";
 
@@ -13,8 +13,8 @@ const EMPTY_ROW = 44;
 const GAP = 12;
 const SNAP_STICKINESS = 0.75;
 
-function jobEnd(job: Job, lastHour: number) {
-  return calendarEnd(job.hour!, job.duration, lastHour);
+function taskEnd(task: Task, lastHour: number) {
+  return calendarEnd(task.hour!, task.duration, lastHour);
 }
 
 function calendarEnd(hour: number, duration: number, lastHour: number) {
@@ -65,18 +65,18 @@ function hourOffset(hour: number, rowHeights: number[], firstHour: number) {
   return rowsBefore + rowHeights[wholeHours]! * fraction;
 }
 
-function overlapsJob(
-  jobs: Job[],
+function overlapsTask(
+  tasks: Task[],
   moments: Moment[],
-  movingJobId: string,
+  movingTaskId: string,
   date: string,
   hour: number,
   duration: number,
 ) {
   const end = hour + Math.max(0.5, duration);
-  return [...jobs, ...moments].some((item) => {
+  return [...tasks, ...moments].some((item) => {
     if (
-      ("clientId" in item && item.id === movingJobId) ||
+      ("clientId" in item && item.id === movingTaskId) ||
       item.scheduledDate !== date ||
       item.hour === null
     )
@@ -88,14 +88,14 @@ function overlapsJob(
 
 function overlapsMoment(
   moments: Moment[],
-  jobs: Job[],
+  tasks: Task[],
   movingMomentId: string,
   date: string,
   hour: number,
   duration: number,
 ) {
   const end = hour + Math.max(0.5, duration);
-  return [...moments, ...jobs].some((item) => {
+  return [...moments, ...tasks].some((item) => {
     if (
       (!("clientId" in item) && item.id === movingMomentId) ||
       item.scheduledDate !== date ||
@@ -107,12 +107,12 @@ function overlapsMoment(
   });
 }
 
-export function JobsCalendar({
-  jobs,
-  unassignedJobs = [],
+export function TasksCalendar({
+  tasks,
+  unassignedTasks = [],
   moments,
   weekDays,
-  activeJobId,
+  activeTaskId,
   activeMomentId,
   onSelect,
   onSelectMoment,
@@ -125,24 +125,24 @@ export function JobsCalendar({
   startHour = 8,
   endHour = 17,
 }: {
-  jobs: Job[];
-  unassignedJobs?: Job[];
+  tasks: Task[];
+  unassignedTasks?: Task[];
   moments: Moment[];
   weekDays: Array<{ date: string; label: string; short: string }>;
-  activeJobId: string | null;
+  activeTaskId: string | null;
   activeMomentId: string | null;
-  onSelect: (job: Job) => void;
+  onSelect: (task: Task) => void;
   onSelectMoment: (moment: Moment) => void;
-  onToggleDone?: (job: Job) => void;
+  onToggleDone?: (task: Task) => void;
   onMove?: (
-    jobId: string,
+    taskId: string,
     date: string,
     hour: number,
     fromUnassigned?: boolean,
   ) => void;
   onMoveMoment?: (momentId: string, date: string, hour: number) => void;
   onResize?: (
-    jobId: string,
+    taskId: string,
     date: string,
     hour: number,
     duration: number,
@@ -161,14 +161,14 @@ export function JobsCalendar({
   const { theme } = useTheme();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragPreview, setDragPreview] = useState<{
-    kind: "job" | "moment" | "unassigned-job";
+    kind: "task" | "moment" | "unassigned-task";
     id: string;
     x: number;
     y: number;
   } | null>(null);
   const draggedRef = useRef(false);
   const pointerDragRef = useRef<{
-    kind: "job" | "moment" | "unassigned-job";
+    kind: "task" | "moment" | "unassigned-task";
     id: string;
     pointerId: number;
     started: boolean;
@@ -184,8 +184,8 @@ export function JobsCalendar({
     hour: number;
   } | null>(null);
   const resizeRef = useRef<{
-    item: Pick<Job, "id" | "hour" | "duration">;
-    kind: "job" | "moment";
+    item: Pick<Task, "id" | "hour" | "duration">;
+    kind: "task" | "moment";
     date: string;
     edge: "top" | "bottom";
     gridTop: number;
@@ -229,7 +229,7 @@ export function JobsCalendar({
   const lastHour = calendarHours[calendarHours.length - 1]!;
   const activeSlotHour = Math.floor((over ?? resizeSlot)?.hour ?? -1);
   const rowHeights = calendarHours.map((hour) => {
-    const hasScheduledItem = [...jobs, ...moments].some((item) => {
+    const hasScheduledItem = [...tasks, ...moments].some((item) => {
       if (item.hour === null) return false;
       return (
         item.hour < hour + 1 &&
@@ -294,9 +294,9 @@ export function JobsCalendar({
         resize.item.duration !== resize.endHour - resize.startHour
       ) {
         const overlaps =
-          resize.kind === "job"
-            ? overlapsJob(
-                jobs,
+          resize.kind === "task"
+            ? overlapsTask(
+                tasks,
                 moments,
                 resize.item.id,
                 resize.date,
@@ -305,14 +305,14 @@ export function JobsCalendar({
               )
             : overlapsMoment(
                 moments,
-                jobs,
+                tasks,
                 resize.item.id,
                 resize.date,
                 resize.item.hour!,
                 resize.item.duration,
               );
         if (!overlaps) {
-          if (resize.kind === "job") {
+          if (resize.kind === "task") {
             onResize?.(
               resize.item.id,
               resize.date,
@@ -344,7 +344,7 @@ export function JobsCalendar({
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
     };
-  }, [firstHour, jobs, lastHour, moments, onResize, onResizeMoment, rowHeights]);
+  }, [firstHour, tasks, lastHour, moments, onResize, onResizeMoment, rowHeights]);
 
   useEffect(() => {
     const columnAtPointer = (clientX: number, clientY: number) => {
@@ -401,29 +401,29 @@ export function JobsCalendar({
           firstHour,
           lastHour,
         );
-        if (drag.kind === "unassigned-job") {
-          const job = unassignedJobs.find((item) => item.id === drag.id);
+        if (drag.kind === "unassigned-task") {
+          const task = unassignedTasks.find((item) => item.id === drag.id);
           if (
-            job &&
-            !overlapsJob(jobs, moments, job.id, date, hour, job.duration)
+            task &&
+            !overlapsTask(tasks, moments, task.id, date, hour, task.duration)
           ) {
             onMove?.(drag.id, date, hour, true);
           }
-        } else if (drag.kind === "job") {
-          const job = jobs.find((item) => item.id === drag.id);
+        } else if (drag.kind === "task") {
+          const task = tasks.find((item) => item.id === drag.id);
           if (
-            job &&
-            (job.scheduledDate !== date || job.hour !== hour) &&
-            !overlapsJob(jobs, moments, job.id, date, hour, job.duration)
+            task &&
+            (task.scheduledDate !== date || task.hour !== hour) &&
+            !overlapsTask(tasks, moments, task.id, date, hour, task.duration)
           ) {
-            onMove?.(job.id, date, hour);
+            onMove?.(task.id, date, hour);
           }
         } else {
           const moment = moments.find((item) => item.id === drag.id);
           if (
             moment &&
             (moment.scheduledDate !== date || moment.hour !== hour) &&
-            !overlapsMoment(moments, jobs, moment.id, date, hour, moment.duration)
+            !overlapsMoment(moments, tasks, moment.id, date, hour, moment.duration)
           ) {
             onMoveMoment?.(moment.id, date, hour);
           }
@@ -456,7 +456,7 @@ export function JobsCalendar({
       ).detail;
       if (phase === "start") {
         pointerDragRef.current = {
-          kind: "unassigned-job",
+          kind: "unassigned-task",
           id,
           pointerId,
           started: false,
@@ -485,25 +485,25 @@ export function JobsCalendar({
     };
   }, [
     firstHour,
-    jobs,
+    tasks,
     lastHour,
     moments,
     onMove,
     onMoveMoment,
     rowHeights,
-    unassignedJobs,
+    unassignedTasks,
   ]);
 
-  const previewJob =
-    dragPreview?.kind === "job"
-      ? jobs.find((job) => job.id === dragPreview.id)
+  const previewTask =
+    dragPreview?.kind === "task"
+      ? tasks.find((task) => task.id === dragPreview.id)
       : null;
   const previewMoment =
     dragPreview?.kind === "moment"
       ? moments.find((moment) => moment.id === dragPreview.id)
       : null;
-  const previewPaint = previewJob
-    ? paintForIndex(paintIndex(previewJob.clientId), theme)
+  const previewPaint = previewTask
+    ? paintForIndex(paintIndex(previewTask.clientId), theme)
     : null;
 
   return (
@@ -560,8 +560,8 @@ export function JobsCalendar({
             ))}
           </div>
           {weekDays.map((day) => {
-            const dayJobs = jobs.filter(
-              (job) => job.scheduledDate === day.date && job.hour !== null,
+            const dayTasks = tasks.filter(
+              (task) => task.scheduledDate === day.date && task.hour !== null,
             );
             const dayMoments = moments.filter(
               (moment) =>
@@ -603,10 +603,10 @@ export function JobsCalendar({
                   const dragData =
                     draggingId ?? event.dataTransfer.getData("text/plain");
                   const [dragKind, draggedId] = dragData.split(":");
-                  const kind = draggedId ? dragKind : "job";
+                  const kind = draggedId ? dragKind : "task";
                   const id = draggedId || dragKind;
-                  const job =
-                    kind === "job" ? jobs.find((item) => item.id === id) : null;
+                  const task =
+                    kind === "task" ? tasks.find((item) => item.id === id) : null;
                   const moment =
                     kind === "moment"
                       ? moments.find((item) => item.id === id)
@@ -619,32 +619,32 @@ export function JobsCalendar({
                     lastHour,
                   );
                   if (
-                    job &&
-                    (job.scheduledDate !== day.date || job.hour !== dropHour) &&
-                    !overlapsJob(
-                      jobs,
+                    task &&
+                    (task.scheduledDate !== day.date || task.hour !== dropHour) &&
+                    !overlapsTask(
+                      tasks,
                       moments,
-                      job.id,
+                      task.id,
                       day.date,
                       dropHour,
-                      job.duration,
+                      task.duration,
                     )
                   ) {
-                    onMove?.(job.id, day.date, dropHour);
+                    onMove?.(task.id, day.date, dropHour);
                   }
-                  if (kind === "unassigned-job") {
-                    const unassignedJob = unassignedJobs.find(
+                  if (kind === "unassigned-task") {
+                    const unassignedTask = unassignedTasks.find(
                       (item) => item.id === id,
                     );
                     if (
-                      unassignedJob &&
-                      !overlapsJob(
-                        jobs,
+                      unassignedTask &&
+                      !overlapsTask(
+                        tasks,
                         moments,
-                        unassignedJob.id,
+                        unassignedTask.id,
                         day.date,
                         dropHour,
-                        unassignedJob.duration,
+                        unassignedTask.duration,
                       )
                     ) {
                       onMove?.(id, day.date, dropHour, true);
@@ -656,7 +656,7 @@ export function JobsCalendar({
                       moment.hour !== dropHour) &&
                     !overlapsMoment(
                       moments,
-                      jobs,
+                      tasks,
                       moment.id,
                       day.date,
                       dropHour,
@@ -701,23 +701,23 @@ export function JobsCalendar({
                     );
                   })}
                 </div>
-                {dayJobs.map((job) => {
+                {dayTasks.map((task) => {
                   const client = clients.find(
-                    (item) => item.id === job.clientId,
+                    (item) => item.id === task.clientId,
                   );
-                  const paint = paintForIndex(paintIndex(job.clientId), theme);
-                  const active = activeJobId === job.id;
+                  const paint = paintForIndex(paintIndex(task.clientId), theme);
+                  const active = activeTaskId === task.id;
                   const displayHour =
-                    resizePreview?.id === job.id
+                    resizePreview?.id === task.id
                       ? resizePreview.hour
-                      : job.hour!;
+                      : task.hour!;
                   const displayDuration =
-                    resizePreview?.id === job.id
+                    resizePreview?.id === task.id
                       ? resizePreview.duration
-                      : job.duration;
+                      : task.duration;
                   const span = Math.min(
-                    jobEnd({
-                      ...job,
+                    taskEnd({
+                      ...task,
                       hour: displayHour,
                       duration: displayDuration,
                     }, lastHour) - displayHour,
@@ -725,12 +725,12 @@ export function JobsCalendar({
                   );
                   return (
                     <button
-                      key={job.id}
+                      key={task.id}
                       type="button"
                       onPointerDown={(event) => {
                         if (
                           event.target instanceof Element &&
-                          event.target.closest("[data-job-done-toggle]")
+                          event.target.closest("[data-task-done-toggle]")
                         ) {
                           return;
                         }
@@ -738,14 +738,14 @@ export function JobsCalendar({
                           return;
                         }
                         pointerDragRef.current = {
-                          kind: "job",
-                          id: job.id,
+                          kind: "task",
+                          id: task.id,
                           pointerId: event.pointerId,
                           started: false,
                           startX: event.clientX,
                           startY: event.clientY,
                         };
-                        showResizeHandles(event, `job:${job.id}`);
+                        showResizeHandles(event, `task:${task.id}`);
                         event.currentTarget.setPointerCapture(event.pointerId);
                       }}
                       onClick={() => {
@@ -755,7 +755,7 @@ export function JobsCalendar({
                           return;
                         }
                         setResizeHandlesId(null);
-                        onSelect(job);
+                        onSelect(task);
                       }}
                       aria-pressed={active}
                       className={cn(
@@ -764,10 +764,10 @@ export function JobsCalendar({
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
-                        resizeHandlesId === `job:${job.id}` &&
+                        resizeHandlesId === `task:${task.id}` &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
-                        draggingId === `job:${job.id}` && "opacity-50",
-                        resizing === job.id && "z-10",
+                        draggingId === `task:${task.id}` && "opacity-50",
+                        resizing === task.id && "z-10",
                       )}
                       style={{
                         ...paint,
@@ -778,7 +778,7 @@ export function JobsCalendar({
                       }}
                     >
                       <span
-                        aria-label="Resize job start"
+                        aria-label="Resize task start"
                         data-resize-handle
                         onPointerDown={(event) => {
                           event.preventDefault();
@@ -788,26 +788,26 @@ export function JobsCalendar({
                             event.currentTarget.closest(".relative");
                           const columnTop =
                             column?.getBoundingClientRect().top ?? 0;
-                          const startHour = job.hour!;
+                          const startHour = task.hour!;
                           resizeRef.current = {
-                            item: job,
-                            kind: "job",
+                            item: task,
+                            kind: "task",
                             date: day.date,
                             edge: "top",
                             gridTop: columnTop,
                             pointerId: event.pointerId,
                             startHour,
-                            endHour: startHour + Math.max(0.5, job.duration),
+                            endHour: startHour + Math.max(0.5, task.duration),
                             snappedHour: startHour,
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
                           );
-                          setResizing(job.id);
+                          setResizing(task.id);
                         }}
                         className={cn(
                           "absolute inset-x-0 -top-11 z-30 flex h-11 cursor-ns-resize items-end justify-center transition-opacity",
-                          resizeHandlesId === `job:${job.id}`
+                          resizeHandlesId === `task:${task.id}`
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}
@@ -833,18 +833,18 @@ export function JobsCalendar({
                         />
 
                         <span
-                          data-job-done-toggle
+                          data-task-done-toggle
                           role="checkbox"
                           tabIndex={0}
-                          aria-checked={job.status === "done"}
-                          aria-label={`Mark ${job.title} as ${job.status === "done" ? "in progress" : "done"}`}
+                          aria-checked={task.status === "done"}
+                          aria-label={`Mark ${task.title} as ${task.status === "done" ? "in progress" : "done"}`}
                           onPointerDown={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
                           }}
                           onClick={(event) => {
                             event.stopPropagation();
-                            onToggleDone?.(job);
+                            onToggleDone?.(task);
                           }}
                           onKeyDown={(event) => {
                             if (event.key !== "Enter" && event.key !== " ") {
@@ -852,12 +852,12 @@ export function JobsCalendar({
                             }
                             event.preventDefault();
                             event.stopPropagation();
-                            onToggleDone?.(job);
+                            onToggleDone?.(task);
                           }}
                           className={cn(
                             "grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full border border-card/70 bg-card/55 text-transparent craft-shadow transition-colors",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70",
-                            job.status === "done" &&
+                            task.status === "done" &&
                               "bg-foreground text-background",
                           )}
                         >
@@ -866,11 +866,11 @@ export function JobsCalendar({
                       </div>
                       <span className="mt-0.5 flex w-full items-center gap-1 text-[11px] font-semibold">
                         <span className="truncate">
-                          {client?.name ?? "Client"} #{job.number}
+                          {client?.name ?? "Client"} #{task.number}
                         </span>
                       </span>
                       <span className="block w-full truncate text-[10px] font-medium opacity-75">
-                        {job.title}
+                        {task.title}
                       </span>
                       {span >= 1 && (
                         <span className="mt-auto block w-full truncate text-[10px] font-semibold opacity-75">
@@ -879,7 +879,7 @@ export function JobsCalendar({
                         </span>
                       )}
                       <span
-                        aria-label="Resize job duration"
+                        aria-label="Resize task duration"
                         data-resize-handle
                         onPointerDown={(event) => {
                           event.preventDefault();
@@ -889,27 +889,27 @@ export function JobsCalendar({
                             event.currentTarget.closest(".relative");
                           const columnTop =
                             column?.getBoundingClientRect().top ?? 0;
-                          const startHour = job.hour!;
+                          const startHour = task.hour!;
                           resizeRef.current = {
-                            item: job,
-                            kind: "job",
+                            item: task,
+                            kind: "task",
                             date: day.date,
                             edge: "bottom",
                             gridTop: columnTop,
                             pointerId: event.pointerId,
                             startHour,
-                            endHour: startHour + Math.max(0.5, job.duration),
+                            endHour: startHour + Math.max(0.5, task.duration),
                             snappedHour:
-                              startHour + Math.max(0.5, job.duration),
+                              startHour + Math.max(0.5, task.duration),
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
                           );
-                          setResizing(job.id);
+                          setResizing(task.id);
                         }}
                         className={cn(
                           "absolute inset-x-0 -bottom-11 z-30 flex h-11 cursor-ns-resize items-start justify-center transition-opacity",
-                          resizeHandlesId === `job:${job.id}`
+                          resizeHandlesId === `task:${task.id}`
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}
@@ -1120,7 +1120,7 @@ export function JobsCalendar({
           }}
         >
           <span className="block truncate text-xs font-bold">
-            {previewJob?.title ?? previewMoment?.title ?? "Unassigned job"}
+            {previewTask?.title ?? previewMoment?.title ?? "Unassigned task"}
           </span>
 
           <span className="mt-0.5 block text-[10px] font-semibold opacity-75">

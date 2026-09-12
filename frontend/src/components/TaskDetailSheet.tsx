@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { StatusPill } from "./StatusPill";
 import { GooglyEyes } from "./GooglyEyes";
-import { formatHour, type Job, type JobPayment } from "@/data/jobs";
+import { formatHour, type Task, type TaskPayment } from "@/data/tasks";
 import {
   type Expense,
   type ExpenseCategory,
@@ -24,10 +24,10 @@ import { fetchExpenseCategories, type ApiExpenseCategory } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 import { paintForIndex } from "@/data/themes";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
+import { useTasks } from "@/context/tasks-context";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
-import { AddJobDialog } from "./AddJobDialog";
+import { AddTaskDialog } from "./AddTaskDialog";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -38,35 +38,35 @@ const money = (n: number) =>
     maximumFractionDigits: 2,
   });
 
-export function JobDetailSheet({
-  job,
+export function TaskDetailSheet({
+  task,
   onOpenChange,
-  onJobAdded,
+  onTaskAdded,
 }: {
-  job: Job | null;
+  task: Task | null;
   onOpenChange: (open: boolean) => void;
-  onJobAdded?: () => void | Promise<void>;
+  onTaskAdded?: () => void | Promise<void>;
 }) {
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
-  const { expensesForJob, totalsForJobId, payments } = useJobs();
-  const client = job ? clients.find((c) => c.id === job.clientId) : null;
-  const paint = job ? paintForIndex(paintIndex(job.clientId), theme) : null;
-  const rows = job ? expensesForJob(job.id) : [];
-  const paymentRows = job
-    ? payments.filter((payment) => payment.jobId === job.id)
+  const { expensesForTask, totalsForTaskId, payments } = useTasks();
+  const client = task ? clients.find((c) => c.id === task.clientId) : null;
+  const paint = task ? paintForIndex(paintIndex(task.clientId), theme) : null;
+  const rows = task ? expensesForTask(task.id) : [];
+  const paymentRows = task
+    ? payments.filter((payment) => payment.taskId === task.id)
     : [];
-  const totals = job ? totalsForJobId(job.id) : null;
+  const totals = task ? totalsForTaskId(task.id) : null;
 
-  const day = job
-    ? new Date(`${job.scheduledDate}T00:00:00`).toLocaleDateString(undefined, {
+  const day = task
+    ? new Date(`${task.scheduledDate}T00:00:00`).toLocaleDateString(undefined, {
         weekday: "long",
         day: "numeric",
         month: "long",
       })
     : "";
-  const dueDay = job
-    ? new Date(`${job.dueDate}T00:00:00`).toLocaleDateString(undefined, {
+  const dueDay = task
+    ? new Date(`${task.dueDate}T00:00:00`).toLocaleDateString(undefined, {
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -75,14 +75,14 @@ export function JobDetailSheet({
 
   return (
     <Sheet
-      open={!!job}
+      open={!!task}
       onOpenChange={onOpenChange}
     >
       <SheetContent
         side="right"
         className="w-full overflow-y-auto border-none bg-background p-0 sm:max-w-md"
       >
-        {job && (
+        {task && (
           <div className="p-6">
             <div
               className={cn(
@@ -93,31 +93,31 @@ export function JobDetailSheet({
               <GooglyEyes />
               <SheetHeader className="items-center space-y-1 p-0">
                 <SheetTitle className="mt-3 font-display text-xl font-bold tracking-wide">
-                  {client?.name ?? "Client"} · #{job.number}
+                  {client?.name ?? "Client"} · #{task.number}
                 </SheetTitle>
               </SheetHeader>
-              <p className="text-xs font-medium opacity-80">{job.title}</p>
+              <p className="text-xs font-medium opacity-80">{task.title}</p>
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                 <StatusPill
-                  status={job.status}
+                  status={task.status}
                   className="bg-card/80"
                 />
 
-                {job.jobPriority && (
+                {task.taskPriority && (
                   <span className="inline-flex items-center rounded-full bg-card/80 px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground">
-                    {job.jobPriority.name}
+                    {task.taskPriority.name}
                   </span>
                 )}
               </div>
-              <AddJobDialog
-                job={job}
-                onJobAdded={onJobAdded}
+              <AddTaskDialog
+                task={task}
+                onTaskAdded={onTaskAdded}
                 trigger={
                   <button
                     type="button"
                     className="mt-4 inline-flex items-center gap-2 rounded-full bg-card/80 px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-card"
                   >
-                    <Pencil className="h-3.5 w-3.5" /> Edit job
+                    <Pencil className="h-3.5 w-3.5" /> Edit task
                   </button>
                 }
               />
@@ -132,9 +132,9 @@ export function JobDetailSheet({
                   Scheduled
                 </span>
                 <span className="block truncate text-sm font-semibold">
-                  {job.hour === null
+                  {task.hour === null
                     ? `${day} · Unassigned`
-                    : `${day} · ${formatHour(job.hour)}–${formatHour(job.hour + Math.max(0.5, job.duration))}`}
+                    : `${day} · ${formatHour(task.hour)}–${formatHour(task.hour + Math.max(0.5, task.duration))}`}
                 </span>
               </span>
             </div>
@@ -156,9 +156,9 @@ export function JobDetailSheet({
             </div>
 
             <AddPaymentForm
-              jobId={job.id}
-              clientId={job.clientId}
-              defaultDate={job.scheduledDate}
+              taskId={task.id}
+              clientId={task.clientId}
+              defaultDate={task.scheduledDate}
             />
 
             <section className="mt-4 rounded-3xl bg-card p-5 craft-shadow">
@@ -183,9 +183,9 @@ export function JobDetailSheet({
             </section>
 
             <AddExpenseForm
-              clientId={job.clientId}
-              jobId={job.id}
-              defaultDate={job.scheduledDate}
+              clientId={task.clientId}
+              taskId={task.id}
+              defaultDate={task.scheduledDate}
             />
 
             <section className="mt-4 rounded-3xl bg-card p-5 craft-shadow">
@@ -195,7 +195,7 @@ export function JobDetailSheet({
 
               {rows.length === 0 ? (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  No expenses on this job yet.
+                  No expenses on this task yet.
                 </p>
               ) : (
                 <ul className="mt-3 space-y-2.5">
@@ -243,7 +243,7 @@ function Total({
 }
 
 function ExpenseRow({ expense }: { expense: Expense }) {
-  const { updateExpense, removeExpense } = useJobs();
+  const { updateExpense, removeExpense } = useTasks();
 
   return (
     <li className="rounded-2xl bg-secondary/70 px-3.5 py-3">
@@ -293,8 +293,8 @@ function ExpenseRow({ expense }: { expense: Expense }) {
   );
 }
 
-function PaymentRow({ payment }: { payment: JobPayment }) {
-  const { updatePayment, removePayment } = useJobs();
+function PaymentRow({ payment }: { payment: TaskPayment }) {
+  const { updatePayment, removePayment } = useTasks();
 
   return (
     <li className="rounded-2xl bg-secondary/70 px-3.5 py-3">
@@ -340,15 +340,15 @@ function PaymentRow({ payment }: { payment: JobPayment }) {
 }
 
 function AddPaymentForm({
-  jobId,
+  taskId,
   clientId,
   defaultDate,
 }: {
-  jobId: string;
+  taskId: string;
   clientId: string;
   defaultDate: string;
 }) {
-  const { addPayment } = useJobs();
+  const { addPayment } = useTasks();
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(defaultDate);
@@ -360,7 +360,7 @@ function AddPaymentForm({
     if (!label.trim() || !Number.isFinite(value) || value <= 0) return;
     await addPayment({
       clientId,
-      jobId,
+      taskId,
       label: label.trim(),
       amount: Math.round(value * 100) / 100,
       date: date || defaultDate,
@@ -431,14 +431,14 @@ function AddPaymentForm({
 
 function AddExpenseForm({
   clientId,
-  jobId,
+  taskId,
   defaultDate,
 }: {
   clientId: string;
-  jobId: string;
+  taskId: string;
   defaultDate: string;
 }) {
-  const { addExpense } = useJobs();
+  const { addExpense } = useTasks();
   const categoriesQuery = useQuery(
     cachedQueryOptions("statuses", {
       queryKey: queryKeys.statuses("expense-categories"),
@@ -463,7 +463,7 @@ function AddExpenseForm({
     if (!label.trim() || !Number.isFinite(value) || value <= 0) return;
     await addExpense({
       clientId,
-      jobId,
+      taskId,
       label: label.trim(),
       amount: Math.round(value * 100) / 100,
       date: date || defaultDate,

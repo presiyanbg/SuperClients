@@ -1,13 +1,13 @@
-export type JobStatus = string;
+export type TaskStatus = string;
 
-export type Job = {
+export type Task = {
   id: string;
   clientId: string;
-  /** Per-client job number, e.g. #1, #2 */
+  /** Per-client task number, e.g. #1, #2 */
   number: number;
   title: string;
   info?: string;
-  status: JobStatus;
+  status: TaskStatus;
   /** Planned work date, ISO yyyy-mm-dd. */
   scheduledDate: string;
   /** Deadline, ISO yyyy-mm-dd. */
@@ -17,28 +17,28 @@ export type Job = {
   /** Length in hours (1 = a single block). Clamped to the end of the day. */
   duration: number;
   overworkWarning?: boolean;
-  jobGroupId?: string | null;
-  jobGroup?: JobGroup | null;
-  jobPriorityId?: string | null;
-  jobPriority?: JobPriority | null;
+  taskGroupId?: string | null;
+  taskGroup?: TaskGroup | null;
+  taskPriorityId?: string | null;
+  taskPriority?: TaskPriority | null;
 };
 
-export type JobPriority = {
+export type TaskPriority = {
   id: string;
   name: string;
   sortOrder: number;
 };
 
-export type JobGroup = {
+export type TaskGroup = {
   id: string;
   title: string;
   quantity: number;
 };
 
-export type JobPayment = {
+export type TaskPayment = {
   id: string;
   clientId: string;
-  jobId: string | null;
+  taskId: string | null;
   label: string;
   amount: number;
   date: string;
@@ -103,7 +103,7 @@ export function isoWeekKey(dateString: string) {
   return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
-export const demoJobs: Job[] = [
+export const demoTasks: Task[] = [
   {
     id: "j1",
     clientId: "c1",

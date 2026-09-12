@@ -50,7 +50,7 @@ function StatisticsPage() {
   const hasActivity =
     statistics &&
     (statistics.total_clients > 0 ||
-      statistics.total_jobs > 0 ||
+      statistics.total_tasks > 0 ||
       statistics.total_payments > 0 ||
       statistics.total_expenses > 0);
 
@@ -110,8 +110,8 @@ function StatisticsPage() {
               tint="bg-sage/45"
             />
             <StatCard
-              label="Jobs"
-              value={String(statistics.total_jobs)}
+              label="Tasks"
+              value={String(statistics.total_tasks)}
               icon={ClipboardList}
               tint="bg-amber-soft/45"
             />
@@ -145,7 +145,7 @@ function StatisticsPage() {
                 No activity in {year}
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Add clients, jobs, payments, or expenses to see your yearly
+                Add clients, tasks, payments, or expenses to see your yearly
                 picture.
               </p>
             </div>

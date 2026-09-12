@@ -85,7 +85,7 @@ export interface StatisticsMonth {
 export interface Statistics {
   year: number;
   total_clients: number;
-  total_jobs: number;
+  total_tasks: number;
   total_payments: number;
   total_revenue: number;
   total_expenses: number;
@@ -169,21 +169,21 @@ export async function deleteStatus(id: string) {
   return await api.del(`/v1/client-statuses/${id}`);
 }
 
-export async function fetchJobPriorities() {
-  const res = await api.get("/v1/job-priorities");
+export async function fetchTaskPriorities() {
+  const res = await api.get("/v1/task-priorities");
   return res?.data || res || [];
 }
 
-export async function createJobPriority(payload: Pick<ApiStatus, "name">) {
-  const res = await api.post("/v1/job-priorities", payload);
+export async function createTaskPriority(payload: Pick<ApiStatus, "name">) {
+  const res = await api.post("/v1/task-priorities", payload);
   return res?.data || res;
 }
 
-export async function updateJobPriority(
+export async function updateTaskPriority(
   id: string,
   payload: Partial<Pick<ApiStatus, "name" | "sortOrder">>,
 ) {
-  const res = await api.patch(`/v1/job-priorities/${id}`, {
+  const res = await api.patch(`/v1/task-priorities/${id}`, {
     ...payload,
     ...(payload.sortOrder === undefined
       ? {}
@@ -192,8 +192,8 @@ export async function updateJobPriority(
   return res?.data || res;
 }
 
-export async function deleteJobPriority(id: string) {
-  return await api.del(`/v1/job-priorities/${id}`);
+export async function deleteTaskPriority(id: string) {
+  return await api.del(`/v1/task-priorities/${id}`);
 }
 
 export type ApiExpenseCategory = {
@@ -255,7 +255,7 @@ export async function fetchPaymentsForMonth(month: string) {
 
 export async function createPayment(payload: {
   client_id: string;
-  job_id?: string | null;
+  task_id?: string | null;
   label: string;
   amount: number;
   date?: string;
@@ -318,12 +318,12 @@ export async function restoreClient(id: string) {
   return res?.data || res;
 }
 
-export async function fetchJobs() {
-  const res = await api.get("/v1/jobs");
+export async function fetchTasks() {
+  const res = await api.get("/v1/tasks");
   return res?.data || res || [];
 }
 
-export async function fetchJobsPage(
+export async function fetchTasksPage(
   page: number,
   clientId?: string,
   dueMonth?: string,
@@ -337,78 +337,78 @@ export async function fetchJobsPage(
     ? `&scheduled_month=${encodeURIComponent(scheduledMonth)}`
     : "";
   const res = await api.get(
-    `/v1/jobs?page=${page}${clientQuery}${dueMonthQuery}${scheduledMonthQuery}`,
+    `/v1/tasks?page=${page}${clientQuery}${dueMonthQuery}${scheduledMonthQuery}`,
   );
   return {
-    jobs: res?.data || [],
+    tasks: res?.data || [],
     lastPage: res?.meta?.last_page || 1,
     total: res?.meta?.total || 0,
   };
 }
 
-export async function fetchCalendarJobs(week: string) {
-  const res = await api.get(`/v1/jobs/calendar?week=${week}`);
+export async function fetchCalendarTasks(week: string) {
+  const res = await api.get(`/v1/tasks/calendar?week=${week}`);
   return res?.data || res || [];
 }
 
-export async function fetchCalendarJobsRange(from: string, to: string) {
-  const res = await api.get(`/v1/jobs/calendar?from=${from}&to=${to}`);
+export async function fetchCalendarTasksRange(from: string, to: string) {
+  const res = await api.get(`/v1/tasks/calendar?from=${from}&to=${to}`);
   return res?.data || res || [];
 }
 
-export async function fetchUnassignedJobs(page: number) {
-  const res = await api.get(`/v1/jobs/unassigned?page=${page}`);
+export async function fetchUnassignedTasks(page: number) {
+  const res = await api.get(`/v1/tasks/unassigned?page=${page}`);
   return {
-    jobs: res?.data || [],
+    tasks: res?.data || [],
     currentPage: res?.meta?.current_page || page,
     lastPage: res?.meta?.last_page || 1,
     total: res?.meta?.total || 0,
   };
 }
 
-export async function createJob(payload: {
+export async function createTask(payload: {
   client_id: string;
   number: number;
   title: string;
   info?: string;
   status?: "not_started" | "in_progress" | "done";
-  job_priority_id?: string;
+  task_priority_id?: string;
   scheduled_date: string;
   due_date: string;
   hour?: number | null;
   duration?: number;
 }) {
-  const res = await api.post("/v1/jobs", payload);
+  const res = await api.post("/v1/tasks", payload);
   return res?.data || res;
 }
 
-export async function createJobGroup(payload: {
+export async function createTaskGroup(payload: {
   client_id: string;
   title: string;
   quantity: number;
   distribute_due_dates?: boolean;
   info?: string;
   status?: "not_started" | "in_progress" | "done";
-  job_priority_id?: string;
+  task_priority_id?: string;
   scheduled_date: string;
   due_date: string;
   hour?: number | null;
   duration?: number;
 }) {
-  const res = await api.post("/v1/jobs/group", payload);
+  const res = await api.post("/v1/tasks/group", payload);
   return res?.data || res;
 }
 
-export async function updateJobApi(
+export async function updateTaskApi(
   id: string,
-  payload: Partial<Parameters<typeof createJob>[0]>,
+  payload: Partial<Parameters<typeof createTask>[0]>,
 ) {
-  const res = await api.patch(`/v1/jobs/${id}`, payload);
+  const res = await api.patch(`/v1/tasks/${id}`, payload);
   return res?.data || res;
 }
 
-export async function deleteJobApi(id: string) {
-  return await api.del(`/v1/jobs/${id}`);
+export async function deleteTaskApi(id: string) {
+  return await api.del(`/v1/tasks/${id}`);
 }
 
 export type MomentPayload = {
@@ -471,7 +471,7 @@ export async function fetchExpensesForMonth(month: string) {
 
 export async function createExpense(payload: {
   client_id: string;
-  job_id?: string | null;
+  task_id?: string | null;
   label: string;
   amount: number;
   date: string;
@@ -509,21 +509,21 @@ export async function updateUser(payload: {
   return await api.put("/v1/user", payload);
 }
 
-export async function patchJobDateApi(id: string, scheduledDate: string) {
-  const res = await api.patch(`/v1/jobs/${id}/date`, {
+export async function patchTaskDateApi(id: string, scheduledDate: string) {
+  const res = await api.patch(`/v1/tasks/${id}/date`, {
     scheduled_date: scheduledDate,
   });
   return res?.data || res;
 }
 
-export async function patchJobScheduleApi(
+export async function patchTaskScheduleApi(
   id: string,
   scheduledDate: string,
   hour: number,
   duration?: number,
   fromUnassigned = false,
 ) {
-  const res = await api.patch(`/v1/jobs/${id}/schedule`, {
+  const res = await api.patch(`/v1/tasks/${id}/schedule`, {
     scheduled_date: scheduledDate,
     hour,
     ...(duration === undefined ? {} : { duration }),

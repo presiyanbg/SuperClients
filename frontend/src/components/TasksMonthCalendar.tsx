@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { useClients } from "@/context/clients-context";
-import { formatHour, type Job } from "@/data/jobs";
+import { formatHour, type Task } from "@/data/tasks";
 import type { Moment } from "@/data/moments";
 
 const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -11,22 +11,22 @@ function isoDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-export function JobsMonthCalendar({
+export function TasksMonthCalendar({
   month,
-  jobs,
+  tasks,
   moments,
-  activeJobId,
+  activeTaskId,
   activeMomentId,
   onSelect,
   onSelectMoment,
   onScroll,
 }: {
   month: string;
-  jobs: Job[];
+  tasks: Task[];
   moments: Moment[];
-  activeJobId: string | null;
+  activeTaskId: string | null;
   activeMomentId: string | null;
-  onSelect: (job: Job) => void;
+  onSelect: (task: Task) => void;
   onSelectMoment: (moment: Moment) => void;
   onScroll?: () => void;
 }) {
@@ -60,7 +60,7 @@ export function JobsMonthCalendar({
         <div className="mt-2 grid grid-cols-7 gap-2">
           {days.map((date) => {
             const inMonth = date.startsWith(month);
-            const dayJobs = jobs.filter((job) => job.scheduledDate === date);
+            const dayTasks = tasks.filter((task) => task.scheduledDate === date);
             const dayMoments = moments.filter(
               (moment) => moment.scheduledDate === date,
             );
@@ -77,28 +77,28 @@ export function JobsMonthCalendar({
                 </span>
 
                 <div className="mt-1 space-y-1">
-                  {dayJobs.map((job) => {
+                  {dayTasks.map((task) => {
                     const client = clients.find(
-                      (item) => item.id === job.clientId,
+                      (item) => item.id === task.clientId,
                     );
                     const paint = paintForIndex(
-                      paintIndex(job.clientId),
+                      paintIndex(task.clientId),
                       theme,
                     );
                     return (
                       <button
-                        key={job.id}
+                        key={task.id}
                         type="button"
-                        onClick={() => onSelect(job)}
+                        onClick={() => onSelect(task)}
                         className={cn(
                           "block w-full truncate rounded-lg px-1.5 py-1 text-left text-[10px] font-semibold transition-transform hover:-translate-y-px",
-                          activeJobId === job.id && "ring-2 ring-ring/60",
+                          activeTaskId === task.id && "ring-2 ring-ring/60",
                         )}
                         style={paint}
                       >
-                        {job.hour === null
+                        {task.hour === null
                           ? "Unscheduled"
-                          : formatHour(job.hour)}{" "}
+                          : formatHour(task.hour)}{" "}
                         {client?.name ?? "Client"}
                       </button>
                     );

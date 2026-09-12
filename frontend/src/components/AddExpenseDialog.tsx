@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useJobs } from "@/context/jobs-context";
+import { useTasks } from "@/context/tasks-context";
 import { useClients } from "@/context/clients-context";
 import { type Expense, type ExpenseCategory } from "@/data/expenses";
 import { fetchExpenseCategories, type ApiExpenseCategory } from "@/lib/api";
@@ -27,15 +27,15 @@ function getToday() {
 
 export function AddExpenseDialog({
   expense,
-  jobTitle,
+  taskTitle,
   trigger,
 }: {
   expense?: Expense;
-  jobTitle?: string;
+  taskTitle?: string;
   trigger?: React.ReactNode;
 }) {
   const { clients } = useClients();
-  const { jobs, addExpense, updateExpense } = useJobs();
+  const { tasks, addExpense, updateExpense } = useTasks();
   const categoriesQuery = useQuery(
     cachedQueryOptions("statuses", {
       queryKey: queryKeys.statuses("expense-categories"),
@@ -45,7 +45,7 @@ export function AddExpenseDialog({
   const categories = (categoriesQuery.data || []) as ApiExpenseCategory[];
   const [open, setOpen] = useState(false);
   const [clientId, setClientId] = useState("");
-  const [jobId, setJobId] = useState("");
+  const [taskId, setTaskId] = useState("");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(getToday);
@@ -56,22 +56,22 @@ export function AddExpenseDialog({
   useEffect(() => {
     if (!open) return;
     setClientId(expense?.clientId || "");
-    setJobId(expense?.jobId || "");
+    setTaskId(expense?.taskId || "");
     setLabel(expense?.label || "");
     setAmount(expense ? String(expense.amount) : "");
     setDate(expense?.date || getToday());
     setCategory(expense?.category || categories[0]?.name || "materials");
     setStatus(expense?.status || "due");
-  }, [open, expense, jobs, categories]);
+  }, [open, expense, tasks, categories]);
 
-  const clientJobs = jobs.filter((item) => item.clientId === clientId);
-  const job = jobs.find((item) => item.id === jobId);
+  const clientTasks = tasks.filter((item) => item.clientId === clientId);
+  const task = tasks.find((item) => item.id === taskId);
 
   useEffect(() => {
-    if (!expense && jobId && !clientJobs.some((item) => item.id === jobId)) {
-      setJobId("");
+    if (!expense && taskId && !clientTasks.some((item) => item.id === taskId)) {
+      setTaskId("");
     }
-  }, [clientId, clientJobs, expense, jobId]);
+  }, [clientId, clientTasks, expense, taskId]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -96,7 +96,7 @@ export function AddExpenseDialog({
       if (expense) {
         await updateExpense(expense.id, data);
       } else {
-        await addExpense({ clientId, jobId: jobId || null, ...data });
+        await addExpense({ clientId, taskId: taskId || null, ...data });
       }
       setOpen(false);
     } finally {
@@ -142,8 +142,8 @@ export function AddExpenseDialog({
           </DialogTitle>
           <DialogDescription>
             {expense
-              ? `Update this expense for ${jobTitle || job?.title || "the client"}.`
-              : "Record an expense for a client, with an optional job."}
+              ? `Update this expense for ${taskTitle || task?.title || "the client"}.`
+              : "Record an expense for a client, with an optional task."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -170,15 +170,15 @@ export function AddExpenseDialog({
               ))}
             </select>
           </Field>
-          <Field label="Job">
+          <Field label="Task">
             <select
               disabled={!!expense}
               className={fieldClass}
-              value={jobId}
-              onChange={(event) => setJobId(event.target.value)}
+              value={taskId}
+              onChange={(event) => setTaskId(event.target.value)}
             >
-              <option value="">No specific job</option>
-              {clientJobs.map((item) => (
+              <option value="">No specific task</option>
+              {clientTasks.map((item) => (
                 <option
                   key={item.id}
                   value={item.id}

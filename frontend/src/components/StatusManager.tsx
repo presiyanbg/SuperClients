@@ -4,13 +4,13 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { DialogLoader } from "@/components/DialogLoader";
 import {
   createStatus,
-  createJobPriority,
+  createTaskPriority,
   deleteStatus,
-  deleteJobPriority,
+  deleteTaskPriority,
   fetchClientStatuses,
-  fetchJobPriorities,
+  fetchTaskPriorities,
   updateStatus,
-  updateJobPriority,
+  updateTaskPriority,
   type ApiStatus,
 } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
@@ -29,13 +29,13 @@ type StatusManagerProps = {
 
 export function StatusManager({ priority = false }: StatusManagerProps) {
   const queryClient = useQueryClient();
-  const collection = priority ? "job-priorities" : "client-statuses";
-  const label = priority ? "job priority" : "client status";
-  const pluralLabel = priority ? "Job Priorities" : "Client Statuses";
-  const fetchItems = priority ? fetchJobPriorities : fetchClientStatuses;
-  const createItem = priority ? createJobPriority : createStatus;
-  const updateItem = priority ? updateJobPriority : updateStatus;
-  const deleteItem = priority ? deleteJobPriority : deleteStatus;
+  const collection = priority ? "task-priorities" : "client-statuses";
+  const label = priority ? "task priority" : "client status";
+  const pluralLabel = priority ? "Task Priorities" : "Client Statuses";
+  const fetchItems = priority ? fetchTaskPriorities : fetchClientStatuses;
+  const createItem = priority ? createTaskPriority : createStatus;
+  const updateItem = priority ? updateTaskPriority : updateStatus;
+  const deleteItem = priority ? deleteTaskPriority : deleteStatus;
   const statusesQuery = useQuery(
     cachedQueryOptions("statuses", {
       queryKey: queryKeys.statuses(collection),
@@ -134,7 +134,7 @@ export function StatusManager({ priority = false }: StatusManagerProps) {
       </h2>
 
       <p className="mt-1 text-sm text-muted-foreground">
-        Create and order the {priority ? "priorities used only by your jobs." : "statuses used only by your clients."}
+        Create and order the {priority ? "priorities used only by your tasks." : "statuses used only by your clients."}
       </p>
 
       <div className="mt-4 flex gap-2">
@@ -219,7 +219,7 @@ export function StatusManager({ priority = false }: StatusManagerProps) {
             </DialogTitle>
 
             <DialogDescription>
-              Update the {priority ? "priority text used by your jobs." : "status text used by your clients."}
+              Update the {priority ? "priority text used by your tasks." : "status text used by your clients."}
             </DialogDescription>
           </DialogHeader>
 

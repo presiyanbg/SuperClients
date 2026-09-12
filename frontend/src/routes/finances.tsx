@@ -22,8 +22,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
-import { type JobPayment } from "@/data/jobs";
+import { useTasks } from "@/context/tasks-context";
+import { type TaskPayment } from "@/data/tasks";
 import { type Expense } from "@/data/expenses";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
@@ -54,14 +54,14 @@ export const Route = createFileRoute("/finances")({
 type LedgerRow = {
   id: string;
   label: string;
-  jobLabel: string;
+  taskLabel: string;
   amount: number;
   date: string;
   paid: boolean;
   clientId: string;
   clientName: string;
   kind: "payment" | "expense";
-  payment?: JobPayment;
+  payment?: TaskPayment;
   expense?: Expense;
   expenseId?: string;
 };
@@ -70,8 +70,8 @@ type ApiFinanceRow = {
   id: string;
   clientId?: string;
   client_id?: string;
-  jobId?: string | null;
-  job_id?: string | null;
+  taskId?: string | null;
+  task_id?: string | null;
   label?: string;
   amount?: number | string;
   date?: string;
@@ -81,8 +81,8 @@ type ApiFinanceRow = {
 
 function FinancesPage() {
   const { clients, paintIndex } = useClients();
-  const { jobs, updateExpense, updatePayment, removeExpense, removePayment } =
-    useJobs();
+  const { tasks, updateExpense, updatePayment, removeExpense, removePayment } =
+    useTasks();
   const { theme } = useTheme();
   const [selectedMonth, setSelectedMonth] = useState(() =>
     new Date().toISOString().slice(0, 7),
@@ -119,11 +119,11 @@ function FinancesPage() {
   const paymentRows: LedgerRow[] = payments.map((payment) => ({
     id: `pay-${payment.id}`,
     label: payment.label || "Payment",
-    jobLabel: (() => {
-      const job = jobs.find(
-        (item) => item.id === (payment.jobId || payment.job_id),
+    taskLabel: (() => {
+      const task = tasks.find(
+        (item) => item.id === (payment.taskId || payment.task_id),
       );
-      return job ? `#${job.number} · ${job.title}` : "No job linked";
+      return task ? `#${task.number} · ${task.title}` : "No task linked";
     })(),
     amount: Number(payment.amount) || 0,
     date: payment.date || "",
@@ -137,7 +137,7 @@ function FinancesPage() {
     payment: {
       id: payment.id,
       clientId: payment.clientId || payment.client_id || "",
-      jobId: payment.jobId ?? payment.job_id ?? null,
+      taskId: payment.taskId ?? payment.task_id ?? null,
       label: payment.label || "Payment",
       amount: Number(payment.amount) || 0,
       date: payment.date || "",
@@ -147,8 +147,8 @@ function FinancesPage() {
   }));
 
   const expenseRows: LedgerRow[] = expenses.map((expense) => {
-    const job = jobs.find(
-      (item) => item.id === (expense.jobId || expense.job_id),
+    const task = tasks.find(
+      (item) => item.id === (expense.taskId || expense.task_id),
     );
     const client = clients.find(
       (item) => item.id === (expense.clientId || expense.client_id),
@@ -156,7 +156,7 @@ function FinancesPage() {
     return {
         id: `exp-${expense.id}`,
         label: expense.label || "Expense",
-        jobLabel: job ? `#${job.number} · ${job.title}` : "No job linked",
+        taskLabel: task ? `#${task.number} · ${task.title}` : "No task linked",
         amount: Number(expense.amount) || 0,
         date: expense.date || "",
         paid: expense.status === "paid",
@@ -166,7 +166,7 @@ function FinancesPage() {
         expense: {
           id: expense.id,
           clientId: expense.clientId || expense.client_id || "",
-          jobId: expense.jobId ?? expense.job_id ?? null,
+          taskId: expense.taskId ?? expense.task_id ?? null,
           label: expense.label || "Expense",
           amount: Number(expense.amount) || 0,
           date: expense.date || "",
@@ -212,7 +212,7 @@ function FinancesPage() {
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold">{row.label}</span>
           <span className="block truncate text-[11px] text-muted-foreground">
-            {row.clientName} · {row.jobLabel} · {row.date}
+            {row.clientName} · {row.taskLabel} · {row.date}
           </span>
         </span>
       </div>
@@ -246,8 +246,8 @@ function FinancesPage() {
             {row.expense && (
               <AddExpenseDialog
                 expense={row.expense}
-                jobTitle={
-                  jobs.find((job) => job.id === row.expense?.jobId)?.title
+                taskTitle={
+                  tasks.find((task) => task.id === row.expense?.taskId)?.title
                 }
               />
             )}
@@ -265,7 +265,7 @@ function FinancesPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete expense?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently remove “{row.label}” from the job.
+                    This will permanently remove “{row.label}” from the task.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

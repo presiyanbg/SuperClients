@@ -1,28 +1,28 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  type Job,
-  type JobPayment,
-  type JobPriority,
-  type JobStatus,
-} from "@/data/jobs";
+  type Task,
+  type TaskPayment,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/data/tasks";
 import {
-  totalsForJob,
+  totalsForTask,
   type Expense,
-  type JobExpenseTotals,
+  type TaskExpenseTotals,
 } from "@/data/expenses";
 import {
-  fetchJobs,
+  fetchTasks,
   fetchExpenses,
   fetchPayments,
   createExpense,
   updateExpenseApi,
   deleteExpenseApi,
-  patchJobScheduleApi,
-  createJob,
-  createJobGroup,
-  updateJobApi,
-  deleteJobApi,
+  patchTaskScheduleApi,
+  createTask,
+  createTaskGroup,
+  updateTaskApi,
+  deleteTaskApi,
   createPayment,
   updatePaymentApi,
   deletePaymentApi,
@@ -30,20 +30,20 @@ import {
 import {
   cachedQueryOptions,
   invalidateDeletedResourceQueries,
-  invalidateJobQueries,
+  invalidateTaskQueries,
   invalidateStatisticsQueries,
   queryKeys,
 } from "@/lib/query-cache";
 import { toast } from "sonner";
 
-type ApiJob = {
+type ApiTask = {
   id: string;
   clientId?: string;
   client_id?: string;
   number?: number;
   title?: string;
   info?: string;
-  status?: JobStatus;
+  status?: TaskStatus;
   scheduledDate?: string;
   scheduled_date?: string;
   date?: string;
@@ -51,12 +51,12 @@ type ApiJob = {
   due_date?: string;
   hour?: number | string | null;
   duration?: number;
-  jobGroupId?: string | null;
-  job_group_id?: string | null;
-  jobGroup?: Job["jobGroup"];
-  jobPriorityId?: string | null;
-  job_priority_id?: string | null;
-  jobPriority?: JobPriority | null;
+  taskGroupId?: string | null;
+  task_group_id?: string | null;
+  taskGroup?: Task["taskGroup"];
+  taskPriorityId?: string | null;
+  task_priority_id?: string | null;
+  taskPriority?: TaskPriority | null;
   overworkWarning?: boolean;
 };
 
@@ -64,8 +64,8 @@ type ApiExpense = {
   id: string;
   clientId?: string;
   client_id?: string;
-  jobId?: string | null;
-  job_id?: string | null;
+  taskId?: string | null;
+  task_id?: string | null;
   label?: string;
   amount?: number | string;
   date?: string;
@@ -77,69 +77,69 @@ type ApiPayment = {
   id: string;
   clientId?: string;
   client_id?: string;
-  jobId?: string | null;
-  job_id?: string | null;
+  taskId?: string | null;
+  task_id?: string | null;
   label?: string;
   amount?: number | string;
   date?: string;
   status?: "due" | "paid";
 };
 
-type JobsContextValue = {
-  jobs: Job[];
+type TasksContextValue = {
+  tasks: Task[];
   expenses: Expense[];
-  payments: JobPayment[];
+  payments: TaskPayment[];
   loading: boolean;
-  moveJob: (
-    jobId: string,
+  moveTask: (
+    taskId: string,
     date: string,
     hour: number,
     fromUnassigned?: boolean,
   ) => Promise<void>;
-  resizeJob: (
-    jobId: string,
+  resizeTask: (
+    taskId: string,
     date: string,
     hour: number,
     duration: number,
   ) => Promise<void>;
-  addJob: (
-    job: Omit<Job, "id" | "number"> & { number: number },
+  addTask: (
+    task: Omit<Task, "id" | "number"> & { number: number },
   ) => Promise<void>;
-  addJobGroup: (
-    job: Omit<Job, "id" | "number"> & {
+  addTaskGroup: (
+    task: Omit<Task, "id" | "number"> & {
       quantity: number;
       distributeDueDates?: boolean;
     },
   ) => Promise<void>;
-  updateJob: (job: Job) => Promise<void>;
-  removeJob: (id: string) => Promise<void>;
+  updateTask: (task: Task) => Promise<void>;
+  removeTask: (id: string) => Promise<void>;
 
-  expensesForJob: (jobId: string) => Expense[];
-  totalsForJobId: (jobId: string) => JobExpenseTotals;
-  jobsForClient: (clientId: string) => Job[];
+  expensesForTask: (taskId: string) => Expense[];
+  totalsForTaskId: (taskId: string) => TaskExpenseTotals;
+  tasksForClient: (clientId: string) => Task[];
   addExpense: (expense: Omit<Expense, "id">) => Promise<void>;
   updateExpense: (
     id: string,
-    patch: Partial<Omit<Expense, "id" | "jobId">>,
+    patch: Partial<Omit<Expense, "id" | "taskId">>,
   ) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
-  addPayment: (payment: Omit<JobPayment, "id">) => Promise<void>;
+  addPayment: (payment: Omit<TaskPayment, "id">) => Promise<void>;
   updatePayment: (
     id: string,
-    patch: Partial<Omit<JobPayment, "id" | "clientId" | "jobId">>,
+    patch: Partial<Omit<TaskPayment, "id" | "clientId" | "taskId">>,
   ) => Promise<void>;
   removePayment: (id: string) => Promise<void>;
   refreshData: () => Promise<void>;
 };
 
-const JobsContext = createContext<JobsContextValue | null>(null);
+const TasksContext = createContext<TasksContextValue | null>(null);
 
-function normalizeJob(j: ApiJob): Job {
+function normalizeTask(j: ApiTask): Task {
   return {
     id: j.id,
     clientId: j.clientId || j.client_id || "",
     number: j.number || 1,
-    title: j.title || "Untitled Job",
+    title: j.title || "Untitled Task",
     info: j.info || "",
     status: j.status || "not_started",
     scheduledDate:
@@ -153,16 +153,16 @@ function normalizeJob(j: ApiJob): Job {
       "2026-08-03",
     hour: j.hour == null ? null : Number(j.hour),
     duration: j.duration ?? 1,
-    jobGroupId: j.jobGroupId || j.job_group_id || null,
-    jobGroup: j.jobGroup || null,
-    jobPriorityId: j.jobPriorityId || j.job_priority_id || null,
-    jobPriority: j.jobPriority || null,
+    taskGroupId: j.taskGroupId || j.task_group_id || null,
+    taskGroup: j.taskGroup || null,
+    taskPriorityId: j.taskPriorityId || j.task_priority_id || null,
+    taskPriority: j.taskPriority || null,
     overworkWarning: j.overworkWarning,
   };
 }
 
-function showOverworkWarning(job: ApiJob | undefined) {
-  if (job?.overworkWarning) {
+function showOverworkWarning(task: ApiTask | undefined) {
+  if (task?.overworkWarning) {
     toast.warning("This day is now over your daily work-hours limit.");
   }
 }
@@ -171,7 +171,7 @@ function normalizeExpense(e: ApiExpense): Expense {
   return {
     id: e.id,
     clientId: e.clientId || e.client_id || "",
-    jobId: e.jobId ?? e.job_id ?? null,
+    taskId: e.taskId ?? e.task_id ?? null,
     label: e.label || "Expense",
     amount:
       typeof e.amount === "number"
@@ -183,11 +183,11 @@ function normalizeExpense(e: ApiExpense): Expense {
   };
 }
 
-function normalizePayment(p: ApiPayment): JobPayment {
+function normalizePayment(p: ApiPayment): TaskPayment {
   return {
     id: p.id,
     clientId: p.clientId || p.client_id || "",
-    jobId: p.jobId ?? p.job_id ?? null,
+    taskId: p.taskId ?? p.task_id ?? null,
     label: p.label || "Payment",
     amount:
       typeof p.amount === "number"
@@ -199,7 +199,7 @@ function normalizePayment(p: ApiPayment): JobPayment {
   };
 }
 
-export function JobsProvider({
+export function TasksProvider({
   children,
   enabled = true,
 }: {
@@ -207,17 +207,17 @@ export function JobsProvider({
   enabled?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const shouldLoadJobs =
+  const shouldLoadTasks =
     typeof window === "undefined" ||
-    !["/jobs", "/calendar"].includes(window.location.pathname);
+    !["/tasks", "/calendar"].includes(window.location.pathname);
   const shouldLoadFinanceData =
     typeof window === "undefined" ||
     !["/dashboard", "/finances"].includes(window.location.pathname);
-  const jobsQuery = useQuery(
-    cachedQueryOptions("jobs", {
-      queryKey: queryKeys.jobs.all,
-      queryFn: fetchJobs,
-      enabled: enabled && shouldLoadJobs,
+  const tasksQuery = useQuery(
+    cachedQueryOptions("tasks", {
+      queryKey: queryKeys.tasks.all,
+      queryFn: fetchTasks,
+      enabled: enabled && shouldLoadTasks,
     }),
   );
   const expensesQuery = useQuery(
@@ -234,23 +234,23 @@ export function JobsProvider({
       enabled: enabled && shouldLoadFinanceData,
     }),
   );
-  const jobs: Job[] = useMemo(
-    () => (jobsQuery.data || []).map(normalizeJob),
-    [jobsQuery.data],
+  const tasks: Task[] = useMemo(
+    () => (tasksQuery.data || []).map(normalizeTask),
+    [tasksQuery.data],
   );
   const expenses: Expense[] = useMemo(
     () => (expensesQuery.data || []).map(normalizeExpense),
     [expensesQuery.data],
   );
-  const payments: JobPayment[] = useMemo(
+  const payments: TaskPayment[] = useMemo(
     () => (paymentsQuery.data || []).map(normalizePayment),
     [paymentsQuery.data],
   );
   const loading =
     (enabled &&
-      shouldLoadJobs &&
-      jobsQuery.isPending &&
-      jobsQuery.data === undefined) ||
+      shouldLoadTasks &&
+      tasksQuery.isPending &&
+      tasksQuery.data === undefined) ||
     (enabled &&
       shouldLoadFinanceData &&
       expensesQuery.isPending &&
@@ -260,9 +260,9 @@ export function JobsProvider({
       paymentsQuery.isPending &&
       paymentsQuery.data === undefined);
 
-  const updateJobs = (updater: (current: Job[]) => Job[]) => {
-    queryClient.setQueryData<Job[]>(queryKeys.jobs.all, (current = []) =>
-      updater(current.map(normalizeJob)),
+  const updateTasks = (updater: (current: Task[]) => Task[]) => {
+    queryClient.setQueryData<Task[]>(queryKeys.tasks.all, (current = []) =>
+      updater(current.map(normalizeTask)),
     );
   };
   const updateExpenses = (updater: (current: Expense[]) => Expense[]) => {
@@ -270,15 +270,15 @@ export function JobsProvider({
       updater(current.map(normalizeExpense)),
     );
   };
-  const updatePayments = (updater: (current: JobPayment[]) => JobPayment[]) => {
-    queryClient.setQueryData<JobPayment[]>(queryKeys.payments, (current = []) =>
+  const updatePayments = (updater: (current: TaskPayment[]) => TaskPayment[]) => {
+    queryClient.setQueryData<TaskPayment[]>(queryKeys.payments, (current = []) =>
       updater(current.map(normalizePayment)),
     );
   };
 
   const refreshData = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.expenses }),
       queryClient.invalidateQueries({ queryKey: queryKeys.payments }),
     ]);
@@ -287,7 +287,7 @@ export function JobsProvider({
   const addExpense = async (expenseData: Omit<Expense, "id">) => {
     const created = await createExpense({
       client_id: expenseData.clientId,
-      job_id: expenseData.jobId,
+      task_id: expenseData.taskId,
       label: expenseData.label,
       amount: expenseData.amount,
       date: expenseData.date,
@@ -304,7 +304,7 @@ export function JobsProvider({
 
   const updateExpense = async (
     id: string,
-    patch: Partial<Omit<Expense, "id" | "jobId">>,
+    patch: Partial<Omit<Expense, "id" | "taskId">>,
   ) => {
     updateExpenses((prev) =>
       prev.map((e) => (e.id === id ? { ...e, ...patch } : e)),
@@ -338,10 +338,10 @@ export function JobsProvider({
     }
   };
 
-  const addPayment = async (paymentData: Omit<JobPayment, "id">) => {
+  const addPayment = async (paymentData: Omit<TaskPayment, "id">) => {
     const created = await createPayment({
       client_id: paymentData.clientId,
-      job_id: paymentData.jobId,
+      task_id: paymentData.taskId,
       label: paymentData.label,
       amount: paymentData.amount,
       date: paymentData.date,
@@ -372,7 +372,7 @@ export function JobsProvider({
 
   const updatePayment = async (
     id: string,
-    patch: Partial<Omit<JobPayment, "id" | "clientId" | "jobId">>,
+    patch: Partial<Omit<TaskPayment, "id" | "clientId" | "taskId">>,
   ) => {
     updatePayments((prev) =>
       prev.map((payment) =>
@@ -393,16 +393,16 @@ export function JobsProvider({
     }
   };
 
-  const moveJob = async (
-    jobId: string,
+  const moveTask = async (
+    taskId: string,
     date: string,
     hour: number,
     fromUnassigned = false,
   ) => {
-    const previous = jobs.find((job) => job.id === jobId);
-    updateJobs((prev) =>
+    const previous = tasks.find((task) => task.id === taskId);
+    updateTasks((prev) =>
       prev.map((j) =>
-        j.id === jobId
+        j.id === taskId
           ? {
               ...j,
               scheduledDate: date,
@@ -416,8 +416,8 @@ export function JobsProvider({
       ),
     );
     try {
-      const updated = await patchJobScheduleApi(
-        jobId,
+      const updated = await patchTaskScheduleApi(
+        taskId,
         date,
         hour,
         undefined,
@@ -426,125 +426,125 @@ export function JobsProvider({
       showOverworkWarning(updated);
     } catch {
       if (previous) {
-        updateJobs((prev) =>
-          prev.map((job) => (job.id === jobId ? previous : job)),
+        updateTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? previous : task)),
         );
       }
-      throw new Error("Unable to move job.");
+      throw new Error("Unable to move task.");
     }
-    await invalidateJobQueries(queryClient);
+    await invalidateTaskQueries(queryClient);
     await invalidateStatisticsQueries(queryClient);
   };
 
-  const resizeJob = async (
-    jobId: string,
+  const resizeTask = async (
+    taskId: string,
     date: string,
     hour: number,
     duration: number,
   ) => {
-    const previous = jobs.find((job) => job.id === jobId);
-    updateJobs((prev) =>
-      prev.map((job) =>
-        job.id === jobId
-          ? { ...job, scheduledDate: date, hour, duration }
-          : job,
+    const previous = tasks.find((task) => task.id === taskId);
+    updateTasks((prev) =>
+      prev.map((task) =>
+        task.id === taskId
+          ? { ...task, scheduledDate: date, hour, duration }
+          : task,
       ),
     );
     try {
-      const updated = await patchJobScheduleApi(jobId, date, hour, duration);
+      const updated = await patchTaskScheduleApi(taskId, date, hour, duration);
       showOverworkWarning(updated);
     } catch {
       if (previous) {
-        updateJobs((prev) =>
-          prev.map((job) => (job.id === jobId ? previous : job)),
+        updateTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? previous : task)),
         );
       }
-      throw new Error("Unable to resize job.");
+      throw new Error("Unable to resize task.");
     }
-    await invalidateJobQueries(queryClient);
+    await invalidateTaskQueries(queryClient);
     await invalidateStatisticsQueries(queryClient);
   };
 
-  const addJob = async (
-    jobData: Omit<Job, "id" | "number"> & { number: number },
+  const addTask = async (
+    taskData: Omit<Task, "id" | "number"> & { number: number },
   ) => {
-    const created = await createJob({
-      client_id: jobData.clientId,
-      number: jobData.number,
-      title: jobData.title,
-      info: jobData.info,
-      status: jobData.status as "not_started" | "in_progress" | "done",
-      job_priority_id: jobData.jobPriorityId || undefined,
-      scheduled_date: jobData.scheduledDate,
-      due_date: jobData.dueDate,
-      hour: jobData.hour,
-      duration: jobData.duration,
+    const created = await createTask({
+      client_id: taskData.clientId,
+      number: taskData.number,
+      title: taskData.title,
+      info: taskData.info,
+      status: taskData.status as "not_started" | "in_progress" | "done",
+      task_priority_id: taskData.taskPriorityId || undefined,
+      scheduled_date: taskData.scheduledDate,
+      due_date: taskData.dueDate,
+      hour: taskData.hour,
+      duration: taskData.duration,
     });
     if (created?.id)
-      updateJobs((prev) => [...prev, normalizeJob({ ...created, ...jobData })]);
+      updateTasks((prev) => [...prev, normalizeTask({ ...created, ...taskData })]);
     showOverworkWarning(created);
-    await invalidateJobQueries(queryClient);
+    await invalidateTaskQueries(queryClient);
     await invalidateStatisticsQueries(queryClient);
   };
 
-  const addJobGroup = async (
-    jobData: Omit<Job, "id" | "number"> & {
+  const addTaskGroup = async (
+    taskData: Omit<Task, "id" | "number"> & {
       quantity: number;
       distributeDueDates?: boolean;
     },
   ) => {
-    const created = await createJobGroup({
-      client_id: jobData.clientId,
-      title: jobData.title,
-      quantity: jobData.quantity,
-      distribute_due_dates: jobData.distributeDueDates,
-      info: jobData.info,
-      status: jobData.status as "not_started" | "in_progress" | "done",
-      job_priority_id: jobData.jobPriorityId || undefined,
-      scheduled_date: jobData.scheduledDate,
-      due_date: jobData.dueDate,
-      hour: jobData.hour,
-      duration: jobData.duration,
+    const created = await createTaskGroup({
+      client_id: taskData.clientId,
+      title: taskData.title,
+      quantity: taskData.quantity,
+      distribute_due_dates: taskData.distributeDueDates,
+      info: taskData.info,
+      status: taskData.status as "not_started" | "in_progress" | "done",
+      task_priority_id: taskData.taskPriorityId || undefined,
+      scheduled_date: taskData.scheduledDate,
+      due_date: taskData.dueDate,
+      hour: taskData.hour,
+      duration: taskData.duration,
     });
     if (Array.isArray(created))
-      updateJobs((prev) => [...prev, ...created.map(normalizeJob)]);
-    if (Array.isArray(created) && created.some((job) => job.overworkWarning)) {
+      updateTasks((prev) => [...prev, ...created.map(normalizeTask)]);
+    if (Array.isArray(created) && created.some((task) => task.overworkWarning)) {
       toast.warning("This day is now over your daily work-hours limit.");
     }
-    await invalidateJobQueries(queryClient);
+    await invalidateTaskQueries(queryClient);
     await invalidateStatisticsQueries(queryClient);
   };
 
-  const updateJob = async (jobData: Job) => {
-    const updated = await updateJobApi(jobData.id, {
-      client_id: jobData.clientId,
-      number: jobData.number,
-      title: jobData.title,
-      info: jobData.info,
-      status: jobData.status as "not_started" | "in_progress" | "done",
-      job_priority_id: jobData.jobPriorityId || undefined,
-      scheduled_date: jobData.scheduledDate,
-      due_date: jobData.dueDate,
-      hour: jobData.hour,
-      duration: jobData.duration,
+  const updateTask = async (taskData: Task) => {
+    const updated = await updateTaskApi(taskData.id, {
+      client_id: taskData.clientId,
+      number: taskData.number,
+      title: taskData.title,
+      info: taskData.info,
+      status: taskData.status as "not_started" | "in_progress" | "done",
+      task_priority_id: taskData.taskPriorityId || undefined,
+      scheduled_date: taskData.scheduledDate,
+      due_date: taskData.dueDate,
+      hour: taskData.hour,
+      duration: taskData.duration,
     });
     if (updated?.id)
-      updateJobs((prev) =>
-        prev.map((job) =>
-          job.id === jobData.id
-            ? normalizeJob({ ...updated, ...jobData })
-            : job,
+      updateTasks((prev) =>
+        prev.map((task) =>
+          task.id === taskData.id
+            ? normalizeTask({ ...updated, ...taskData })
+            : task,
         ),
       );
     showOverworkWarning(updated);
-    await invalidateJobQueries(queryClient);
+    await invalidateTaskQueries(queryClient);
   };
 
-  const removeJob = async (id: string) => {
-    updateJobs((prev) => prev.filter((job) => job.id !== id));
+  const removeTask = async (id: string) => {
+    updateTasks((prev) => prev.filter((task) => task.id !== id));
     try {
-      await deleteJobApi(id);
-      await invalidateJobQueries(queryClient);
+      await deleteTaskApi(id);
+      await invalidateTaskQueries(queryClient);
       await invalidateStatisticsQueries(queryClient);
       await invalidateDeletedResourceQueries(queryClient, [
         queryKeys.expenses,
@@ -557,21 +557,21 @@ export function JobsProvider({
     }
   };
 
-  const value = useMemo<JobsContextValue>(
+  const value = useMemo<TasksContextValue>(
     () => ({
-      jobs,
+      tasks,
       expenses,
       payments,
       loading,
-      moveJob,
-      resizeJob,
-      addJob,
-      addJobGroup,
-      updateJob,
-      removeJob,
-      expensesForJob: (jobId) => expenses.filter((e) => e.jobId === jobId),
-      totalsForJobId: (jobId) => totalsForJob(expenses, jobId),
-      jobsForClient: (clientId) => jobs.filter((j) => j.clientId === clientId),
+      moveTask,
+      resizeTask,
+      addTask,
+      addTaskGroup,
+      updateTask,
+      removeTask,
+      expensesForTask: (taskId) => expenses.filter((e) => e.taskId === taskId),
+      totalsForTaskId: (taskId) => totalsForTask(expenses, taskId),
+      tasksForClient: (clientId) => tasks.filter((j) => j.clientId === clientId),
       addExpense,
       updateExpense,
       removeExpense,
@@ -580,14 +580,14 @@ export function JobsProvider({
       removePayment,
       refreshData,
     }),
-    [jobs, expenses, payments, loading],
+    [tasks, expenses, payments, loading],
   );
 
-  return <JobsContext.Provider value={value}>{children}</JobsContext.Provider>;
+  return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;
 }
 
-export function useJobs() {
-  const ctx = useContext(JobsContext);
-  if (!ctx) throw new Error("useJobs must be used inside JobsProvider");
+export function useTasks() {
+  const ctx = useContext(TasksContext);
+  if (!ctx) throw new Error("useTasks must be used inside TasksProvider");
   return ctx;
 }

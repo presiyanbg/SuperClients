@@ -170,7 +170,7 @@ export function ClientsProvider({
     );
     await invalidateDeletedResourceQueries(queryClient, [
       ["clients"],
-      ["jobs"],
+      ["tasks"],
       queryKeys.expenses,
       queryKeys.payments,
       ["finance"],

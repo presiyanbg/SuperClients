@@ -2,38 +2,38 @@ import { cn } from "@/lib/utils";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
-import { formatHour, type Job } from "@/data/jobs";
+import { useTasks } from "@/context/tasks-context";
+import { formatHour, type Task } from "@/data/tasks";
 import { GooglyEyes } from "./GooglyEyes";
 import { StatusPill } from "./StatusPill";
 
-export function JobStickCard({
-  job,
+export function TaskStickCard({
+  task,
   active,
   onSelect,
   showPriorityAndDueDate = false,
   compact = false,
 }: {
-  job: Job;
+  task: Task;
   active: boolean;
-  onSelect: (job: Job) => void;
+  onSelect: (task: Task) => void;
   showPriorityAndDueDate?: boolean;
   compact?: boolean;
 }) {
   const { clients, paintIndex } = useClients();
-  const { jobs, totalsForJobId } = useJobs();
+  const { tasks, totalsForTaskId } = useTasks();
   const { theme } = useTheme();
-  const totals = totalsForJobId(job.id);
-  const client = clients.find((c) => c.id === job.clientId);
-  const paint = paintForIndex(paintIndex(job.clientId), theme);
-  const groupedJobs = !compact && job.jobGroupId
-    ? jobs.filter((item) => item.jobGroupId === job.jobGroupId)
+  const totals = totalsForTaskId(task.id);
+  const client = clients.find((c) => c.id === task.clientId);
+  const paint = paintForIndex(paintIndex(task.clientId), theme);
+  const groupedTasks = !compact && task.taskGroupId
+    ? tasks.filter((item) => item.taskGroupId === task.taskGroupId)
     : [];
-  const completedCount = groupedJobs.filter(
+  const completedCount = groupedTasks.filter(
     (item) => item.status === "completed",
   ).length;
 
-  const day = new Date(`${job.scheduledDate}T00:00:00`).toLocaleDateString(
+  const day = new Date(`${task.scheduledDate}T00:00:00`).toLocaleDateString(
     undefined,
     {
       weekday: "short",
@@ -41,7 +41,7 @@ export function JobStickCard({
       month: "short",
     },
   );
-  const dueDate = new Date(`${job.dueDate}T00:00:00`).toLocaleDateString(
+  const dueDate = new Date(`${task.dueDate}T00:00:00`).toLocaleDateString(
     undefined,
     {
       day: "numeric",
@@ -52,9 +52,9 @@ export function JobStickCard({
   return (
     <button
       type="button"
-      onClick={() => onSelect(job)}
+      onClick={() => onSelect(task)}
       aria-pressed={active}
-      aria-label={`Job number ${job.number} for ${client?.name ?? "client"}`}
+      aria-label={`Task number ${task.number} for ${client?.name ?? "client"}`}
       className={cn(
         "group relative flex h-full shrink-0 snap-start flex-col items-center overflow-hidden",
         compact ? "w-36" : showPriorityAndDueDate ? "w-52" : "w-40",
@@ -83,7 +83,7 @@ export function JobStickCard({
           compact ? "mt-0.5 text-[10px]" : "mt-0.5 text-xs",
         )}
       >
-        #{job.number}
+        #{task.number}
       </p>
       <p
         className={cn(
@@ -91,11 +91,11 @@ export function JobStickCard({
           compact ? "mt-1 line-clamp-2 text-[9px]" : "mt-1 text-[11px]",
         )}
       >
-        {job.jobGroup?.title ?? job.title}
+        {task.taskGroup?.title ?? task.title}
       </p>
-      {!compact && job.jobGroup && (
+      {!compact && task.taskGroup && (
         <p className="text-[10px] font-semibold opacity-65">
-          {completedCount}/{job.jobGroup.quantity} complete
+          {completedCount}/{task.taskGroup.quantity} complete
         </p>
       )}
       <div
@@ -106,19 +106,19 @@ export function JobStickCard({
       >
         {!showPriorityAndDueDate && (
           <StatusPill
-            status={job.status}
+            status={task.status}
             className="bg-card/85"
           />
         )}
 
-        {showPriorityAndDueDate && job.jobPriority && (
+        {showPriorityAndDueDate && task.taskPriority && (
           <span
             className={cn(
               "inline-flex items-center rounded-full bg-card/85 font-semibold tracking-wide text-foreground",
               compact ? "max-w-full px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[11px]",
             )}
           >
-            {job.jobPriority.name}
+            {task.taskPriority.name}
           </span>
         )}
 
@@ -135,9 +135,9 @@ export function JobStickCard({
       </div>
       {!showPriorityAndDueDate && (
         <p className="mt-auto pt-3 text-[11px] font-semibold opacity-80">
-          {job.hour === null
+          {task.hour === null
             ? `${day} · Unassigned`
-            : `${day} · ${formatHour(job.hour)}`}
+            : `${day} · ${formatHour(task.hour)}`}
         </p>
       )}
       {!compact && totals.spend > 0 && (

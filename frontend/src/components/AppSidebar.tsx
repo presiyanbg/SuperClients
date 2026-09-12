@@ -32,7 +32,7 @@ const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
   { title: "Clients", url: "/clients", icon: Users },
   { title: "Calendar", url: "/calendar", icon: CalendarClock },
-  { title: "Jobs", url: "/jobs", icon: ClipboardList },
+  { title: "Tasks", url: "/tasks", icon: ClipboardList },
   { title: "Finances", url: "/finances", icon: Wallet },
   { title: "Statistics", url: "/statistics", icon: ChartNoAxesCombined },
   { title: "Settings", url: "/settings", icon: Settings },

@@ -14,12 +14,12 @@ import { PageShell } from "@/components/PageShell";
 import { StatCard } from "@/components/StatCard";
 import { StickCard } from "@/components/StickCard";
 import { ClientDetailSheet } from "@/components/ClientDetailSheet";
-import { JobDetailSheet } from "@/components/JobDetailSheet";
+import { TaskDetailSheet } from "@/components/TaskDetailSheet";
 import { StatusPill } from "@/components/StatusPill";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
+import { useTasks } from "@/context/tasks-context";
 import type { Client } from "@/data/clients";
-import type { Job } from "@/data/jobs";
+import type { Task } from "@/data/tasks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchExpensesForMonth, fetchPaymentsForMonth } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
@@ -46,9 +46,9 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const { clients, loading: clientsLoading } = useClients();
-  const { jobs, loading: jobsLoading } = useJobs();
+  const { tasks, loading: tasksLoading } = useTasks();
   const [selected, setSelected] = useState<Client | null>(null);
-  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
   const month = new Date().toISOString().slice(0, 7);
 
@@ -74,14 +74,14 @@ function Dashboard() {
   const financeLoading =
     !hasMounted || (financeQuery.isPending && financeQuery.data === undefined);
 
-  const jobsThisMonth = jobs.filter((job) =>
-    job.scheduledDate.startsWith(month),
+  const tasksThisMonth = tasks.filter((task) =>
+    task.scheduledDate.startsWith(month),
   ).length;
   const today = new Date().toLocaleDateString("en-CA");
-  const overdueJobs = jobs.filter(
-    (job) =>
-      job.dueDate < today &&
-      !["completed", "done"].includes(job.status.toLowerCase()),
+  const overdueTasks = tasks.filter(
+    (task) =>
+      task.dueDate < today &&
+      !["completed", "done"].includes(task.status.toLowerCase()),
   ).length;
   const unpaidPayments = payments
     .filter((payment) => payment.status !== "paid")
@@ -94,8 +94,8 @@ function Dashboard() {
     0,
   );
   const monthRevenue = paidPayments - monthExpenses;
-  const dueJobs = jobs
-    .filter((job) => job.dueDate <= today)
+  const dueTasks = tasks
+    .filter((task) => task.dueDate <= today)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 10);
 
@@ -104,7 +104,7 @@ function Dashboard() {
       title="Dashboard"
       subtitle="A quick look at your craft table today."
     >
-      {clientsLoading || jobsLoading || financeLoading ? (
+      {clientsLoading || tasksLoading || financeLoading ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 7 }).map((_, index) => (
             <Skeleton
@@ -123,14 +123,14 @@ function Dashboard() {
             tint="bg-sage/45"
           />
           <StatCard
-            label="Jobs this month"
-            value={`${jobsThisMonth}`}
+            label="Tasks this month"
+            value={`${tasksThisMonth}`}
             icon={Hammer}
             tint="bg-amber-soft/45"
           />
           <StatCard
-            label="Overdue jobs"
-            value={`${overdueJobs}`}
+            label="Overdue tasks"
+            value={`${overdueTasks}`}
             icon={Wallet}
             tint="bg-rose/45"
           />
@@ -168,14 +168,14 @@ function Dashboard() {
           </h2>
 
           <Link
-            to="/jobs"
+            to="/tasks"
             className="inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-semibold craft-shadow"
           >
-            All jobs <ArrowRight className="h-3.5 w-3.5" />
+            All tasks <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {jobsLoading ? (
+        {tasksLoading ? (
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <Skeleton
@@ -185,21 +185,21 @@ function Dashboard() {
               />
             ))}
           </div>
-        ) : dueJobs.length === 0 ? (
+        ) : dueTasks.length === 0 ? (
           <p className="mt-6 rounded-[1.75rem] bg-card px-5 py-4 text-sm text-muted-foreground craft-shadow">
             No work is due yet.
           </p>
         ) : (
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {dueJobs.map((job) => {
-              const client = clients.find((item) => item.id === job.clientId);
-              const isOverdue = job.dueDate < today;
+            {dueTasks.map((task) => {
+              const client = clients.find((item) => item.id === task.clientId);
+              const isOverdue = task.dueDate < today;
 
               return (
                 <button
-                  key={job.id}
+                  key={task.id}
                   type="button"
-                  onClick={() => setSelectedJob(job)}
+                  onClick={() => setSelectedTask(task)}
                   className="flex min-w-0 items-center gap-3 rounded-[1.75rem] bg-card px-4 py-3 text-left craft-shadow transition-transform hover:-translate-y-0.5 hover:craft-shadow-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose/50 text-foreground">
@@ -208,16 +208,16 @@ function Dashboard() {
 
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-display text-sm font-bold tracking-wide">
-                      {client?.name ?? "Client"} #{job.number}
+                      {client?.name ?? "Client"} #{task.number}
                     </span>
 
                     <span className="block truncate text-xs text-muted-foreground">
-                      {job.jobGroup?.title ?? job.title}
+                      {task.taskGroup?.title ?? task.title}
                     </span>
                   </span>
 
                   <span className="flex shrink-0 flex-col items-end gap-1">
-                    <StatusPill status={job.status} />
+                    <StatusPill status={task.status} />
 
                     <span className="text-[10px] font-bold tracking-wide text-destructive uppercase">
                       {isOverdue ? "Overdue" : "Due today"}
@@ -272,9 +272,9 @@ function Dashboard() {
         onOpenChange={(o) => !o && setSelected(null)}
       />
 
-      <JobDetailSheet
-        job={selectedJob}
-        onOpenChange={(open) => !open && setSelectedJob(null)}
+      <TaskDetailSheet
+        task={selectedTask}
+        onOpenChange={(open) => !open && setSelectedTask(null)}
       />
     </PageShell>
   );

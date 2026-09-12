@@ -3,25 +3,25 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
-import { JobsCalendar } from "@/components/JobsCalendar";
-import { JobsMonthCalendar } from "@/components/JobsMonthCalendar";
-import { JobStickCard } from "@/components/JobStickCard";
-import { JobDetailSheet } from "@/components/JobDetailSheet";
-import { AddJobDialog } from "@/components/AddJobDialog";
+import { TasksCalendar } from "@/components/TasksCalendar";
+import { TasksMonthCalendar } from "@/components/TasksMonthCalendar";
+import { TaskStickCard } from "@/components/TaskStickCard";
+import { TaskDetailSheet } from "@/components/TaskDetailSheet";
+import { AddTaskDialog } from "@/components/AddTaskDialog";
 import { AddMomentDialog } from "@/components/AddMomentDialog";
-import { useJobs } from "@/context/jobs-context";
+import { useTasks } from "@/context/tasks-context";
 import { useAuth } from "@/context/auth-context";
 import {
-  fetchCalendarJobsRange,
-  fetchUnassignedJobs,
+  fetchCalendarTasksRange,
+  fetchUnassignedTasks,
   getMomentsRange,
   createMoment,
   deleteMoment,
   updateMoment,
-  updateJobApi,
+  updateTaskApi,
   type MomentPayload,
 } from "@/lib/api";
-import { getCurrentWeekStart, getWeekDays, type Job } from "@/data/jobs";
+import { getCurrentWeekStart, getWeekDays, type Task } from "@/data/tasks";
 import type { Moment } from "@/data/moments";
 import {
   Pagination,
@@ -76,20 +76,20 @@ export const Route = createFileRoute("/calendar")({
       { title: "Calendar — Stickly Client Manager" },
       {
         name: "description",
-        content: "A weekly working-hours calendar of scheduled jobs.",
+        content: "A weekly working-hours calendar of scheduled tasks.",
       },
       { property: "og:title", content: "Calendar — Stickly Client Manager" },
       {
         property: "og:description",
-        content: "Schedule jobs across the week.",
+        content: "Schedule tasks across the week.",
       },
     ],
   }),
-  component: JobsPage,
+  component: TasksPage,
 });
 
-function JobsPage() {
-  const { moveJob, resizeJob } = useJobs();
+function TasksPage() {
+  const { moveTask, resizeTask } = useTasks();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [hasMounted, setHasMounted] = useState(false);
@@ -98,11 +98,11 @@ function JobsPage() {
   const [view, setView] = useState<CalendarView>("week");
   const [isExpanded, setIsExpanded] = useState(false);
   const [unassignedPage, setUnassignedPage] = useState(1);
-  const [activeJobId, setActiveJobId] = useState<string | null>(null);
-  const [detailJob, setDetailJob] = useState<Job | null>(null);
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [detailTask, setDetailTask] = useState<Task | null>(null);
   const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
   const [overworkBlocked, setOverworkBlocked] = useState(false);
-  const draggedUnassignedJobRef = useRef<string | null>(null);
+  const draggedUnassignedTaskRef = useRef<string | null>(null);
   const weekStart = getCurrentWeekStart(
     new Date(`${selectedWeekStart}T12:00:00`),
   );
@@ -131,13 +131,13 @@ function JobsPage() {
       : view === "month"
         ? { from: `${month}-01`, to: dateFromTimestamp(monthEnd(month)) }
         : { from: weekStart, to: addDays(weekStart, 4) };
-  const calendarQueryKey = queryKeys.jobs.calendarRange(range.from, range.to);
+  const calendarQueryKey = queryKeys.tasks.calendarRange(range.from, range.to);
   const momentsQueryKey = queryKeys.momentsRange(range.from, range.to);
   const visibleDays = view === "day" ? [selectedDay] : selectedWeekDays;
-  const calendarJobsQuery = useQuery(
+  const calendarTasksQuery = useQuery(
     cachedQueryOptions("calendar", {
       queryKey: calendarQueryKey,
-      queryFn: () => fetchCalendarJobsRange(range.from, range.to),
+      queryFn: () => fetchCalendarTasksRange(range.from, range.to),
     }),
   );
   const momentsQuery = useQuery(
@@ -148,18 +148,18 @@ function JobsPage() {
   );
   const unassignedQuery = useQuery(
     cachedQueryOptions("calendar", {
-      queryKey: queryKeys.jobs.unassigned(unassignedPage),
-      queryFn: () => fetchUnassignedJobs(unassignedPage),
+      queryKey: queryKeys.tasks.unassigned(unassignedPage),
+      queryFn: () => fetchUnassignedTasks(unassignedPage),
     }),
   );
-  const calendarJobs: Job[] = calendarJobsQuery.data || [];
+  const calendarTasks: Task[] = calendarTasksQuery.data || [];
   const calendarMoments: Moment[] = momentsQuery.data || [];
-  const unassignedJobs: Job[] = unassignedQuery.data?.jobs || [];
+  const unassignedTasks: Task[] = unassignedQuery.data?.tasks || [];
   const unassignedLastPage = unassignedQuery.data?.lastPage || 1;
   const unassignedTotal = unassignedQuery.data?.total || 0;
   const calendarLoading =
     !hasMounted ||
-    (calendarJobsQuery.isPending && calendarJobsQuery.data === undefined) ||
+    (calendarTasksQuery.isPending && calendarTasksQuery.data === undefined) ||
     (momentsQuery.isPending && momentsQuery.data === undefined);
   const unassignedLoading =
     !hasMounted ||
@@ -169,8 +169,8 @@ function JobsPage() {
     setHasMounted(true);
   }, []);
 
-  const updateCalendarJobs = (updater: (current: Job[]) => Job[]) => {
-    queryClient.setQueryData<Job[]>(calendarQueryKey, (current = []) =>
+  const updateCalendarTasks = (updater: (current: Task[]) => Task[]) => {
+    queryClient.setQueryData<Task[]>(calendarQueryKey, (current = []) =>
       updater(current),
     );
   };
@@ -179,44 +179,44 @@ function JobsPage() {
       updater(current),
     );
   };
-  const updateUnassignedJobs = (updater: (current: Job[]) => Job[]) => {
-    queryClient.setQueryData<Awaited<ReturnType<typeof fetchUnassignedJobs>>>(
-      queryKeys.jobs.unassigned(unassignedPage),
+  const updateUnassignedTasks = (updater: (current: Task[]) => Task[]) => {
+    queryClient.setQueryData<Awaited<ReturnType<typeof fetchUnassignedTasks>>>(
+      queryKeys.tasks.unassigned(unassignedPage),
       (current) => ({
         ...(current || {
-          jobs: [],
+          tasks: [],
           currentPage: unassignedPage,
           lastPage: 1,
           total: 0,
         }),
-        jobs: updater(current?.jobs || []),
+        tasks: updater(current?.tasks || []),
       }),
     );
   };
   const exceedsDailyWorkLimit = (
-    jobId: string,
+    taskId: string,
     date: string,
     duration: number,
   ) => {
-    const scheduledHours = calendarJobs
+    const scheduledHours = calendarTasks
       .filter(
-        (job) =>
-          job.id !== jobId && job.scheduledDate === date && job.hour !== null,
+        (task) =>
+          task.id !== taskId && task.scheduledDate === date && task.hour !== null,
       )
-      .reduce((total, job) => total + Math.max(0.5, job.duration), 0);
+      .reduce((total, task) => total + Math.max(0.5, task.duration), 0);
     return scheduledHours + Math.max(0.5, duration) > maxDailyWorkHours;
   };
   const refreshCalendar = async () => {
     await Promise.all([
-      calendarJobsQuery.refetch(),
+      calendarTasksQuery.refetch(),
       momentsQuery.refetch(),
       unassignedQuery.refetch(),
     ]);
   };
 
-  const select = (job: Job) => {
-    setActiveJobId(job.id);
-    setDetailJob(job);
+  const select = (task: Task) => {
+    setActiveTaskId(task.id);
+    setDetailTask(task);
   };
 
   const selectMoment = (moment: Moment) => {
@@ -224,108 +224,108 @@ function JobsPage() {
   };
 
   const move = (
-    jobId: string,
+    taskId: string,
     date: string,
     hour: number,
     fromUnassigned = false,
   ) => {
-    const job = [...calendarJobs, ...unassignedJobs].find(
-      (item) => item.id === jobId,
+    const task = [...calendarTasks, ...unassignedTasks].find(
+      (item) => item.id === taskId,
     );
-    if (!job) return;
-    if (exceedsDailyWorkLimit(jobId, date, job.duration)) {
+    if (!task) return;
+    if (exceedsDailyWorkLimit(taskId, date, task.duration)) {
       setOverworkBlocked(true);
       return;
     }
-    const previousCalendar = calendarJobs;
-    const previousUnassigned = unassignedJobs;
-    const movedJob = {
-      ...job,
+    const previousCalendar = calendarTasks;
+    const previousUnassigned = unassignedTasks;
+    const movedTask = {
+      ...task,
       scheduledDate: date,
       hour,
       status:
-        fromUnassigned && job.status === "not_started"
+        fromUnassigned && task.status === "not_started"
           ? "in_progress"
-          : job.status,
+          : task.status,
     };
     void queryClient.cancelQueries({
       queryKey: calendarQueryKey,
     });
     void queryClient.cancelQueries({
-      queryKey: queryKeys.jobs.unassigned(unassignedPage),
+      queryKey: queryKeys.tasks.unassigned(unassignedPage),
     });
-    updateCalendarJobs((current) => {
-      const hasJob = current.some((item) => item.id === jobId);
-      return hasJob
-        ? current.map((item) => (item.id === jobId ? movedJob : item))
-        : [...current, movedJob];
+    updateCalendarTasks((current) => {
+      const hasTask = current.some((item) => item.id === taskId);
+      return hasTask
+        ? current.map((item) => (item.id === taskId ? movedTask : item))
+        : [...current, movedTask];
     });
-    updateUnassignedJobs((current) =>
-      current.filter((item) => item.id !== jobId),
+    updateUnassignedTasks((current) =>
+      current.filter((item) => item.id !== taskId),
     );
-    void moveJob(jobId, date, hour, fromUnassigned).catch(() => {
-      updateCalendarJobs(() => previousCalendar);
-      updateUnassignedJobs(() => previousUnassigned);
-      toast.error("Couldn’t move the job. It has been restored.");
+    void moveTask(taskId, date, hour, fromUnassigned).catch(() => {
+      updateCalendarTasks(() => previousCalendar);
+      updateUnassignedTasks(() => previousUnassigned);
+      toast.error("Couldn’t move the task. It has been restored.");
     });
-    setActiveJobId(jobId);
+    setActiveTaskId(taskId);
   };
 
   const resize = (
-    jobId: string,
+    taskId: string,
     date: string,
     hour: number,
     duration: number,
   ) => {
-    if (exceedsDailyWorkLimit(jobId, date, duration)) {
+    if (exceedsDailyWorkLimit(taskId, date, duration)) {
       setOverworkBlocked(true);
       return;
     }
-    const previousCalendar = calendarJobs;
+    const previousCalendar = calendarTasks;
     void queryClient.cancelQueries({
       queryKey: calendarQueryKey,
     });
-    updateCalendarJobs((current) =>
+    updateCalendarTasks((current) =>
       current.map((item) =>
-        item.id === jobId
+        item.id === taskId
           ? { ...item, scheduledDate: date, hour, duration }
           : item,
       ),
     );
-    void resizeJob(jobId, date, hour, duration).catch(() => {
-      updateCalendarJobs(() => previousCalendar);
-      toast.error("Couldn’t resize the job. It has been restored.");
+    void resizeTask(taskId, date, hour, duration).catch(() => {
+      updateCalendarTasks(() => previousCalendar);
+      toast.error("Couldn’t resize the task. It has been restored.");
     });
-    setActiveJobId(jobId);
+    setActiveTaskId(taskId);
   };
 
-  const toggleDone = (job: Job) => {
-    if (job.hour === null) return;
+  const toggleDone = (task: Task) => {
+    if (task.hour === null) return;
 
-    const previousCalendar = calendarJobs;
-    const previousDetailJob = detailJob;
-    const status = job.status === "done" ? "in_progress" : "done";
+    const previousCalendar = calendarTasks;
+    const previousDetailTask = detailTask;
+    const status = task.status === "done" ? "in_progress" : "done";
 
     void queryClient.cancelQueries({
       queryKey: calendarQueryKey,
     });
-    updateCalendarJobs((current) =>
-      current.map((item) => (item.id === job.id ? { ...item, status } : item)),
+    updateCalendarTasks((current) =>
+      current.map((item) => (item.id === task.id ? { ...item, status } : item)),
     );
-    setDetailJob((current) =>
-      current?.id === job.id ? { ...current, status } : current,
+    setDetailTask((current) =>
+      current?.id === task.id ? { ...current, status } : current,
     );
 
-    void updateJobApi(job.id, { status })
+    void updateTaskApi(task.id, { status })
       .then(() =>
         queryClient.invalidateQueries({
           queryKey: calendarQueryKey,
         }),
       )
       .catch(() => {
-        updateCalendarJobs(() => previousCalendar);
-        setDetailJob(previousDetailJob);
-        toast.error("Couldn’t update the job status. It has been restored.");
+        updateCalendarTasks(() => previousCalendar);
+        setDetailTask(previousDetailTask);
+        toast.error("Couldn’t update the task status. It has been restored.");
       });
   };
 
@@ -491,7 +491,7 @@ function JobsPage() {
         }
       >
         <section
-          aria-label="Job calendar"
+          aria-label="Task calendar"
           className="relative flex min-h-0 min-w-0 flex-col"
         >
           <div
@@ -521,9 +521,9 @@ function JobsPage() {
               )}
             </button>
 
-            <AddJobDialog
+            <AddTaskDialog
               compact={isExpanded}
-              onJobAdded={async () => {
+              onTaskAdded={async () => {
                 await refreshCalendar();
               }}
             />
@@ -628,23 +628,23 @@ function JobsPage() {
                 columns={view === "month" ? 7 : visibleDays.length}
               />
             ) : view === "month" ? (
-              <JobsMonthCalendar
+              <TasksMonthCalendar
                 month={month}
-                jobs={calendarJobs}
+                tasks={calendarTasks}
                 moments={calendarMoments}
-                activeJobId={activeJobId}
+                activeTaskId={activeTaskId}
                 activeMomentId={detailMoment?.id || null}
                 onSelect={select}
                 onSelectMoment={selectMoment}
                 onScroll={() => setIsExpanded(true)}
               />
             ) : (
-              <JobsCalendar
-                jobs={calendarJobs}
-                unassignedJobs={unassignedJobs}
+              <TasksCalendar
+                tasks={calendarTasks}
+                unassignedTasks={unassignedTasks}
                 moments={calendarMoments}
                 weekDays={visibleDays}
-                activeJobId={activeJobId}
+                activeTaskId={activeTaskId}
                 activeMomentId={detailMoment?.id || null}
                 onSelect={select}
                 onSelectMoment={selectMoment}
@@ -662,15 +662,15 @@ function JobsPage() {
         </section>
 
         <section
-          aria-label="Unassigned weekly jobs"
+          aria-label="Unassigned weekly tasks"
           className="flex min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-card p-2 craft-shadow sm:rounded-3xl sm:p-3"
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-[10px] font-bold tracking-[0.04em] sm:text-xs">
-              Unassigned jobs
+              Unassigned tasks
             </h2>
             <span className="hidden text-xs text-muted-foreground lg:inline">
-              {hasMounted ? unassignedTotal : 0} jobs
+              {hasMounted ? unassignedTotal : 0} tasks
             </span>
           </div>
           {unassignedLoading ? (
@@ -683,22 +683,22 @@ function JobsPage() {
                 />
               ))}
             </div>
-          ) : unassignedJobs.length === 0 ? (
+          ) : unassignedTasks.length === 0 ? (
             <p className="mt-3 text-xs text-muted-foreground">
-              No unassigned jobs.
+              No unassigned tasks.
             </p>
           ) : (
-            <div className="unassigned-jobs-scroll mt-2 flex h-32 gap-2 overflow-x-scroll overflow-y-hidden pb-3">
-              {unassignedJobs.map((job) => (
+            <div className="unassigned-tasks-scroll mt-2 flex h-32 gap-2 overflow-x-scroll overflow-y-hidden pb-3">
+              {unassignedTasks.map((task) => (
                 <div
-                  key={job.id}
+                  key={task.id}
                   onPointerDown={(event) => {
                     event.currentTarget.setPointerCapture(event.pointerId);
                     window.dispatchEvent(
                       new CustomEvent("calendar-unassigned-drag", {
                         detail: {
                           phase: "start",
-                          id: job.id,
+                          id: task.id,
                           pointerId: event.pointerId,
                           clientX: event.clientX,
                           clientY: event.clientY,
@@ -709,12 +709,12 @@ function JobsPage() {
                   onPointerMove={(event) => {
                     if (!event.currentTarget.hasPointerCapture(event.pointerId))
                       return;
-                    draggedUnassignedJobRef.current = job.id;
+                    draggedUnassignedTaskRef.current = task.id;
                     window.dispatchEvent(
                       new CustomEvent("calendar-unassigned-drag", {
                         detail: {
                           phase: "move",
-                          id: job.id,
+                          id: task.id,
                           pointerId: event.pointerId,
                           clientX: event.clientX,
                           clientY: event.clientY,
@@ -729,7 +729,7 @@ function JobsPage() {
                       new CustomEvent("calendar-unassigned-drag", {
                         detail: {
                           phase: "end",
-                          id: job.id,
+                          id: task.id,
                           pointerId: event.pointerId,
                           clientX: event.clientX,
                           clientY: event.clientY,
@@ -737,20 +737,20 @@ function JobsPage() {
                       }),
                     );
                     window.setTimeout(() => {
-                      draggedUnassignedJobRef.current = null;
+                      draggedUnassignedTaskRef.current = null;
                     }, 0);
                   }}
                   className="h-full shrink-0 touch-none cursor-grab active:cursor-grabbing"
                 >
-                  <JobStickCard
-                    job={job}
-                    active={activeJobId === job.id}
-                    onSelect={(selectedJob) => {
-                      if (draggedUnassignedJobRef.current === selectedJob.id) {
-                        draggedUnassignedJobRef.current = null;
+                  <TaskStickCard
+                    task={task}
+                    active={activeTaskId === task.id}
+                    onSelect={(selectedTask) => {
+                      if (draggedUnassignedTaskRef.current === selectedTask.id) {
+                        draggedUnassignedTaskRef.current = null;
                         return;
                       }
-                      select(selectedJob);
+                      select(selectedTask);
                     }}
                     showPriorityAndDueDate
                     compact
@@ -793,10 +793,10 @@ function JobsPage() {
         </section>
       </div>
 
-      <JobDetailSheet
-        job={detailJob}
-        onOpenChange={(o) => !o && setDetailJob(null)}
-        onJobAdded={refreshCalendar}
+      <TaskDetailSheet
+        task={detailTask}
+        onOpenChange={(o) => !o && setDetailTask(null)}
+        onTaskAdded={refreshCalendar}
       />
       {detailMoment && (
         <AddMomentDialog

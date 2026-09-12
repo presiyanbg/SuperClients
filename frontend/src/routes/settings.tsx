@@ -8,7 +8,7 @@ import { useAuth } from "@/context/auth-context";
 import { updateUser } from "@/lib/api";
 import { LogOut } from "lucide-react";
 import { StatusManager } from "@/components/StatusManager";
-import { JobPriorityManager } from "@/components/JobPriorityManager";
+import { TaskPriorityManager } from "@/components/TaskPriorityManager";
 import { ExpenseCategoryManager } from "@/components/ExpenseCategoryManager";
 import { queryKeys } from "@/lib/query-cache";
 
@@ -324,7 +324,7 @@ function SettingsPage() {
 
         <StatusManager />
 
-        <JobPriorityManager />
+        <TaskPriorityManager />
 
         <ExpenseCategoryManager />
       </div>

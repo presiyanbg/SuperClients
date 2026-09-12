@@ -11,10 +11,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
-import { type Job } from "@/data/jobs";
+import { useTasks } from "@/context/tasks-context";
+import { type Task } from "@/data/tasks";
 import { cn } from "@/lib/utils";
-import { fetchJobPriorities, type ApiStatus } from "@/lib/api";
+import { fetchTaskPriorities, type ApiStatus } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const fieldClass =
@@ -38,23 +38,23 @@ function formatTime(value: number) {
   return `${hour}:${minutes} ${value >= 12 ? "PM" : "AM"}`;
 }
 
-export function AddJobDialog({
-  job,
+export function AddTaskDialog({
+  task,
   trigger,
-  onJobAdded,
+  onTaskAdded,
   compact = false,
 }: {
-  job?: Job;
+  task?: Task;
   trigger?: React.ReactNode;
-  onJobAdded?: () => void | Promise<void>;
+  onTaskAdded?: () => void | Promise<void>;
   compact?: boolean;
 }) {
   const { clients } = useClients();
-  const { addJob, addJobGroup, updateJob } = useJobs();
+  const { addTask, addTaskGroup, updateTask } = useTasks();
   const prioritiesQuery = useQuery(
     cachedQueryOptions("statuses", {
-      queryKey: queryKeys.statuses("job-priorities"),
-      queryFn: fetchJobPriorities,
+      queryKey: queryKeys.statuses("task-priorities"),
+      queryFn: fetchTaskPriorities,
     }),
   );
   const priorities = (prioritiesQuery.data || []) as ApiStatus[];
@@ -65,8 +65,8 @@ export function AddJobDialog({
   const [distributeDueDates, setDistributeDueDates] = useState(false);
   const [title, setTitle] = useState("");
   const [info, setInfo] = useState("");
-  const [status, setStatus] = useState<Job["status"]>("not_started");
-  const [jobPriorityId, setJobPriorityId] = useState("");
+  const [status, setStatus] = useState<Task["status"]>("not_started");
+  const [taskPriorityId, setTaskPriorityId] = useState("");
   const [scheduledDate, setScheduledDate] = useState(getToday);
   const [dueDate, setDueDate] = useState(getToday);
   const [hour, setHour] = useState("");
@@ -75,25 +75,25 @@ export function AddJobDialog({
 
   useEffect(() => {
     if (!open) return;
-    if (job) {
-      setClientId(job.clientId);
-      setNumber(String(job.number));
-      setTitle(job.title);
-      setInfo(job.info || "");
-      setStatus(job.status);
-      setJobPriorityId(job.jobPriorityId || priorities[0]?.id || "");
-      setScheduledDate(job.scheduledDate);
-      setDueDate(job.dueDate);
-      setHour(job.hour == null ? "" : String(job.hour));
-      setDuration(String(job.duration));
+    if (task) {
+      setClientId(task.clientId);
+      setNumber(String(task.number));
+      setTitle(task.title);
+      setInfo(task.info || "");
+      setStatus(task.status);
+      setTaskPriorityId(task.taskPriorityId || priorities[0]?.id || "");
+      setScheduledDate(task.scheduledDate);
+      setDueDate(task.dueDate);
+      setHour(task.hour == null ? "" : String(task.hour));
+      setDuration(String(task.duration));
     } else {
       setClientId((current) => current || clients[0]?.id || "");
       setNumber((current) => current || "1");
-      setJobPriorityId((current) => current || priorities[0]?.id || "");
+      setTaskPriorityId((current) => current || priorities[0]?.id || "");
       setScheduledDate(getToday());
       setDueDate(getToday());
     }
-  }, [open, job, clients, priorities]);
+  }, [open, task, clients, priorities]);
 
   const reset = () => {
     setClientId("");
@@ -102,7 +102,7 @@ export function AddJobDialog({
     setTitle("");
     setInfo("");
     setStatus("not_started");
-    setJobPriorityId("");
+    setTaskPriorityId("");
     setDistributeDueDates(false);
     setScheduledDate(getToday());
     setDueDate(getToday());
@@ -120,7 +120,7 @@ export function AddJobDialog({
       title: title.trim(),
       info: info.trim(),
       status,
-      jobPriorityId,
+      taskPriorityId,
       scheduledDate,
       dueDate,
       hour: hour === "" ? null : Number(hour),
@@ -128,11 +128,11 @@ export function AddJobDialog({
     };
     setIsSubmitting(true);
     try {
-      if (job) await updateJob({ ...job, ...data });
+      if (task) await updateTask({ ...task, ...data });
       else if (itemCount > 1)
-        await addJobGroup({ ...data, quantity: itemCount, distributeDueDates });
-      else await addJob(data);
-      await onJobAdded?.();
+        await addTaskGroup({ ...data, quantity: itemCount, distributeDueDates });
+      else await addTask(data);
+      await onTaskAdded?.();
       reset();
       setOpen(false);
     } finally {
@@ -149,7 +149,7 @@ export function AddJobDialog({
         {trigger || (
           <button
             type="button"
-            data-testid="job-create-button"
+            data-testid="task-create-button"
             className={cn(
               "inline-flex items-center rounded-full bg-primary font-bold text-primary-foreground craft-shadow transition-all duration-500 ease-in-out hover:-translate-y-0.5",
               compact
@@ -157,28 +157,28 @@ export function AddJobDialog({
                 : "gap-2 px-5 py-2.5 text-sm",
             )}
           >
-            <Plus className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} /> New job
+            <Plus className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} /> New task
           </button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-2xl">
         {isSubmitting && (
-          <DialogLoader label={job ? "Saving job changes" : "Adding job"} />
+          <DialogLoader label={task ? "Saving task changes" : "Adding task"} />
         )}
 
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">
-            {job ? "Edit job" : "New job"}
+            {task ? "Edit task" : "New task"}
           </DialogTitle>
           <DialogDescription>
-            {job
-              ? "Update this job on your craft table."
-              : "Add a job to your working week."}
+            {task
+              ? "Update this task on your craft table."
+              : "Add a task to your working week."}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={submit}
-          data-testid="job-form"
+          data-testid="task-form"
           className="space-y-4"
         >
           <div className="grid gap-4 sm:grid-cols-2">
@@ -203,7 +203,7 @@ export function AddJobDialog({
                 ))}
               </select>
             </Field>
-            <Field label="Job number">
+            <Field label="Task number">
               <input
                 type="number"
                 min="1"
@@ -217,7 +217,7 @@ export function AddJobDialog({
                 required
               />
             </Field>
-            {!job && (
+            {!task && (
               <Field label="Quantity">
                 <input
                   type="number"
@@ -230,7 +230,7 @@ export function AddJobDialog({
                 />
               </Field>
             )}
-            {!job && Number(quantity) > 1 && (
+            {!task && Number(quantity) > 1 && (
               <label className="flex items-center gap-2 pb-2 text-sm sm:col-span-2">
                 <input
                   type="checkbox"
@@ -270,8 +270,8 @@ export function AddJobDialog({
             <Field label="Priority">
               <select
                 className={fieldClass}
-                value={jobPriorityId}
-                onChange={(event) => setJobPriorityId(event.target.value)}
+                value={taskPriorityId}
+                onChange={(event) => setTaskPriorityId(event.target.value)}
                 required
               >
                 <option value="">Select a priority</option>
@@ -294,7 +294,7 @@ export function AddJobDialog({
                 required
               />
             </Field>
-            <Field label="Scheduled date (Job start)">
+            <Field label="Scheduled date (Task start)">
               <input
                 type="date"
                 className={fieldClass}
@@ -337,7 +337,7 @@ export function AddJobDialog({
               className={cn(fieldClass, "min-h-24 resize-none")}
               value={info}
               onChange={(event) => setInfo(event.target.value)}
-              placeholder="Notes about this job"
+              placeholder="Notes about this task"
             />
           </Field>
           <button
@@ -345,7 +345,7 @@ export function AddJobDialog({
             disabled={isSubmitting}
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
           >
-            {job ? "Save changes" : "Add job"}
+            {task ? "Save changes" : "Add task"}
           </button>
         </form>
       </DialogContent>

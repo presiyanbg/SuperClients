@@ -21,7 +21,7 @@ import { MainLoader } from "@/components/MainLoader";
 import { ClientsProvider } from "@/context/clients-context";
 import { AuthProvider, useAuth } from "@/context/auth-context";
 import { ThemeProvider } from "@/context/theme-context";
-import { JobsProvider } from "@/context/jobs-context";
+import { TasksProvider } from "@/context/tasks-context";
 import { Toaster } from "@/components/ui/sonner";
 
 const themeInitializationScript = `
@@ -191,7 +191,7 @@ function AuthenticatedDataProviders({ children }: { children: ReactNode }) {
 
   return (
     <ClientsProvider enabled={enabled}>
-      <JobsProvider enabled={enabled}>{children}</JobsProvider>
+      <TasksProvider enabled={enabled}>{children}</TasksProvider>
     </ClientsProvider>
   );
 }
@@ -209,7 +209,7 @@ function AppContent({
         const [resource, collection] = query.queryKey;
         const isCalendarQuery =
           resource === "moments" ||
-          (resource === "jobs" &&
+          (resource === "tasks" &&
             (collection === "calendar" || collection === "unassigned"));
 
         return query.state.data === undefined && !isCalendarQuery;

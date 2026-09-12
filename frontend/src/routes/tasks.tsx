@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { AddJobDialog } from "@/components/AddJobDialog";
-import { JobDetailSheet } from "@/components/JobDetailSheet";
+import { AddTaskDialog } from "@/components/AddTaskDialog";
+import { TaskDetailSheet } from "@/components/TaskDetailSheet";
 import { PageShell } from "@/components/PageShell";
 import { StatusPill } from "@/components/StatusPill";
 import {
@@ -34,19 +34,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useClients } from "@/context/clients-context";
-import { useJobs } from "@/context/jobs-context";
-import { fetchJobsPage } from "@/lib/api";
-import { type Job } from "@/data/jobs";
+import { useTasks } from "@/context/tasks-context";
+import { fetchTasksPage } from "@/lib/api";
+import { type Task } from "@/data/tasks";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
-export const Route = createFileRoute("/jobs")({
+export const Route = createFileRoute("/tasks")({
   head: () => ({
     meta: [
-      { title: "Jobs — Stickly Client Manager" },
-      { name: "description", content: "Browse every job sorted by due date." },
+      { title: "Tasks — Stickly Client Manager" },
+      { name: "description", content: "Browse every task sorted by due date." },
     ],
   }),
-  component: JobsPage,
+  component: TasksPage,
 });
 
 function formatDate(date: string) {
@@ -57,8 +57,8 @@ function formatDate(date: string) {
   });
 }
 
-function JobsPage() {
-  const { removeJob } = useJobs();
+function TasksPage() {
+  const { removeTask } = useTasks();
   const { clients } = useClients();
   const queryClient = useQueryClient();
   const [hydrated, setHydrated] = useState(false);
@@ -66,18 +66,18 @@ function JobsPage() {
   const [clientFilter, setClientFilter] = useState("all");
   const [dueMonthFilter, setDueMonthFilter] = useState("");
   const [scheduledMonthFilter, setScheduledMonthFilter] = useState("");
-  const [selected, setSelected] = useState<Job | null>(null);
-  const jobsPageKey = queryKeys.jobs.page({
+  const [selected, setSelected] = useState<Task | null>(null);
+  const tasksPageKey = queryKeys.tasks.page({
     page,
     clientId: clientFilter === "all" ? undefined : clientFilter,
     dueMonth: dueMonthFilter || undefined,
     scheduledMonth: scheduledMonthFilter || undefined,
   });
-  const jobsQuery = useQuery(
-    cachedQueryOptions("jobs", {
-      queryKey: jobsPageKey,
+  const tasksQuery = useQuery(
+    cachedQueryOptions("tasks", {
+      queryKey: tasksPageKey,
       queryFn: () =>
-        fetchJobsPage(
+        fetchTasksPage(
           page,
           clientFilter === "all" ? undefined : clientFilter,
           dueMonthFilter || undefined,
@@ -85,11 +85,11 @@ function JobsPage() {
         ),
     }),
   );
-  const jobs: Job[] = jobsQuery.data?.jobs || [];
-  const total = jobsQuery.data?.total || 0;
-  const pageCount = jobsQuery.data?.lastPage || 1;
+  const tasks: Task[] = tasksQuery.data?.tasks || [];
+  const total = tasksQuery.data?.total || 0;
+  const pageCount = tasksQuery.data?.lastPage || 1;
   const loading =
-    !hydrated || (jobsQuery.isPending && jobsQuery.data === undefined);
+    !hydrated || (tasksQuery.isPending && tasksQuery.data === undefined);
 
   useEffect(() => {
     setPage(1);
@@ -101,26 +101,26 @@ function JobsPage() {
 
   return (
     <PageShell
-      title="Jobs"
-      subtitle="Every job, lined up by its due date."
+      title="Tasks"
+      subtitle="Every task, lined up by its due date."
       action={
-        <AddJobDialog
-          onJobAdded={async () => {
-            await jobsQuery.refetch();
+        <AddTaskDialog
+          onTaskAdded={async () => {
+            await tasksQuery.refetch();
           }}
         />
       }
     >
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <label
-          htmlFor="job-client-filter"
+          htmlFor="task-client-filter"
           className="text-sm font-semibold"
         >
           Filter by client
         </label>
         <select
-          id="job-client-filter"
-          data-testid="job-client-filter"
+          id="task-client-filter"
+          data-testid="task-client-filter"
           value={clientFilter}
           onChange={(event) => setClientFilter(event.target.value)}
           className="h-9 min-w-48 rounded-full border-0 bg-card px-4 text-sm craft-shadow outline-none focus:ring-2 focus:ring-ring"
@@ -136,26 +136,26 @@ function JobsPage() {
           ))}
         </select>
         <label
-          htmlFor="job-scheduled-month-filter"
+          htmlFor="task-scheduled-month-filter"
           className="text-sm font-semibold"
         >
           Scheduled month
         </label>
         <input
-          id="job-scheduled-month-filter"
+          id="task-scheduled-month-filter"
           type="month"
           value={scheduledMonthFilter}
           onChange={(event) => setScheduledMonthFilter(event.target.value)}
           className="h-9 rounded-full border-0 bg-card px-4 text-sm craft-shadow outline-none focus:ring-2 focus:ring-ring"
         />
         <label
-          htmlFor="job-month-filter"
+          htmlFor="task-month-filter"
           className="text-sm font-semibold"
         >
           Due month
         </label>
         <input
-          id="job-month-filter"
+          id="task-month-filter"
           type="month"
           value={dueMonthFilter}
           onChange={(event) => setDueMonthFilter(event.target.value)}
@@ -182,7 +182,7 @@ function JobsPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-5">Job</TableHead>
+                <TableHead className="pl-5">Task</TableHead>
                 <TableHead>Client</TableHead>
                 <TableHead>Scheduled date</TableHead>
                 <TableHead>Due date</TableHead>
@@ -201,31 +201,31 @@ function JobsPage() {
                     Loading...
                   </TableCell>
                 </TableRow>
-              ) : jobs.length === 0 ? (
+              ) : tasks.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={7}
                     className="h-32 text-center text-sm text-muted-foreground"
                   >
-                    No jobs found.
+                    No tasks found.
                   </TableCell>
                 </TableRow>
               ) : (
-                jobs.map((job) => {
+                tasks.map((task) => {
                   const client = clients.find(
-                    (item) => item.id === job.clientId,
+                    (item) => item.id === task.clientId,
                   );
                   return (
-                    <TableRow key={job.id}>
+                    <TableRow key={task.id}>
                       <TableCell className="max-w-56 pl-5">
                         <button
                           type="button"
-                          onClick={() => setSelected(job)}
+                          onClick={() => setSelected(task)}
                           className="text-left font-semibold hover:underline"
                         >
-                          <span className="block truncate">{job.title}</span>
+                          <span className="block truncate">{task.title}</span>
                           <span className="text-xs font-normal text-muted-foreground">
-                            #{job.number}
+                            #{task.number}
                           </span>
                         </button>
                       </TableCell>
@@ -233,18 +233,18 @@ function JobsPage() {
                         {client?.name ?? "Unknown client"}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {formatDate(job.scheduledDate)}
+                        {formatDate(task.scheduledDate)}
                       </TableCell>
                       <TableCell className="whitespace-nowrap font-medium">
-                        {formatDate(job.dueDate)}
+                        {formatDate(task.dueDate)}
                       </TableCell>
                       <TableCell>
-                        <StatusPill status={job.status} />
+                        <StatusPill status={task.status} />
                       </TableCell>
                       <TableCell>
-                        {job.jobPriority ? (
+                        {task.taskPriority ? (
                           <span className="inline-flex items-center rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold tracking-wide">
-                            {job.jobPriority.name}
+                            {task.taskPriority.name}
                           </span>
                         ) : (
                           <span className="text-sm text-muted-foreground">
@@ -256,20 +256,20 @@ function JobsPage() {
                         <div className="flex justify-end gap-1">
                           <button
                             type="button"
-                            title="Check job"
-                            aria-label={`Check ${job.title}`}
-                            onClick={() => setSelected(job)}
+                            title="Check task"
+                            aria-label={`Check ${task.title}`}
+                            onClick={() => setSelected(task)}
                             className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                           >
                             <Eye className="h-4 w-4" />
                           </button>
-                          <AddJobDialog
-                            job={job}
+                          <AddTaskDialog
+                            task={task}
                             trigger={
                               <button
                                 type="button"
-                                title="Edit job"
-                                aria-label={`Edit ${job.title}`}
+                                title="Edit task"
+                                aria-label={`Edit ${task.title}`}
                                 className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                               >
                                 <Pencil className="h-4 w-4" />
@@ -280,8 +280,8 @@ function JobsPage() {
                             <AlertDialogTrigger asChild>
                               <button
                                 type="button"
-                                title="Delete job"
-                                aria-label={`Delete ${job.title}`}
+                                title="Delete task"
+                                aria-label={`Delete ${task.title}`}
                                 className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-rose/20 hover:text-rose-700"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -289,10 +289,10 @@ function JobsPage() {
                             </AlertDialogTrigger>
                             <AlertDialogContent className="rounded-3xl border-none bg-card">
                               <AlertDialogHeader>
-                                <AlertDialogTitle>Delete job?</AlertDialogTitle>
+                                <AlertDialogTitle>Delete task?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  This will permanently remove “{job.title}”
-                                  from your jobs.
+                                  This will permanently remove “{task.title}”
+                                  from your tasks.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
@@ -301,15 +301,15 @@ function JobsPage() {
                                 </AlertDialogCancel>
                                 <AlertDialogAction
                                   onClick={() => {
-                                    void removeJob(job.id);
+                                    void removeTask(task.id);
                                     queryClient.setQueryData<
-                                      Awaited<ReturnType<typeof fetchJobsPage>>
-                                    >(jobsPageKey, (current) =>
+                                      Awaited<ReturnType<typeof fetchTasksPage>>
+                                    >(tasksPageKey, (current) =>
                                       current
                                         ? {
                                             ...current,
-                                            jobs: current.jobs.filter(
-                                              (item: Job) => item.id !== job.id,
+                                            tasks: current.tasks.filter(
+                                              (item: Task) => item.id !== task.id,
                                             ),
                                             total: Math.max(
                                               0,
@@ -318,12 +318,12 @@ function JobsPage() {
                                           }
                                         : current,
                                     );
-                                    if (selected?.id === job.id)
+                                    if (selected?.id === task.id)
                                       setSelected(null);
                                   }}
                                   className="rounded-full bg-rose/70 text-foreground hover:bg-rose"
                                 >
-                                  Delete job
+                                  Delete task
                                 </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
@@ -337,10 +337,10 @@ function JobsPage() {
             </TableBody>
           </Table>
         </div>
-        {!loading && jobs.length > 0 && (
+        {!loading && tasks.length > 0 && (
           <div className="mt-5 flex items-center justify-between gap-4">
             <span className="text-xs text-muted-foreground">
-              Showing {jobs.length} of {total} jobs
+              Showing {tasks.length} of {total} tasks
             </span>
             {pageCount > 1 && (
               <Pagination className="mx-0 w-auto">
@@ -386,8 +386,8 @@ function JobsPage() {
           </div>
         )}
       </>
-      <JobDetailSheet
-        job={selected}
+      <TaskDetailSheet
+        task={selected}
         onOpenChange={(open) => !open && setSelected(null)}
       />
     </PageShell>
