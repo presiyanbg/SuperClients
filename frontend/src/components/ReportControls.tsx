@@ -13,6 +13,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
+import { ThemeQuickSwitcher } from "@/components/ThemeQuickSwitcher";
 import {
   createReport,
   fetchReportNotifications,
@@ -149,6 +150,8 @@ export function ReportControls({ collapsed = false }: { collapsed?: boolean }) {
             </span>
           )}
         </button>
+
+        <ThemeQuickSwitcher />
       </div>
 
       <Dialog

@@ -3,7 +3,10 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/PageShell";
 import { Switch } from "@/components/ui/switch";
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import {
+  AccessibilityThemeSwitcher,
+  ThemeSwitcher,
+} from "@/components/ThemeSwitcher";
 import { useAuth } from "@/context/auth-context";
 import { updateUser } from "@/lib/api";
 import { LogOut } from "lucide-react";
@@ -25,12 +28,12 @@ export const Route = createFileRoute("/settings")({
       {
         name: "description",
         content:
-          "Set your display name, pick one of five app themes and choose which gentle reminders you receive.",
+          "Set your display name, choose an accessible theme and configure gentle reminders.",
       },
       { property: "og:title", content: "Settings — Stickly Client Manager" },
       {
         property: "og:description",
-        content: "Display name, theme presets and reminder preferences.",
+        content: "Display name, accessibility themes and reminder preferences.",
       },
     ],
   }),
@@ -515,13 +518,21 @@ function SettingsPage() {
 
         <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
           <h2 className="font-display text-base font-bold tracking-wide">
-            Theme
+            Color theme
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Sets the app accents and the fixed palette every client stick is
-            painted with.
+            Choose the colors used across the app and on client cards. Choosing
+            a color theme returns accessibility options to their default.
           </p>
           <ThemeSwitcher />
+
+          <h3 className="mt-8 font-display text-base font-bold tracking-wide">
+            Accessibility
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            These options keep your color theme and are saved on this device.
+          </p>
+          <AccessibilityThemeSwitcher />
         </section>
 
         <SectionTitle>Categories and workflow</SectionTitle>
@@ -564,6 +575,7 @@ function Toggle({
         <p className="text-xs text-muted-foreground">{hint}</p>
       </div>
       <Switch
+        aria-label={label}
         checked={checked}
         onCheckedChange={onChange}
       />

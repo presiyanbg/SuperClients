@@ -1,4 +1,4 @@
-export type ThemeName =
+export type ColorThemeName =
   | "pink"
   | "blue"
   | "brown"
@@ -9,14 +9,20 @@ export type ThemeName =
   | "orange"
   | "teal"
   | "yellow";
+export type AccessibilityThemeName = "default" | "high-contrast" | "large-text";
+export type ThemeName = ColorThemeName | AccessibilityThemeName;
 
 export type ThemePreset = {
-  name: ThemeName;
+  name: ColorThemeName;
   label: string;
-  /** Preview swatches (CSS colors) matching the theme's client-card palette. */
   swatches: string[];
-  /** Number of distinct client-card colours available in this theme. */
   paintCount: number;
+};
+export type AccessibilityThemePreset = {
+  name: AccessibilityThemeName;
+  label: string;
+  description: string;
+  swatches: string[];
 };
 
 export const clientPaintCount = 50;
@@ -133,13 +139,31 @@ export const themePresets: ThemePreset[] = [
   },
 ];
 
+export const accessibilityThemePresets: AccessibilityThemePreset[] = [
+  {
+    name: "default",
+    label: "Default",
+    description: "Keep your selected color theme and text size.",
+    swatches: ["#fffaf5", "#40261d", "#9b2c20"],
+  },
+  {
+    name: "high-contrast",
+    label: "High contrast",
+    description: "Black, white, and a bright focus indicator.",
+    swatches: ["#000000", "#ffffff", "#ffff00"],
+  },
+  {
+    name: "large-text",
+    label: "Large text",
+    description: "Larger type with more generous line spacing.",
+    swatches: ["#fffaf5", "#40261d", "#9b2c20"],
+  },
+];
+
 export const defaultTheme: ThemeName = "pink";
+export const defaultAccessibilityTheme: AccessibilityThemeName = "default";
 
-export function getPreset(name: ThemeName): ThemePreset {
-  return themePresets.find((t) => t.name === name) ?? themePresets[0]!;
-}
-
-const themePaintHues: Record<ThemeName, number> = {
+const themePaintHues: Record<ColorThemeName, number> = {
   pink: 8,
   blue: 245,
   brown: 48,
@@ -152,17 +176,21 @@ const themePaintHues: Record<ThemeName, number> = {
   yellow: 85,
 };
 
-/**
- * Each client receives one of 50 stable, theme-aware paint colours. The hue
- * advances by the golden angle so adjacent clients remain visually distinct.
- */
 export function paintForIndex(index: number, theme: ThemeName) {
+  if (theme === "high-contrast") {
+    return {
+      backgroundColor: index % 2 === 0 ? "#000000" : "#ffffff",
+      color: index % 2 === 0 ? "#ffffff" : "#000000",
+    };
+  }
+
+  const colorTheme: ColorThemeName =
+    theme === "default" || theme === "large-text" ? "pink" : theme;
   const safe =
     ((index % clientPaintCount) + clientPaintCount) % clientPaintCount;
-  const hue = (themePaintHues[theme] + safe * 137.508) % 360;
+  const hue = (themePaintHues[colorTheme] + safe * 137.508) % 360;
   const lightness = [0.58, 0.66, 0.74, 0.82, 0.7][safe % 5]!;
-  const chroma = theme === "black" || theme === "white" ? 0.08 : 0.13;
-
+  const chroma = colorTheme === "black" || colorTheme === "white" ? 0.08 : 0.13;
   return {
     backgroundColor: `oklch(${lightness} ${chroma} ${hue})`,
     color: lightness >= 0.7 ? "oklch(0.25 0.03 260)" : "oklch(0.98 0.01 260)",
