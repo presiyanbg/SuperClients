@@ -1,20 +1,16 @@
 <?php
 
-use App\Http\Middleware\AllowFrontendCors;
-use Illuminate\Support\Facades\Route;
-
-
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClientStatusController;
-use App\Http\Controllers\Api\V1\TaskPriorityController;
-use App\Http\Controllers\Api\V1\TaskController;
-use App\Http\Controllers\Api\V1\MomentController;
-use App\Http\Controllers\Api\V1\TaskWorkStatusController;
-use App\Http\Controllers\Api\V1\ExpenseController;
-use App\Http\Controllers\Api\V1\ExpenseStatusController;
 use App\Http\Controllers\Api\V1\ExpenseCategoryController;
+use App\Http\Controllers\Api\V1\ExpenseController;
+use App\Http\Controllers\Api\V1\MomentController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\StatisticsController;
+use App\Http\Controllers\Api\V1\TaskController;
+use App\Http\Controllers\Api\V1\TaskPriorityController;
+use App\Http\Middleware\AllowFrontendCors;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class])->group(function () {
     Route::get('statistics', StatisticsController::class);
@@ -36,6 +32,10 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
 
 // Auth (token-based)
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\OauthController;
+
+Route::match(['get', 'post'], 'auth/{provider}/callback', [OauthController::class, 'callback'])->middleware('throttle:10,1');
+Route::get('auth/{provider}/redirect', [OauthController::class, 'redirect'])->middleware('throttle:10,1');
 
 Route::prefix('v1')->middleware(['api', AllowFrontendCors::class])->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:3,1');
@@ -46,6 +46,9 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', AllowFrontendCors::class
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('user', [AuthController::class, 'user']);
     Route::put('user', [AuthController::class, 'update']);
+    Route::get('oauth-providers', [OauthController::class, 'index']);
+    Route::post('oauth-providers/{provider}/link', [OauthController::class, 'link']);
+    Route::delete('oauth-providers/{oauthProvider}', [OauthController::class, 'destroy']);
 });
 
 // Backwards compatible routes (no version prefix)

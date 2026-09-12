@@ -24,6 +24,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'password_login_enabled',
         'calendar_start_time',
         'calendar_end_time',
         'max_daily_work_hours',
@@ -49,6 +50,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'password_login_enabled' => 'boolean',
             'max_daily_work_hours' => 'float',
         ];
     }

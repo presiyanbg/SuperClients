@@ -39,7 +39,7 @@ class AuthController extends Controller
         ]);
 
         $user = User::where('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        if (! $user || $user->password_login_enabled === false || ! Hash::check($data['password'], $user->password)) {
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
 
@@ -70,9 +70,27 @@ class AuthController extends Controller
             'calendar_start_time' => ['sometimes', 'required', 'date_format:H:i'],
             'calendar_end_time' => ['sometimes', 'required', 'date_format:H:i', 'after:calendar_start_time'],
             'max_daily_work_hours' => ['sometimes', 'required', 'numeric', 'min:0.5', 'max:24', 'multiple_of:0.5'],
+            'current_password' => ['nullable', 'string'],
+            'new_password' => ['sometimes', 'required', 'confirmed', Password::defaults()],
         ]);
 
-        $user->update($data);
+        if (array_key_exists('new_password', $data)) {
+            if ($user->password_login_enabled !== false && ! Hash::check($data['current_password'] ?? '', $user->password)) {
+                return response()->json(['message' => 'Your current password is incorrect.'], 422);
+            }
+
+            $user->forceFill([
+                'password' => $data['new_password'],
+                'password_login_enabled' => true,
+            ])->save();
+        }
+
+        $user->update(collect($data)->only([
+            'name',
+            'calendar_start_time',
+            'calendar_end_time',
+            'max_daily_work_hours',
+        ])->all());
 
         return response()->json((new UserResource($user))->resolve());
     }

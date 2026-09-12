@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GooglyEyes } from "@/components/GooglyEyes";
+import { OauthButtons } from "@/components/OauthButtons";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -167,6 +168,8 @@ function AuthPage() {
                 >
                   {loading ? "Signing in…" : "Sign in"}
                 </Button>
+
+                <OauthButtons />
               </form>
             </TabsContent>
 
@@ -249,6 +252,8 @@ function AuthPage() {
                 >
                   {loading ? "Creating…" : "Create account"}
                 </Button>
+
+                <OauthButtons />
               </form>
             </TabsContent>
           </Tabs>

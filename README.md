@@ -32,6 +32,11 @@ API & Authentication
 - Authentication uses Laravel Sanctum (token/session based). Obtain tokens via the API or use session auth when running the frontend in the browser.
 - `GET /api/v1/statistics?year=YYYY` returns tenant-scoped yearly clients, tasks, payment totals, expenses, net revenue (payments minus expenses), and a 12-month financial breakdown. Archived clients and their financial records are excluded.
 
+OAuth
+- Google, Apple, and Yahoo use server-side Socialite redirects at `/api/auth/{provider}/redirect` and `/api/auth/{provider}/callback` (Apple callback accepts `POST`). No Apple JavaScript SDK is required.
+- Set `FRONTEND_URL`, plus each provider's `*_CLIENT_ID`, `*_CLIENT_SECRET`, and `*_REDIRECT_URI` from [`backend/.env.example`](backend/.env.example). Apple can instead generate its client secret from `APPLE_KEY_ID`, `APPLE_TEAM_ID`, and `APPLE_PRIVATE_KEY`.
+- Register the callback URLs with providers as `https://your-domain/api/auth/google/callback`, `.../apple/callback`, and `.../yahoo/callback`. Apple requires HTTPS for its nonce cookie.
+
 Notes
 - The `docker-compose.yml` reads DB connection values from the project `.env` (DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD) and the backend service uses `env_file: .env`.
 - If the backend Dockerfile exposes PHP-FPM, nginx is configured to proxy PHP requests to `backend:9000` (FastCGI). If your backend already exposes an HTTP server, nginx will proxy `/api/` to `backend:80`.

@@ -11,6 +11,12 @@ import { StatusManager } from "@/components/StatusManager";
 import { TaskPriorityManager } from "@/components/TaskPriorityManager";
 import { ExpenseCategoryManager } from "@/components/ExpenseCategoryManager";
 import { queryKeys } from "@/lib/query-cache";
+import {
+  beginOauthLink,
+  fetchOauthProviders,
+  unlinkOauthProvider,
+  type OauthProvider,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -32,7 +38,7 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [displayName, setDisplayName] = useState(user?.name || "Wilma Crafts");
@@ -49,6 +55,21 @@ function SettingsPage() {
   const [calendarSaving, setCalendarSaving] = useState(false);
   const [paymentNudges, setPaymentNudges] = useState(true);
   const [weeklyDigest, setWeeklyDigest] = useState(false);
+  const [oauthProviders, setOauthProviders] = useState<OauthProvider[]>([]);
+  const [oauthSaving, setOauthSaving] = useState<string | null>(null);
+  const [oauthError, setOauthError] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newPasswordConfirmation, setNewPasswordConfirmation] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
+
+  useEffect(() => {
+    void fetchOauthProviders().then(setOauthProviders, () =>
+      setOauthError("Could not load linked accounts."),
+    );
+  }, []);
 
   useEffect(() => {
     if (user?.name) setDisplayName(user.name);
@@ -135,17 +156,43 @@ function SettingsPage() {
     navigate({ to: "/auth" });
   };
 
+  const changePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(false);
+    setPasswordSaving(true);
+
+    try {
+      await updateUser({
+        ...(user?.passwordLoginEnabled
+          ? { current_password: currentPassword }
+          : {}),
+        new_password: newPassword,
+        new_password_confirmation: newPasswordConfirmation,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setNewPasswordConfirmation("");
+      setPasswordSuccess(true);
+      await refresh();
+    } catch (error) {
+      setPasswordError(
+        error instanceof Error ? error.message : "Could not change password.",
+      );
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   return (
     <PageShell
       title="Settings"
       subtitle="Tidy up your corner of the craft table."
     >
       <div className="grid gap-5 lg:grid-cols-2">
-        <SectionTitle>
-          Your account
-        </SectionTitle>
+        <SectionTitle>Your account</SectionTitle>
 
-        <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
+        <section className="rounded-3xl bg-card p-6 craft-shadow">
           <h2 className="font-display text-base font-bold tracking-wide">
             Your details
           </h2>
@@ -194,9 +241,171 @@ function SettingsPage() {
           </button>
         </section>
 
-        <SectionTitle>
-          Work-life balance
-        </SectionTitle>
+        <section className="rounded-3xl bg-card p-6 craft-shadow">
+          <h2 className="font-display text-base font-bold tracking-wide">
+            Password
+          </h2>
+
+          <p className="mt-1 text-xs text-muted-foreground">
+            {user?.passwordLoginEnabled
+              ? "Confirm your current password before choosing a new one."
+              : "Set a password to add email and password sign-in to this account."}
+          </p>
+
+          <form
+            onSubmit={changePassword}
+            className="mt-4 max-w-md space-y-3"
+          >
+            {user?.passwordLoginEnabled && (
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Current password
+                </span>
+
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                />
+              </label>
+            )}
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-muted-foreground">
+                New password
+              </span>
+
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-muted-foreground">
+                Confirm new password
+              </span>
+
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPasswordConfirmation}
+                onChange={(event) =>
+                  setNewPasswordConfirmation(event.target.value)
+                }
+                className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </label>
+
+            {passwordError && (
+              <p className="text-xs text-rose-500">{passwordError}</p>
+            )}
+
+            {passwordSuccess && (
+              <p className="text-xs text-emerald-600">Password updated.</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={passwordSaving}
+              className="rounded-2xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground craft-shadow disabled:opacity-50"
+            >
+              {passwordSaving ? "Updating…" : "Update password"}
+            </button>
+          </form>
+        </section>
+
+        <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
+          <h2 className="font-display text-base font-bold tracking-wide">
+            Linked accounts
+          </h2>
+
+          <p className="mt-1 text-xs text-muted-foreground">
+            Add another way to sign in. Provider-only accounts must keep one
+            linked provider connected.
+          </p>
+
+          {oauthError && (
+            <p className="mt-3 text-xs text-rose-500">{oauthError}</p>
+          )}
+
+          <div className="mt-4 space-y-2">
+            {(["google", "apple", "yahoo"] as const).map((provider) => {
+              const linked = oauthProviders.find(
+                (item) => item.provider === provider,
+              );
+              return (
+                <div
+                  key={provider}
+                  className="flex items-center justify-between rounded-2xl bg-secondary/60 px-4 py-3"
+                >
+                  <span className="text-sm font-semibold capitalize">
+                    {provider}
+                  </span>
+
+                  {linked ? (
+                    <button
+                      type="button"
+                      disabled={
+                        oauthSaving !== null ||
+                        (oauthProviders.length <= 1 &&
+                          !user?.passwordLoginEnabled)
+                      }
+                      onClick={() => {
+                        setOauthError(null);
+                        setOauthSaving(linked.id);
+                        void unlinkOauthProvider(linked.id)
+                          .then(
+                            () =>
+                              setOauthProviders((items) =>
+                                items.filter((item) => item.id !== linked.id),
+                              ),
+                            (error: Error) => setOauthError(error.message),
+                          )
+                          .finally(() => setOauthSaving(null));
+                      }}
+                      className="rounded-full bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-500 disabled:opacity-50"
+                    >
+                      Unlink
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={oauthSaving !== null}
+                      onClick={() => {
+                        setOauthError(null);
+                        setOauthSaving(provider);
+                        void beginOauthLink(provider).then(
+                          (response) =>
+                            window.location.assign(response.redirect_url),
+                          (error: Error) => {
+                            setOauthError(error.message);
+                            setOauthSaving(null);
+                          },
+                        );
+                      }}
+                      className="rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+                    >
+                      Link
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <SectionTitle>Work-life balance</SectionTitle>
 
         <section className="rounded-3xl bg-card p-6 craft-shadow">
           <h2 className="font-display text-base font-bold tracking-wide">
@@ -224,9 +433,7 @@ function SettingsPage() {
                   type="time"
                   step="3600"
                   value={calendarStartTime}
-                  onChange={(event) =>
-                    setCalendarStartTime(event.target.value)
-                  }
+                  onChange={(event) => setCalendarStartTime(event.target.value)}
                   className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </label>
@@ -240,9 +447,7 @@ function SettingsPage() {
                   type="time"
                   step="3600"
                   value={calendarEndTime}
-                  onChange={(event) =>
-                    setCalendarEndTime(event.target.value)
-                  }
+                  onChange={(event) => setCalendarEndTime(event.target.value)}
                   className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </label>
@@ -259,9 +464,7 @@ function SettingsPage() {
                 max="24"
                 step="0.5"
                 value={maxDailyWorkHours}
-                onChange={(event) =>
-                  setMaxDailyWorkHours(event.target.value)
-                }
+                onChange={(event) => setMaxDailyWorkHours(event.target.value)}
                 className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </label>
@@ -303,9 +506,7 @@ function SettingsPage() {
           </div>
         </section>
 
-        <SectionTitle>
-          Look and feel
-        </SectionTitle>
+        <SectionTitle>Look and feel</SectionTitle>
 
         <section className="rounded-3xl bg-card p-6 craft-shadow lg:col-span-2">
           <h2 className="font-display text-base font-bold tracking-wide">
@@ -318,9 +519,7 @@ function SettingsPage() {
           <ThemeSwitcher />
         </section>
 
-        <SectionTitle>
-          Categories and workflow
-        </SectionTitle>
+        <SectionTitle>Categories and workflow</SectionTitle>
 
         <StatusManager />
 

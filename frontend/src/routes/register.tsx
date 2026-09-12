@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/context/auth-context";
+import { OauthButtons } from "@/components/OauthButtons";
 
 export const Route = createFileRoute("/register")({
   head: () => ({ meta: [{ title: "Register — Stickly" }] }),
@@ -103,6 +104,8 @@ function Register() {
               Sign in
             </Link>
           </div>
+
+          <OauthButtons />
         </form>
       </div>
     </div>

@@ -135,6 +135,25 @@ export async function fetchCurrentUser() {
   }
 }
 
+export type OauthProvider = {
+  id: string;
+  provider: "google" | "apple" | "yahoo";
+  linkedAt: string | null;
+};
+
+export async function fetchOauthProviders(): Promise<OauthProvider[]> {
+  const response = await api.get("/v1/oauth-providers");
+  return response?.data || [];
+}
+
+export async function beginOauthLink(provider: OauthProvider["provider"]) {
+  return await api.post(`/v1/oauth-providers/${provider}/link`);
+}
+
+export async function unlinkOauthProvider(id: string) {
+  return await api.del(`/v1/oauth-providers/${id}`);
+}
+
 export async function fetchClients(archived = false) {
   const res = await api.get(`/v1/clients${archived ? "?archived=true" : ""}`);
   return res?.data || res || [];
@@ -505,6 +524,9 @@ export async function updateUser(payload: {
   calendar_start_time?: string;
   calendar_end_time?: string;
   max_daily_work_hours?: number;
+  current_password?: string;
+  new_password?: string;
+  new_password_confirmation?: string;
 }) {
   return await api.put("/v1/user", payload);
 }

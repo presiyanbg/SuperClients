@@ -11,9 +11,10 @@ class OauthProvider extends Model
     use HasFactory, SoftDeletes;
 
     public $incrementing = false;
+
     protected $keyType = 'string';
 
-    protected $fillable = ['id', 'user_id', 'provider', 'provider_id', 'access_token', 'refresh_token', 'expires_at'];
+    protected $fillable = ['id', 'user_id', 'provider', 'provider_id', 'provider_user_id', 'access_token', 'refresh_token', 'expires_at'];
 
     protected $casts = [
         'access_token' => 'encrypted',

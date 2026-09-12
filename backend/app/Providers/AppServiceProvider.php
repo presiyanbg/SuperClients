@@ -5,7 +5,10 @@ namespace App\Providers;
 use App\Models\ClientStatus;
 use App\Models\TaskPriority;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use SocialiteProviders\Apple\Provider;
+use SocialiteProviders\Manager\SocialiteWasCalled;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(function (SocialiteWasCalled $event): void {
+            $event->extendSocialite('apple', Provider::class);
+            $event->extendSocialite('yahoo', \SocialiteProviders\Yahoo\Provider::class);
+        });
+
         User::created(function (User $user) {
             foreach (['Lead', 'Active', 'Inactive'] as $order => $name) {
                 ClientStatus::withoutGlobalScopes()->create([

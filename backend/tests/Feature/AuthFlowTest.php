@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -67,5 +68,35 @@ class AuthFlowTest extends TestCase
         }
 
         $this->postJson('/api/v1/login', $credentials)->assertTooManyRequests();
+    }
+
+    public function test_user_can_change_password_after_confirming_the_current_password(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'password-change@example.test',
+            'password' => 'old-password',
+        ]);
+        $token = $user->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->putJson('/api/v1/user', [
+            'current_password' => 'incorrect-password',
+            'new_password' => 'new-password',
+            'new_password_confirmation' => 'new-password',
+        ])->assertUnprocessable();
+
+        $this->withToken($token)->putJson('/api/v1/user', [
+            'current_password' => 'old-password',
+            'new_password' => 'new-password',
+            'new_password_confirmation' => 'new-password',
+        ])->assertOk()->assertJsonPath('passwordLoginEnabled', true);
+
+        $this->postJson('/api/v1/login', [
+            'email' => $user->email,
+            'password' => 'old-password',
+        ])->assertUnauthorized();
+        $this->postJson('/api/v1/login', [
+            'email' => $user->email,
+            'password' => 'new-password',
+        ])->assertOk();
     }
 }

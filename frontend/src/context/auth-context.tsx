@@ -20,6 +20,7 @@ export type User = {
   calendarStartTime: string;
   calendarEndTime: string;
   maxDailyWorkHours: number;
+  passwordLoginEnabled: boolean;
 };
 
 interface AuthContextValue {
