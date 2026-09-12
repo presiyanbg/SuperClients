@@ -3,18 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\User;
 use Database\Seeders\StatusLookupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-class JobCalendarWeekTest extends TestCase
+class TaskCalendarWeekTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_week_query_returns_only_jobs_in_iso_week(): void
+    public function test_week_query_returns_only_tasks_in_iso_week(): void
     {
         $this->seed(StatusLookupSeeder::class);
 
@@ -23,16 +23,16 @@ class JobCalendarWeekTest extends TestCase
         $client = Client::factory()->create(['user_id' => $user->id]);
 
         $inWeek = now()->startOfWeek()->addDays(2);
-        Job::factory()->create(['client_id' => $client->id, 'date' => $inWeek->toDateString()]);
-        Job::factory()->create(['client_id' => $client->id, 'date' => $inWeek->copy()->addWeek()->toDateString()]);
+        Task::factory()->create(['client_id' => $client->id, 'date' => $inWeek->toDateString()]);
+        Task::factory()->create(['client_id' => $client->id, 'date' => $inWeek->copy()->addWeek()->toDateString()]);
 
-        $response = $this->getJson('/api/v1/jobs?week=' . $inWeek->format('o-\\WW'));
+        $response = $this->getJson('/api/v1/tasks?week=' . $inWeek->format('o-\\WW'));
 
         $response->assertOk();
         $this->assertCount(1, $response->json('data'));
     }
 
-    public function test_calendar_endpoint_returns_only_scheduled_jobs_in_selected_week(): void
+    public function test_calendar_endpoint_returns_only_scheduled_tasks_in_selected_week(): void
     {
         $this->seed(StatusLookupSeeder::class);
 
@@ -41,29 +41,29 @@ class JobCalendarWeekTest extends TestCase
         $client = Client::factory()->create(['user_id' => $user->id]);
         $weekStart = now()->startOfWeek();
 
-        Job::factory()->create([
+        Task::factory()->create([
             'client_id' => $client->id,
             'date' => $weekStart->addDays(2)->toDateString(),
             'hour' => 10,
         ]);
-        Job::factory()->create([
+        Task::factory()->create([
             'client_id' => $client->id,
             'date' => $weekStart->addDays(2)->toDateString(),
             'hour' => null,
         ]);
-        Job::factory()->create([
+        Task::factory()->create([
             'client_id' => $client->id,
             'date' => $weekStart->addWeek()->toDateString(),
             'hour' => 10,
         ]);
 
-        $response = $this->getJson('/api/v1/jobs/calendar?week=' . $weekStart->format('o-\\WW'));
+        $response = $this->getJson('/api/v1/tasks/calendar?week=' . $weekStart->format('o-\\WW'));
 
         $response->assertOk();
         $this->assertCount(1, $response->json('data'));
     }
 
-    public function test_unassigned_endpoint_returns_ten_jobs_per_page(): void
+    public function test_unassigned_endpoint_returns_ten_tasks_per_page(): void
     {
         $this->seed(StatusLookupSeeder::class);
 
@@ -71,12 +71,12 @@ class JobCalendarWeekTest extends TestCase
         Sanctum::actingAs($user);
         $client = Client::factory()->create(['user_id' => $user->id]);
 
-        Job::factory()->count(11)->create([
+        Task::factory()->count(11)->create([
             'client_id' => $client->id,
             'hour' => null,
         ]);
 
-        $response = $this->getJson('/api/v1/jobs/unassigned?page=1');
+        $response = $this->getJson('/api/v1/tasks/unassigned?page=1');
 
         $response->assertOk();
         $response->assertJsonPath('meta.per_page', 10);
@@ -84,7 +84,7 @@ class JobCalendarWeekTest extends TestCase
         $this->assertCount(10, $response->json('data'));
     }
 
-    public function test_jobs_endpoint_paginates_and_filters_by_client(): void
+    public function test_tasks_endpoint_paginates_and_filters_by_client(): void
     {
         $this->seed(StatusLookupSeeder::class);
 
@@ -93,10 +93,10 @@ class JobCalendarWeekTest extends TestCase
         $client = Client::factory()->create(['user_id' => $user->id]);
         $otherClient = Client::factory()->create(['user_id' => $user->id]);
 
-        Job::factory()->count(11)->create(['client_id' => $client->id]);
-        Job::factory()->count(2)->create(['client_id' => $otherClient->id]);
+        Task::factory()->count(11)->create(['client_id' => $client->id]);
+        Task::factory()->count(2)->create(['client_id' => $otherClient->id]);
 
-        $response = $this->getJson('/api/v1/jobs?page=1&client_id=' . $client->id);
+        $response = $this->getJson('/api/v1/tasks?page=1&client_id=' . $client->id);
 
         $response->assertOk();
         $response->assertJsonPath('meta.per_page', 10);

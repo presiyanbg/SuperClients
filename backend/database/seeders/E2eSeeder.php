@@ -51,7 +51,7 @@ class E2eSeeder extends Seeder
             'name' => 'Other Tenant Client',
             'email' => 'other.client@example.test',
         ]);
-        $today = now()->toDateString();
+        $today = now()->startOfWeek()->toDateString();
         $year = now()->year;
         $task = Task::withoutGlobalScopes()->create([
             'id' => '10000000-0000-4000-8000-000000000002',

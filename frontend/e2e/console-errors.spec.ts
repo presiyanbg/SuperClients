@@ -5,7 +5,7 @@ const routes = [
   "/dashboard",
   "/clients",
   "/calendar",
-  "/jobs",
+  "/tasks",
   "/finances",
   "/statistics",
   "/settings",

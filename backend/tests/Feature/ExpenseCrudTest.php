@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\User;
 use Database\Seeders\StatusLookupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,11 +21,11 @@ class ExpenseCrudTest extends TestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
         $client = Client::factory()->create(['user_id' => $user->id]);
-        $job = Job::factory()->create(['client_id' => $client->id]);
+        $task = Task::factory()->create(['client_id' => $client->id]);
 
         $create = $this->postJson('/api/v1/expenses', [
             'client_id' => $client->id,
-            'job_id' => $job->id,
+            'task_id' => $task->id,
             'label' => 'Materials',
             'amount' => 80.25,
             'date' => '2026-09-08',

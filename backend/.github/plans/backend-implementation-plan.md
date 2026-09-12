@@ -10,9 +10,9 @@ Confirmed choices
 ## Summary of updates vs previous plan
 - Added full user-based authentication model and `oauth_providers` table per your spec.
 - Clients are now owned by `users` (client rows are private to a user).
-- Jobs now reference separate status lookup tables for payment and work statuses.
-- All statuses are implemented as lookup tables (client_statuses, job_payment_statuses, job_work_statuses, expense_statuses) and referenced by FK `*_status_id` on the owning rows — per your instruction.
-- Soft-delete cascade for `clients` → `jobs` must be implemented in the `Client` model `deleting` event (not DB ON DELETE CASCADE) — implemented exactly as you requested.
+- Tasks now reference separate status lookup tables for payment and work statuses.
+- All statuses are implemented as lookup tables (client_statuses, task_payment_statuses, task_work_statuses, expense_statuses) and referenced by FK `*_status_id` on the owning rows — per your instruction.
+- Soft-delete cascade for `clients` → `tasks` must be implemented in the `Client` model `deleting` event (not DB ON DELETE CASCADE) — implemented exactly as you requested.
 
 Where the earlier plan recommended string columns or Postgres enums, this file now replaces those with explicit status tables and FK references as requested. Any previous recommendations that conflict are called out below.
 
@@ -46,13 +46,13 @@ All tables use UUID primary keys and `created_at`/`updated_at` timestamps unless
   - `label` string (human readable)
   - timestamps
 
-- `job_payment_statuses` (lookup table)
+- `task_payment_statuses` (lookup table)
   - `id` UUID PK
   - `key` string unique (example: `owed`, `paid`)
   - `label` string
   - timestamps
 
-- `job_work_statuses` (lookup table)
+- `task_work_statuses` (lookup table)
   - `id` UUID PK
   - `key` string unique (example: `in_progress`, `done`)
   - `label` string
@@ -75,14 +75,14 @@ All tables use UUID primary keys and `created_at`/`updated_at` timestamps unless
   - `created_at`, `updated_at`
   - `deleted_at` timestamp nullable (SoftDeletes)
 
-- `jobs`
+- `tasks`
   - `id` UUID PK
   - `client_id` UUID FK -> `clients.id` (NO DB cascade for soft deletes; see model event)
-  - `number` integer (per-client job index)
+  - `number` integer (per-client task index)
   - `title` string
   - `info` text nullable
-  - `payment_status_id` UUID FK -> `job_payment_statuses.id`
-  - `work_status_id` UUID FK -> `job_work_statuses.id`
+  - `payment_status_id` UUID FK -> `task_payment_statuses.id`
+  - `work_status_id` UUID FK -> `task_work_statuses.id`
   - `revenue` decimal(12,2) default 0.00
   - `expenses` decimal(12,2) default 0.00
   - `date` date
@@ -93,7 +93,7 @@ All tables use UUID primary keys and `created_at`/`updated_at` timestamps unless
 
 - `expenses`
   - `id` UUID PK
-  - `job_id` UUID FK -> `jobs.id` (cascade)
+  - `task_id` UUID FK -> `tasks.id` (cascade)
   - `label` string
   - `amount` decimal(10,2)
   - `date` date
@@ -117,8 +117,8 @@ CREATE UNIQUE INDEX oauth_providers_user_provider_active_idx
   WHERE deleted_at IS NULL;
 ```
 
-- `clients.user_id` — defaulting to `ON DELETE CASCADE` is acceptable for hard delete flows, but since we apply soft deletes across resources, client deletion should be soft; the `Client` model handles cascading soft deletes to `jobs` via the deleting event.
-- `clients` → `jobs`: **do not** use DB-level `ON DELETE CASCADE` for soft-delete behavior. Implement soft-delete cascade via the `Client` model `deleting` event (exact code provided below).
+- `clients.user_id` — defaulting to `ON DELETE CASCADE` is acceptable for hard delete flows, but since we apply soft deletes across resources, client deletion should be soft; the `Client` model handles cascading soft deletes to `tasks` via the deleting event.
+- `clients` → `tasks`: **do not** use DB-level `ON DELETE CASCADE` for soft-delete behavior. Implement soft-delete cascade via the `Client` model `deleting` event (exact code provided below).
 
 ## 2. Migration types and constraints (details)
 - UUID primary keys: use `Schema::create(..., function (Blueprint $table) { $table->uuid('id')->primary(); ... });` or `use Illuminate\Support\Facades\Schema` helpers.
@@ -126,7 +126,7 @@ CREATE UNIQUE INDEX oauth_providers_user_provider_active_idx
 - Status columns: now implemented as FK `*_status_id` to lookup tables; create those lookup tables and seed initial rows.
 
 Indexes:
-- Add indexes on `clients.user_id`, `jobs.client_id`, `jobs.date` (for calendar range queries), `clients.client_status_id`, `jobs.payment_status_id`, `jobs.work_status_id`, `expenses.expense_status_id` and foreign key columns.
+- Add indexes on `clients.user_id`, `tasks.client_id`, `tasks.date` (for calendar range queries), `clients.client_status_id`, `tasks.payment_status_id`, `tasks.work_status_id`, `expenses.expense_status_id` and foreign key columns.
 
 ## 3. Eloquent models & relationships (implementation notes)
 
@@ -138,7 +138,7 @@ Indexes:
   - belongsTo `user()`
   - use `$casts` or encrypted attributes for `access_token`/`refresh_token` (use Laravel encryption helpers or attribute casting)
 
-- `ClientStatus`, `JobPaymentStatus`, `JobWorkStatus`, `ExpenseStatus` models
+- `ClientStatus`, `TaskPaymentStatus`, `TaskWorkStatus`, `ExpenseStatus` models
   - simple Eloquent models representing lookup tables
   - `protected $fillable = ['key','label']`
 
@@ -160,38 +160,38 @@ protected static function boot()
     });
 
     static::deleting(function ($client) {
-        $client->jobs()->delete(); // cascades the soft delete
+        $client->tasks()->delete(); // cascades the soft delete
     });
 }
 ```
 
   - Relationships:
     - `public function user() { return $this->belongsTo(User::class); }`
-    - `public function jobs() { return $this->hasMany(Job::class); }`
+    - `public function tasks() { return $this->hasMany(Task::class); }`
     - `public function status() { return $this->belongsTo(ClientStatus::class, 'client_status_id'); }`
 
-- `Job` model
+- `Task` model
   - `use SoftDeletes;`
   - `protected $fillable = ['client_id','number','title','info','payment_status_id','work_status_id','revenue','expenses','date','hour','duration'];`
   - Relationships:
     - `public function client() { return $this->belongsTo(Client::class); }`
     - `public function expenses() { return $this->hasMany(Expense::class); }`
-    - `public function paymentStatus() { return $this->belongsTo(JobPaymentStatus::class, 'payment_status_id'); }`
-    - `public function workStatus() { return $this->belongsTo(JobWorkStatus::class, 'work_status_id'); }`
+    - `public function paymentStatus() { return $this->belongsTo(TaskPaymentStatus::class, 'payment_status_id'); }`
+    - `public function workStatus() { return $this->belongsTo(TaskWorkStatus::class, 'work_status_id'); }`
 
 - `Expense` model
-  - `protected $fillable = ['job_id','label','amount','date','category','expense_status_id','billable','markup','rebill_paid'];`
-  - `public function job() { return $this->belongsTo(Job::class); }`
+  - `protected $fillable = ['task_id','label','amount','date','category','expense_status_id','billable','markup','rebill_paid'];`
+  - `public function task() { return $this->belongsTo(Task::class); }`
   - `public function status() { return $this->belongsTo(ExpenseStatus::class, 'expense_status_id'); }`
 
-## 4. Policies (ClientPolicy & JobPolicy)
+## 4. Policies (ClientPolicy & TaskPolicy)
 - `ClientPolicy` (update/delete):
   - `public function update(User $user, Client $client) { return $user->id === $client->user_id; }`
   - `public function delete(User $user, Client $client) { return $user->id === $client->user_id; }`
 
-- `JobPolicy` (update/delete):
-  - `public function update(User $user, Job $job) { return $user->id === $job->client->user_id; }`
-  - `public function delete(User $user, Job $job) { return $user->id === $job->client->user_id; }`
+- `TaskPolicy` (update/delete):
+  - `public function update(User $user, Task $task) { return $user->id === $task->client->user_id; }`
+  - `public function delete(User $user, Task $task) { return $user->id === $task->client->user_id; }`
 
 Register policies in `AuthServiceProvider`.
 
@@ -219,13 +219,13 @@ Clients endpoints (only user's clients returned because of global scope):
 - `PATCH /api/v1/clients/{client}`
 - `DELETE /api/v1/clients/{client}` (soft delete)
 
-Jobs endpoints:
-- `GET /api/v1/jobs` — supports `?from=YYYY-MM-DD&to=YYYY-MM-DD` for calendar
-- `POST /api/v1/jobs`
-- `GET /api/v1/jobs/{job}`
-- `PATCH /api/v1/jobs/{job}`
-- `PATCH /api/v1/jobs/{job}/date` — date-only reschedule: payload `{ date: 'YYYY-MM-DD' }` (efficient for drag-drop calendar)
-- `DELETE /api/v1/jobs/{job}` (soft delete)
+Tasks endpoints:
+- `GET /api/v1/tasks` — supports `?from=YYYY-MM-DD&to=YYYY-MM-DD` for calendar
+- `POST /api/v1/tasks`
+- `GET /api/v1/tasks/{task}`
+- `PATCH /api/v1/tasks/{task}`
+- `PATCH /api/v1/tasks/{task}/date` — date-only reschedule: payload `{ date: 'YYYY-MM-DD' }` (efficient for drag-drop calendar)
+- `DELETE /api/v1/tasks/{task}` (soft delete)
 
 Notes:
 - Use token-based Sanctum auth (personal access tokens / API tokens). The frontend must store the token securely (e.g., in memory or secure storage) and send it in the `Authorization: Bearer <token>` header for API requests.
@@ -241,23 +241,23 @@ Notes:
   - `client_status_id` => `required|uuid|exists:client_statuses,id`
   - `notes` => `nullable|string`
 
-- `StoreJobRequest` / `UpdateJobRequest`
+- `StoreTaskRequest` / `UpdateTaskRequest`
   - `client_id` => `required|uuid|exists:clients,id` (must belong to auth user)
   - `number` => `required|integer|min:1`
   - `title` => `required|string|max:255`
   - `info` => `nullable|string`
-  - `payment_status_id` => `required|uuid|exists:job_payment_statuses,id`
-  - `work_status_id` => `required|uuid|exists:job_work_statuses,id`
+  - `payment_status_id` => `required|uuid|exists:task_payment_statuses,id`
+  - `work_status_id` => `required|uuid|exists:task_work_statuses,id`
   - `revenue` => `nullable|numeric|min:0`
   - `expenses` => `nullable|numeric|min:0`
   - `date` => `required|date_format:Y-m-d`
   - `hour` => `nullable|integer|min:8|max:17` (enforce frontend working hours if desired)
 
-- `PatchJobDateRequest`
+- `PatchTaskDateRequest`
   - `date` => `required|date_format:Y-m-d`
 
 - `StoreExpenseRequest` / `UpdateExpenseRequest`
-  - `job_id` => `required|uuid|exists:jobs,id`
+  - `task_id` => `required|uuid|exists:tasks,id`
   - `label` => `required|string|max:255`
   - `amount` => `required|numeric|min:0.01`
   - `date` => `required|date_format:Y-m-d`
@@ -272,11 +272,11 @@ Notes:
 Map DB snake_case fields to camelCase output to match frontend types. Key resources:
 
 - `ClientResource` => `{ id, name, phone, email, status: { id, key, label }, notes, createdAt, updatedAt }`
-- `JobResource` => `{ id, clientId, number, title, info, paymentStatus: { id, key, label }, workStatus: { id, key, label }, revenue, expenses, date, hour, duration, createdAt, updatedAt }`
-- `ExpenseResource` => `{ id, jobId, label, amount, date, category, status: { id, key, label }, billable, markup, rebillPaid, createdAt, updatedAt }`
+- `TaskResource` => `{ id, clientId, number, title, info, paymentStatus: { id, key, label }, workStatus: { id, key, label }, revenue, expenses, date, hour, duration, createdAt, updatedAt }`
+- `ExpenseResource` => `{ id, taskId, label, amount, date, category, status: { id, key, label }, billable, markup, rebillPaid, createdAt, updatedAt }`
 
 Compatibility / Conflict:
-- The frontend's `Job` type (in `frontend/src/data/jobs.ts`) models a single `status` field. The new backend model exposes `paymentStatus` and `workStatus` (as nested objects). This is a conflict: the frontend will need to be updated to consume both fields, or the backend must include a derived `status` field for backward compatibility. I recommend updating the frontend; if you prefer, I can add a computed `status` string in `JobResource` to ease migration. Please confirm.
+- The frontend's `Task` type (in `frontend/src/data/tasks.ts`) models a single `status` field. The new backend model exposes `paymentStatus` and `workStatus` (as nested objects). This is a conflict: the frontend will need to be updated to consume both fields, or the backend must include a derived `status` field for backward compatibility. I recommend updating the frontend; if you prefer, I can add a computed `status` string in `TaskResource` to ease migration. Please confirm.
 
 ## 8. Status storage recommendation vs Postgres enums
 
@@ -290,20 +290,20 @@ Compatibility / Conflict:
 ## 9. Open decisions / confirmation items
 1. Confirm initial seed rows for each status table (suggested defaults):
    - `client_statuses`: `active`, `inactive`, `lead`
-   - `job_payment_statuses`: `owed`, `paid`
-   - `job_work_statuses`: `in_progress`, `done`
+   - `task_payment_statuses`: `owed`, `paid`
+   - `task_work_statuses`: `in_progress`, `done`
    - `expense_statuses`: `pending`, `reimbursed`, `written_off`
-2. Keep or drop the standalone `payments` table from the previous plan? The new model stores `revenue`/`expenses` on `jobs` and uses `payment_status_id`, but if you still need ledger entries (deposits/invoices) we should keep `payments` and adapt endpoints accordingly.
+2. Keep or drop the standalone `payments` table from the previous plan? The new model stores `revenue`/`expenses` on `tasks` and uses `payment_status_id`, but if you still need ledger entries (deposits/invoices) we should keep `payments` and adapt endpoints accordingly.
 3. Sanctum integration mode: cookie-based SPA session (recommended) or token-based? Confirm preferred approach so I scaffold accordingly and add frontend notes.
-4. Back-compat for frontend `job.status`: add computed `status` string in `JobResource` or update frontend to use `paymentStatus`/`workStatus` objects?
+4. Back-compat for frontend `task.status`: add computed `status` string in `TaskResource` or update frontend to use `paymentStatus`/`workStatus` objects?
 5. `clients.user_id` ON DELETE behavior: use `ON DELETE CASCADE` or `SET NULL`? I recommend `CASCADE` for user-account deletion flows; confirm.
 
 ## 10. Implementation plan (step-by-step)
-1. Create migrations for: `users`, `oauth_providers`, status lookup tables, `clients`, `jobs`, `expenses` (and `payments` if you want to keep it).
+1. Create migrations for: `users`, `oauth_providers`, status lookup tables, `clients`, `tasks`, `expenses` (and `payments` if you want to keep it).
 2. Seed status lookup tables with confirmed initial rows.
 3. Add seeders for status tables using provided seed data (examples below).
 3. Implement Eloquent models with SoftDeletes, casts, lookup models, global scope on `Client`, and the `deleting` event for soft-delete cascade.
-4. Implement `ClientPolicy` and `JobPolicy`; register in `AuthServiceProvider`.
+4. Implement `ClientPolicy` and `TaskPolicy`; register in `AuthServiceProvider`.
 5. Create FormRequests using `exists:...` validation for `*_status_id` fields.
 6. Create API Resources mapping snake_case -> camelCase and embedding status objects as `{ id, key, label }`.
 7. Scaffold controllers and routes under `/api/v1` and protect with `auth:sanctum` (or leave open if you ask me to postpone auth integration).
@@ -323,14 +323,14 @@ DB::table('client_statuses')->insert([
   ['id' => Str::uuid(), 'key' => 'lead',     'label' => 'Lead',     'created_at' => now(), 'updated_at' => now()],
 ]);
 
-// JobPaymentStatusSeeder.php
-DB::table('job_payment_statuses')->insert([
+// TaskPaymentStatusSeeder.php
+DB::table('task_payment_statuses')->insert([
   ['id' => Str::uuid(), 'key' => 'owed', 'label' => 'Owed', 'created_at' => now(), 'updated_at' => now()],
   ['id' => Str::uuid(), 'key' => 'paid', 'label' => 'Paid', 'created_at' => now(), 'updated_at' => now()],
 ]);
 
-// JobWorkStatusSeeder.php
-DB::table('job_work_statuses')->insert([
+// TaskWorkStatusSeeder.php
+DB::table('task_work_statuses')->insert([
   ['id' => Str::uuid(), 'key' => 'in_progress', 'label' => 'In Progress', 'created_at' => now(), 'updated_at' => now()],
   ['id' => Str::uuid(), 'key' => 'done',        'label' => 'Done',        'created_at' => now(), 'updated_at' => now()],
 ]);

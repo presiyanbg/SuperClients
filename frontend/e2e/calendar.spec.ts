@@ -4,19 +4,19 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) =>
   resetDatabase(testInfo.project.use.baseURL as string),
 );
 
-test("calendar renders seeded job and moment in the current work week", async ({
+test("calendar renders seeded task and moment in the current work week", async ({
   page,
 }) => {
   await page.goto("/calendar");
   await page.getByRole("tab", { name: "Week" }).click();
   await expect(
-    page.getByLabel("Job calendar").getByText("Seeded Calendar Job"),
+    page.getByLabel("Task calendar").getByText("Seeded Calendar Task"),
   ).toBeVisible();
   await expect(
-    page.getByLabel("Job calendar").getByText("Seeded Medication"),
+    page.getByLabel("Task calendar").getByText("Seeded Medication"),
   ).toBeVisible();
   await page.getByRole("tab", { name: "Day" }).click();
-  await expect(page.getByText("Seeded Calendar Job")).toBeVisible();
+  await expect(page.getByText("Seeded Calendar Task")).toBeVisible();
   await page.getByRole("tab", { name: "Month" }).click();
   await expect(page.getByText("Seeded Medication")).toBeVisible();
 });
@@ -35,16 +35,16 @@ test("Pencil long press enters and exits resize mode without console errors", as
 
   await page.goto("/calendar");
   await page.getByRole("tab", { name: "Week" }).click();
-  const job = page
-    .getByText("Seeded Calendar Job")
+  const task = page
+    .getByText("Seeded Calendar Task")
     .locator("xpath=ancestor::button");
-  await job.dispatchEvent("pointerdown", {
+  await task.dispatchEvent("pointerdown", {
     pointerId: 1,
     pointerType: "pen",
   });
   await page.waitForTimeout(500);
 
-  const resizeStart = job.getByLabel("Resize job start");
+  const resizeStart = task.getByLabel("Resize task start");
   await expect(resizeStart).toHaveClass(/opacity-100/);
 
   await page.locator("[data-calendar-column]").first().dispatchEvent(
@@ -60,12 +60,12 @@ test("Pencil long press enters and exits resize mode without console errors", as
   expect(consoleErrors).toEqual([]);
 });
 
-test("unassigned jobs can be dropped into the calendar", async ({ page }) => {
+test("unassigned tasks can be dropped into the calendar", async ({ page }) => {
   await page.goto("/calendar");
   await page.getByRole("tab", { name: "Week" }).click();
 
-  const unassignedJob = page.getByText("Seeded Unassigned Job");
-  const source = await unassignedJob.boundingBox();
+  const unassignedTask = page.getByText("Seeded Unassigned Task");
+  const source = await unassignedTask.boundingBox();
   const column = await page.locator("[data-calendar-column]").first().boundingBox();
   expect(source).not.toBeNull();
   expect(column).not.toBeNull();
@@ -102,7 +102,7 @@ test("unassigned jobs can be dropped into the calendar", async ({ page }) => {
   }
 
   await expect(
-    page.getByLabel("Job calendar").getByText("Seeded Unassigned Job"),
+    page.getByLabel("Task calendar").getByText("Seeded Unassigned Task"),
   ).toBeVisible();
-  await expect(page.getByLabel("Unassigned weekly jobs").getByText("Seeded Unassigned Job")).toHaveCount(0);
+  await expect(page.getByLabel("Unassigned weekly tasks").getByText("Seeded Unassigned Task")).toHaveCount(0);
 });

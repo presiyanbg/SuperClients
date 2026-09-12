@@ -7,7 +7,7 @@
 - Medium: 4 (3 fixed, 1 needs a product decision)
 - Low: 2 (not auto-fixed)
 
-Overall health is good for the API's primary ownership boundaries. Client, Job, Expense, Payment, and Moment records have authenticated-user global scopes; create/update requests additionally verify ownership where an associated client/job is supplied. No cross-tenant read or mutation path was found in the audited resource routes.
+Overall health is good for the API's primary ownership boundaries. Client, Task, Expense, Payment, and Moment records have authenticated-user global scopes; create/update requests additionally verify ownership where an associated client/task is supplied. No cross-tenant read or mutation path was found in the audited resource routes.
 
 ## 2. Critical & High findings
 
@@ -27,12 +27,12 @@ Overall health is good for the API's primary ownership boundaries. Client, Job, 
 | Medium | `frontend/src/lib/api.ts`, contexts, routes | 27 lint errors, primarily explicit `any` at API boundaries. | Weakens type safety around authentication and money-related payload normalization. | Removed lint errors and added narrow API payload types in `c204c17`. |
 | Medium | `frontend/package-lock.json` | `js-yaml` 4.3.1 had a high-severity CPU-exhaustion advisory. | A vulnerable transitive parser could be exploited where YAML is processed. | Updated to 4.3.2 in `ce8bfa5`; `npm audit` is clean. |
 | Low | `backend/app/Http/Middleware/AllowFrontendCors.php` | Authenticated API responses are permissively CORS-enabled for every origin. | Not directly exploitable without a token, but overly broad for a same-origin production proxy. | Needs human decision: establish approved development/production origins before restricting the custom middleware. |
-| Low | list actions in Client/Job/Expense/Payment controllers | Several list endpoints use unbounded `get()`. | Per-tenant data growth can create slow, memory-heavy responses. | Needs human decision: pagination changes response behavior; Jobs already offers opt-in pagination. |
+| Low | list actions in Client/Task/Expense/Payment controllers | Several list endpoints use unbounded `get()`. | Per-tenant data growth can create slow, memory-heavy responses. | Needs human decision: pagination changes response behavior; Tasks already offers opt-in pagination. |
 
 ## 4. Performance findings & fixes
 
 - Eager loading is used on the examined relationship-heavy API lists, so no N+1 query was found in those paths.
-- Foreign-key/filter indexes exist for the audited ownership fields (`clients.user_id`, `jobs_main.client_id`, `expenses.user_id`, `payments.client_id`, and relevant status/group fields).
+- Foreign-key/filter indexes exist for the audited ownership fields (`clients.user_id`, `tasks_main.client_id`, `expenses.user_id`, `payments.client_id`, and relevant status/group fields).
 - Unbounded lists are recorded above; no behavioral pagination change was made.
 
 ## 5. Infra/Docker/Nginx findings & fixes

@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Models\ClientStatus;
 use App\Models\Expense;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,18 +42,18 @@ class StatusCrudTest extends TestCase
         Sanctum::actingAs($user);
         $status = ClientStatus::where('user_id', $user->id)->firstOrFail();
         $client = Client::factory()->create(['user_id' => $user->id, 'client_status_id' => $status->id]);
-        $job = Job::factory()->create(['client_id' => $client->id]);
-        $expense = Expense::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'job_id' => $job->id]);
+        $task = Task::factory()->create(['client_id' => $client->id]);
+        $expense = Expense::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'task_id' => $task->id]);
         $payment = Payment::create(['client_id' => $client->id, 'label' => 'Deposit', 'amount' => 10]);
 
-        $this->patchJson("/api/v1/jobs/{$job->id}", ['status' => 'invalid'])->assertUnprocessable();
+        $this->patchJson("/api/v1/tasks/{$task->id}", ['status' => 'invalid'])->assertUnprocessable();
         $this->patchJson("/api/v1/expenses/{$expense->id}", ['status' => 'invalid'])->assertUnprocessable();
         $this->patchJson("/api/v1/payments/{$payment->id}", ['status' => 'invalid'])->assertUnprocessable();
 
-        $this->patchJson("/api/v1/jobs/{$job->id}", ['status' => 'done'])->assertOk();
-        $this->assertNotNull($job->fresh()->completed_at);
-        $this->patchJson("/api/v1/jobs/{$job->id}", ['status' => 'in_progress'])->assertOk();
-        $this->assertNull($job->fresh()->completed_at);
+        $this->patchJson("/api/v1/tasks/{$task->id}", ['status' => 'done'])->assertOk();
+        $this->assertNotNull($task->fresh()->completed_at);
+        $this->patchJson("/api/v1/tasks/{$task->id}", ['status' => 'in_progress'])->assertOk();
+        $this->assertNull($task->fresh()->completed_at);
 
         foreach ([['expenses', $expense], ['payments', $payment]] as [$route, $model]) {
             $this->patchJson("/api/v1/{$route}/{$model->id}", ['status' => 'paid'])->assertOk();

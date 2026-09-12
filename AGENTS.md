@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project Overview
-- **Purpose**: "Stickly" client management platform tracking clients, jobs, expenses, and payments with a handcrafted popsicle-stick visual aesthetic.
+- **Purpose**: "Stickly" client management platform tracking clients, tasks, expenses, and payments with a handcrafted popsicle-stick visual aesthetic.
 - **Stack**: PHP 8.2 / Laravel 12 (backend), React 19 / TypeScript / Vite / TanStack Router & Query / Tailwind CSS (frontend), Nginx & Docker Compose (infrastructure).
 - **Structure**:
   - `backend/`: Laravel API (`/api/v1/*`), Eloquent models, FormRequests, Sanctum auth, JSON resources.

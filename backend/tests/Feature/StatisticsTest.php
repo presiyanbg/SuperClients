@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Enums\PaymentStatus;
 use App\Models\Client;
 use App\Models\Expense;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,8 +21,8 @@ class StatisticsTest extends TestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
         $client = Client::factory()->create(['user_id' => $user->id, 'created_at' => '2026-01-15']);
-        Job::factory()->create(['client_id' => $client->id, 'scheduled_date' => '2026-02-10']);
-        Job::factory()->create(['client_id' => $client->id, 'scheduled_date' => '2025-02-10']);
+        Task::factory()->create(['client_id' => $client->id, 'scheduled_date' => '2026-02-10']);
+        Task::factory()->create(['client_id' => $client->id, 'scheduled_date' => '2025-02-10']);
 
         Payment::create([
             'user_id' => $user->id, 'client_id' => $client->id, 'amount' => 300,
@@ -40,7 +40,7 @@ class StatisticsTest extends TestCase
         $this->getJson('/api/v1/statistics?year=2026')
             ->assertOk()
             ->assertJsonPath('data.total_clients', 1)
-            ->assertJsonPath('data.total_jobs', 1)
+            ->assertJsonPath('data.total_tasks', 1)
             ->assertJsonPath('data.total_payments', 399)
             ->assertJsonPath('data.total_expenses', 50)
             ->assertJsonPath('data.total_revenue', 349)

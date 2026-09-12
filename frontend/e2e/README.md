@@ -30,7 +30,7 @@ using both the UI and protected endpoints.
 
 - Auth: invalid/valid login, logout, browser validation.
 - Clients: list/search/empty state/loading skeleton, create/read/edit, tenant access.
-- Jobs: list/filter/empty state/detail/create/delete, tenant access.
+- Tasks: list/filter/empty state/detail/create/delete, tenant access.
 - Payments and expenses: seeded ledger rendering and creates; tenant payment access.
 - Client statuses: create/rename/delete and tenant isolation.
 - Moments: calendar rendering/create/native validation and tenant access.

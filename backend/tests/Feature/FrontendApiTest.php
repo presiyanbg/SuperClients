@@ -34,11 +34,11 @@ class FrontendApiTest extends TestCase
         ]);
     }
 
-    public function test_jobs_endpoint_returns_calendar_payload(): void
+    public function test_tasks_endpoint_returns_calendar_payload(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
-        $response = $this->getJson('/api/jobs');
+        $response = $this->getJson('/api/tasks');
 
         $response->assertOk();
         $response->assertJsonStructure([
@@ -68,7 +68,7 @@ class FrontendApiTest extends TestCase
             'data' => [
                 '*' => [
                     'id',
-                    'jobId',
+                    'taskId',
                     'label',
                     'amount',
                     'date',

@@ -1,7 +1,7 @@
 # Stickly
 "Stick to your clients"
 
-Stickly is a concise client-management platform for tracking clients, jobs, expenses, and payments.
+Stickly is a concise client-management platform for tracking clients, tasks, expenses, and payments.
 
 Tech stack
 - Backend: PHP (Laravel)
@@ -30,7 +30,7 @@ docker compose exec backend php artisan migrate --force
 API & Authentication
 - API endpoints are served under `/api/` and proxied to the backend by nginx.
 - Authentication uses Laravel Sanctum (token/session based). Obtain tokens via the API or use session auth when running the frontend in the browser.
-- `GET /api/v1/statistics?year=YYYY` returns tenant-scoped yearly clients, jobs, payment totals, expenses, net revenue (payments minus expenses), and a 12-month financial breakdown. Archived clients and their financial records are excluded.
+- `GET /api/v1/statistics?year=YYYY` returns tenant-scoped yearly clients, tasks, payment totals, expenses, net revenue (payments minus expenses), and a 12-month financial breakdown. Archived clients and their financial records are excluded.
 
 Notes
 - The `docker-compose.yml` reads DB connection values from the project `.env` (DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD) and the backend service uses `env_file: .env`.
