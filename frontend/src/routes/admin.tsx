@@ -7,12 +7,16 @@ import { PageShell } from "@/components/PageShell";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   fetchAdminPayments,
   fetchAdminUserStatistics,
   fetchAdminUsers,
   resetAdminUserPassword,
   setAdminUserActive,
+  fetchAdminReports,
+  updateAdminReport,
+  type Report,
 } from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
 
@@ -28,6 +32,13 @@ function AdminPage() {
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [statisticsUserId, setStatisticsUserId] = useState<number | null>(null);
+  const [reportStatus, setReportStatus] = useState("");
+  const [reportFrom, setReportFrom] = useState("");
+  const [reportTo, setReportTo] = useState("");
+  const [reportSort, setReportSort] = useState("newest");
+  const [reportResponses, setReportResponses] = useState<
+    Record<string, string>
+  >({});
 
   useEffect(() => {
     if (!loading && !user?.isAdmin) {
@@ -51,6 +62,24 @@ function AdminPage() {
       fetchAdminUserStatistics(statisticsUserId!, new Date().getFullYear()),
     enabled: statisticsUserId !== null && user?.isAdmin === true,
   });
+  const reportsQuery = useQuery({
+    queryKey: [
+      "admin",
+      "reports",
+      reportStatus,
+      reportFrom,
+      reportTo,
+      reportSort,
+    ],
+    queryFn: () =>
+      fetchAdminReports({
+        status: reportStatus,
+        from: reportFrom,
+        to: reportTo,
+        sort: reportSort,
+      }),
+    enabled: user?.isAdmin === true,
+  });
   const action = useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) =>
       setAdminUserActive(id, active),
@@ -63,6 +92,21 @@ function AdminPage() {
   const reset = useMutation({
     mutationFn: resetAdminUserPassword,
     onSuccess: () => toast.success("Password reset email sent."),
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const updateReport = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { status?: string; message?: string };
+    }) => updateAdminReport(id, payload),
+    onSuccess: () => {
+      setReportResponses({});
+      void queryClient.invalidateQueries({ queryKey: ["admin", "reports"] });
+      toast.success("Report updated.");
+    },
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -256,6 +300,201 @@ function AdminPage() {
           ))}
         </div>
       </section>
+
+      <ReportsPanel
+        reports={reportsQuery.data || []}
+        status={reportStatus}
+        from={reportFrom}
+        to={reportTo}
+        sort={reportSort}
+        responses={reportResponses}
+        saving={updateReport.isPending}
+        onStatusChange={setReportStatus}
+        onFromChange={setReportFrom}
+        onToChange={setReportTo}
+        onSortChange={setReportSort}
+        onResponseChange={setReportResponses}
+        onUpdate={(id, payload) => updateReport.mutate({ id, payload })}
+      />
     </PageShell>
+  );
+}
+
+function ReportsPanel({
+  reports,
+  status,
+  from,
+  to,
+  sort,
+  responses,
+  saving,
+  onStatusChange,
+  onFromChange,
+  onToChange,
+  onSortChange,
+  onResponseChange,
+  onUpdate,
+}: {
+  reports: Report[];
+  status: string;
+  from: string;
+  to: string;
+  sort: string;
+  responses: Record<string, string>;
+  saving: boolean;
+  onStatusChange: (value: string) => void;
+  onFromChange: (value: string) => void;
+  onToChange: (value: string) => void;
+  onSortChange: (value: string) => void;
+  onResponseChange: (value: Record<string, string>) => void;
+  onUpdate: (
+    id: string,
+    payload: { status?: string; message?: string },
+  ) => void;
+}) {
+  return (
+    <section className="mt-6 rounded-3xl bg-card p-5 craft-shadow">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-bold">Problem reports</h2>
+
+          <p className="text-sm text-muted-foreground">
+            User issues and follow-up conversations.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <select
+            className="rounded-md border bg-background px-3 py-2 text-sm"
+            value={status}
+            onChange={(event) => onStatusChange(event.target.value)}
+            aria-label="Filter reports by status"
+          >
+            <option value="">All statuses</option>
+            <option value="open">Open</option>
+            <option value="in_progress">In progress</option>
+            <option value="answered">Answered</option>
+            <option value="resolved">Resolved</option>
+          </select>
+
+          <Input
+            type="date"
+            value={from}
+            onChange={(event) => onFromChange(event.target.value)}
+            aria-label="Reports from date"
+          />
+
+          <select
+            className="rounded-md border bg-background px-3 py-2 text-sm"
+            value={sort}
+            onChange={(event) => onSortChange(event.target.value)}
+            aria-label="Sort reports by date"
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+
+          <Input
+            type="date"
+            value={to}
+            onChange={(event) => onToChange(event.target.value)}
+            aria-label="Reports to date"
+          />
+        </div>
+      </div>
+
+      <div className="mt-5 space-y-4">
+        {reports.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No reports found.</p>
+        ) : (
+          reports.map((report) => (
+            <article
+              key={report.id}
+              className="grid gap-4 rounded-2xl border p-4 lg:grid-cols-[12rem_1fr]"
+            >
+              <a
+                href={report.screenshotUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <img
+                  src={report.screenshotUrl}
+                  alt={`Screenshot for report from ${report.user?.name || "user"}`}
+                  className="aspect-video w-full rounded-lg object-cover"
+                />
+              </a>
+
+              <div>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">
+                      {report.user?.name} · {report.user?.email}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(report.createdAt).toLocaleString()} ·{" "}
+                      {report.route}
+                    </p>
+                  </div>
+                  <select
+                    className="rounded-md border bg-background px-2 py-1 text-sm"
+                    value={report.status}
+                    onChange={(event) =>
+                      onUpdate(report.id, { status: event.target.value })
+                    }
+                    disabled={saving}
+                    aria-label="Report status"
+                  >
+                    <option value="open">Open</option>
+                    <option value="in_progress">In progress</option>
+                    <option value="answered">Answered</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
+
+                <p className="mt-3 whitespace-pre-wrap text-sm">
+                  {report.description}
+                </p>
+
+                {report.messages.length > 0 && (
+                  <div className="mt-3 space-y-2 border-t pt-3">
+                    {report.messages.map((message) => (
+                      <p
+                        key={message.id}
+                        className="rounded-lg bg-muted p-2 text-sm"
+                      >
+                        {message.message}
+                      </p>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-3 flex gap-2">
+                  <Textarea
+                    className="min-h-10"
+                    value={responses[report.id] || ""}
+                    onChange={(event) =>
+                      onResponseChange({
+                        ...responses,
+                        [report.id]: event.target.value,
+                      })
+                    }
+                    placeholder="Reply to user"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={saving || !responses[report.id]?.trim()}
+                    onClick={() =>
+                      onUpdate(report.id, { message: responses[report.id] })
+                    }
+                  >
+                    Send reply
+                  </Button>
+                </div>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
   );
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TaskPriorityController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Middleware\AllowFrontendCors;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,10 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
     Route::apiResource('expenses', ExpenseController::class);
     Route::apiResource('expense-categories', ExpenseCategoryController::class);
     Route::apiResource('payments', PaymentController::class);
+    Route::post('reports', [ReportController::class, 'store']);
+    Route::get('report-notifications', [ReportController::class, 'notifications']);
+    Route::post('reports/{report}/messages', [ReportController::class, 'reply']);
+    Route::patch('reports/{report}/notifications/read', [ReportController::class, 'markRead']);
 });
 
 // Auth (token-based)
@@ -37,6 +42,9 @@ use App\Http\Controllers\Api\V1\OauthController;
 
 Route::match(['get', 'post'], 'auth/{provider}/callback', [OauthController::class, 'callback'])->middleware('throttle:10,1');
 Route::get('auth/{provider}/redirect', [OauthController::class, 'redirect'])->middleware('throttle:10,1');
+Route::get('report-screenshots/{report}', [ReportController::class, 'screenshot'])
+    ->middleware('signed:relative')
+    ->name('report-screenshot');
 
 Route::prefix('v1')->middleware(['api', AllowFrontendCors::class])->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:3,1');
@@ -79,4 +87,6 @@ Route::prefix('admin')->middleware(['api', 'auth:sanctum', 'active', 'admin', Al
     Route::post('users/{user}/suspend', [AdminController::class, 'suspend']);
     Route::post('users/{user}/reactivate', [AdminController::class, 'reactivate']);
     Route::get('payments', [AdminController::class, 'payments']);
+    Route::get('reports', [AdminController::class, 'reports']);
+    Route::patch('reports/{report}', [AdminController::class, 'updateReport']);
 });

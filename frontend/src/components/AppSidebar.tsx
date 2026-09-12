@@ -28,6 +28,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAuth } from "@/context/auth-context";
+import { ReportControls } from "@/components/ReportControls";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
@@ -124,6 +125,10 @@ function NavList({
       })}
 
       <div className="mt-auto pt-4 border-t border-sidebar-border">
+        <div className={cn("mb-2", collapsed ? "flex justify-center" : "px-3")}>
+          <ReportControls collapsed={collapsed} />
+        </div>
+
         {user && !collapsed && (
           <div className="mb-2 px-4 py-1 text-xs text-muted-foreground truncate">
             {user.name}

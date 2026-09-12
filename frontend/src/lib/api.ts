@@ -189,6 +189,79 @@ export async function setAdminUserActive(id: number, active: boolean) {
   );
 }
 
+export type ReportMessage = {
+  id: string;
+  senderId: number;
+  senderName: string | null;
+  message: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+export type Report = {
+  id: string;
+  description: string;
+  screenshotUrl: string;
+  route: string;
+  deviceInfo: string | null;
+  appVersion: string | null;
+  status: "open" | "in_progress" | "resolved" | "answered";
+  createdAt: string;
+  user?: { id: number; name: string; email: string };
+  messages: ReportMessage[];
+};
+
+export async function createReport(payload: {
+  description: string;
+  screenshot: string;
+  route: string;
+  device_info: string;
+  app_version: string;
+}) {
+  const response = await api.post("/v1/reports", payload);
+  return response?.data || response;
+}
+
+export async function fetchReportNotifications(): Promise<Report[]> {
+  const response = await api.get("/v1/report-notifications");
+  return response?.data || [];
+}
+
+export async function replyToReport(id: string, message: string) {
+  const response = await api.post(`/v1/reports/${id}/messages`, { message });
+  return response?.data || response;
+}
+
+export async function markReportNotificationsRead(id: string) {
+  return await api.patch(`/v1/reports/${id}/notifications/read`);
+}
+
+export async function fetchAdminReports(
+  filters: {
+    status?: string;
+    from?: string;
+    to?: string;
+    sort?: string;
+  } = {},
+): Promise<Report[]> {
+  const params = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => Boolean(value)) as [
+      string,
+      string,
+    ][],
+  );
+  const response = await api.get(`/admin/reports?${params}`);
+  return response?.data || [];
+}
+
+export async function updateAdminReport(
+  id: string,
+  payload: { status?: string; message?: string },
+) {
+  const response = await api.patch(`/admin/reports/${id}`, payload);
+  return response?.data || response;
+}
+
 export type OauthProvider = {
   id: string;
   provider: "google" | "apple" | "yahoo";

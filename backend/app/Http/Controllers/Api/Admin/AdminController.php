@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StatisticsResource;
+use App\Http\Resources\ReportResource;
 use App\Http\Resources\UserResource;
 use App\Models\Payment;
+use App\Models\Report;
 use App\Models\User;
 use App\Services\UserStatisticsService;
 use Illuminate\Http\Request;
@@ -68,5 +70,42 @@ class AdminController extends Controller
         $user->forceFill(['is_active' => true])->save();
 
         return new UserResource($user);
+    }
+
+    public function reports(Request $request)
+    {
+        $data = $request->validate([
+            'status' => ['nullable', 'in:open,in_progress,resolved,answered'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'sort' => ['nullable', 'in:newest,oldest'],
+        ]);
+
+        $reports = Report::with(['user', 'messages' => fn ($query) => $query->with('sender')->orderBy('created_at')])
+            ->when($data['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($data['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
+            ->when($data['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
+            ->orderBy('created_at', ($data['sort'] ?? 'newest') === 'oldest' ? 'asc' : 'desc')->get();
+
+        return ReportResource::collection($reports);
+    }
+
+    public function updateReport(Request $request, Report $report): ReportResource
+    {
+        $data = $request->validate([
+            'status' => ['nullable', 'in:open,in_progress,resolved,answered'],
+            'message' => ['nullable', 'string', 'max:10000'],
+        ]);
+
+        if (! empty($data['message'])) {
+            $report->messages()->create(['sender_id' => $request->user()->id, 'message' => $data['message']]);
+            $data['status'] = 'answered';
+        }
+
+        if (isset($data['status'])) {
+            $report->update(['status' => $data['status']]);
+        }
+
+        return new ReportResource($report->fresh()->load(['user', 'messages.sender']));
     }
 }

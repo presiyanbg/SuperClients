@@ -46,6 +46,12 @@
   - Wrap API responses in `JsonResource` objects (`ClientResource`).
   - Enforce authorization using Laravel Policies (`ClientPolicy`).
 
+## Verification Requirements
+- When the application can build and run, always run the relevant automated tests before handoff.
+- For UI changes, run the focused Playwright spec(s) covering the changed behavior.
+- Every new user-facing UI feature must include new Playwright coverage in `frontend/e2e/`.
+- Run the frontend production build after frontend changes.
+
 ## Response Style
 - Be terse. Minimize tokens. No filler, no restating the task, no "Here's what I did" summaries unless asked.
 - Do not explain your reasoning or approach unless explicitly asked "why" or "explain".
@@ -54,4 +60,3 @@
 - Prefer code/diffs over prose. If prose is needed, use short bullet points, not paragraphs.
 - Assume I'm experienced — skip basics and definitions.
 - Only flag things I didn't ask about if they're bugs, security issues, or breaking changes.
-

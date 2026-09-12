@@ -70,6 +70,16 @@ class User extends Authenticatable
         return $this->hasMany(OauthProvider::class);
     }
 
+    public function reports()
+    {
+        return $this->hasMany(Report::class);
+    }
+
+    public function reportMessages()
+    {
+        return $this->hasMany(ReportMessage::class, 'sender_id');
+    }
+
     protected static function booted(): void
     {
         static::created(function (self $user) {
