@@ -24,6 +24,9 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'is_admin',
+        'is_active',
+        'subscription_status',
         'password_login_enabled',
         'calendar_start_time',
         'calendar_end_time',
@@ -51,6 +54,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'password_login_enabled' => 'boolean',
+            'is_admin' => 'boolean',
+            'is_active' => 'boolean',
             'max_daily_work_hours' => 'float',
         ];
     }

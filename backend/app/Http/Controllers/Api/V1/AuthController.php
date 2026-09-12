@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
 
@@ -39,7 +40,7 @@ class AuthController extends Controller
         ]);
 
         $user = User::where('email', $data['email'])->first();
-        if (! $user || $user->password_login_enabled === false || ! Hash::check($data['password'], $user->password)) {
+        if (! $user || $user->is_active === false || $user->password_login_enabled === false || ! Hash::check($data['password'], $user->password)) {
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
 
@@ -55,6 +56,23 @@ class AuthController extends Controller
         }
 
         return response()->noContent();
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'token' => ['required', 'string'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+        $status = PasswordBroker::reset($data, function (User $user, string $password): void {
+            $user->forceFill(['password' => $password, 'password_login_enabled' => true])->save();
+            $user->tokens()->delete();
+        });
+
+        abort_unless($status === PasswordBroker::PASSWORD_RESET, 422, __($status));
+
+        return response()->json(['message' => __($status)]);
     }
 
     public function user(Request $request)

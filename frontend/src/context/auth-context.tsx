@@ -21,6 +21,9 @@ export type User = {
   calendarEndTime: string;
   maxDailyWorkHours: number;
   passwordLoginEnabled: boolean;
+  isAdmin: boolean;
+  isActive: boolean;
+  subscriptionStatus: string;
 };
 
 interface AuthContextValue {

@@ -19,11 +19,9 @@ Quickstart (Docker)
 docker compose up -d --build
 ```
 
-3. Run migrations (from host):
-
-```bash
-docker compose exec backend php artisan migrate --force
-```
+3. On startup the backend runs migrations and idempotently creates or promotes
+the administrator configured by `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional
+`ADMIN_NAME` in `backend/.env`. Set those before the first deployment.
 
 4. View the app at `http://localhost` (nginx reverse proxy). Adjust port mapping in `docker-compose.yml` if needed.
 
@@ -31,6 +29,11 @@ API & Authentication
 - API endpoints are served under `/api/` and proxied to the backend by nginx.
 - Authentication uses Laravel Sanctum (token/session based). Obtain tokens via the API or use session auth when running the frontend in the browser.
 - `GET /api/v1/statistics?year=YYYY` returns tenant-scoped yearly clients, tasks, payment totals, expenses, net revenue (payments minus expenses), and a 12-month financial breakdown. Archived clients and their financial records are excluded.
+- Admin-only endpoints are under `/api/admin`. `GET /api/admin/users` supports
+  `search`, `page`, and `per_page`; admins can inspect user statistics, send a
+  password reset email, and suspend/reactivate accounts. The current payment
+  model tracks users' client invoices, not Stickly subscriptions. Until billing
+  is integrated, `subscription_status` is a minimal access/billing placeholder.
 
 OAuth
 - Google, Apple, and Yahoo use server-side Socialite redirects at `/api/auth/{provider}/redirect` and `/api/auth/{provider}/callback` (Apple callback accepts `POST`). No Apple JavaScript SDK is required.

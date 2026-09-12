@@ -20,10 +20,12 @@ COPY . .
 
 RUN mkdir -p bootstrap/cache \
     && php artisan package:discover --ansi \
+    && chmod +x docker-entrypoint.sh \
     && chown -R www-data:www-data storage bootstrap/cache
 
 USER www-data
 
 EXPOSE 9000
 
+ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["php-fpm"]

@@ -135,6 +135,60 @@ export async function fetchCurrentUser() {
   }
 }
 
+export type AdminUser = {
+  id: number;
+  name: string;
+  email: string;
+  isAdmin: boolean;
+  isActive: boolean;
+  subscriptionStatus: string;
+};
+
+export type AdminPayments = {
+  total_users: number;
+  active_users: number;
+  suspended_users: number;
+  client_payment_status_breakdown: Array<{
+    status: string;
+    count: number;
+    amount: number;
+  }>;
+  subscription_status_breakdown: Array<{
+    subscription_status: string;
+    count: number;
+  }>;
+};
+
+export async function fetchAdminUsers(search = "", page = 1) {
+  const response = await api.get(
+    `/admin/users?search=${encodeURIComponent(search)}&page=${page}`,
+  );
+  return response as {
+    data: AdminUser[];
+    meta?: { current_page: number; last_page: number };
+  };
+}
+
+export async function fetchAdminPayments(): Promise<AdminPayments> {
+  const response = await api.get("/admin/payments");
+  return response?.data || response;
+}
+
+export async function fetchAdminUserStatistics(id: number, year: number) {
+  const response = await api.get(`/admin/users/${id}/statistics?year=${year}`);
+  return response?.data || response;
+}
+
+export async function resetAdminUserPassword(id: number) {
+  return await api.post(`/admin/users/${id}/reset-password`);
+}
+
+export async function setAdminUserActive(id: number, active: boolean) {
+  return await api.post(
+    `/admin/users/${id}/${active ? "reactivate" : "suspend"}`,
+  );
+}
+
 export type OauthProvider = {
   id: string;
   provider: "google" | "apple" | "yahoo";

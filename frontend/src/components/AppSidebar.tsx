@@ -14,6 +14,7 @@ import {
   Wallet,
   ChartNoAxesCombined,
   Settings,
+  ShieldCheck,
   Menu,
   LogOut,
   PanelLeftClose,
@@ -92,7 +93,12 @@ function NavList({
 
   return (
     <nav className="flex flex-col gap-1.5 flex-1">
-      {items.map((item) => {
+      {[
+        ...items,
+        ...(user?.isAdmin
+          ? [{ title: "Admin", url: "/admin", icon: ShieldCheck }]
+          : []),
+      ].map((item) => {
         const active = pathname === item.url;
         return (
           <Link

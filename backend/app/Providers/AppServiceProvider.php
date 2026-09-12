@@ -6,6 +6,7 @@ use App\Models\ClientStatus;
 use App\Models\TaskPriority;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\ServiceProvider;
 use SocialiteProviders\Apple\Provider;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -25,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        ResetPassword::createUrlUsing(fn (User $user, string $token) => rtrim((string) env('FRONTEND_URL', config('app.url')), '/')
+            . '/reset-password?token='.$token.'&email='.urlencode($user->email));
+
         Event::listen(function (SocialiteWasCalled $event): void {
             $event->extendSocialite('apple', Provider::class);
             $event->extendSocialite('yahoo', \SocialiteProviders\Yahoo\Provider::class);
