@@ -123,7 +123,7 @@ export function AddMomentDialog({
             type="button"
             data-testid="moment-create-button"
             className={cn(
-              "inline-flex items-center rounded-full border border-primary bg-white/85 font-bold text-primary craft-shadow transition-all duration-500 ease-in-out hover:-translate-y-0.5 hover:bg-white/95",
+              "inline-flex items-center rounded-full bg-primary font-bold text-primary-foreground craft-shadow transition-all duration-500 ease-in-out hover:-translate-y-0.5",
               compact
                 ? "h-8 gap-1.5 px-3 text-xs"
                 : "gap-2 px-5 py-2.5 text-sm",

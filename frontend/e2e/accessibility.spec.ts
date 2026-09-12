@@ -121,6 +121,23 @@ for (const [label, name, primary] of colorThemes) {
   });
 }
 
+test("Black theme keeps the new moment action readable", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("stickly-theme", "black");
+  });
+  await page.goto("/calendar");
+
+  await expect(page.getByTestId("moment-create-button")).toBeVisible();
+  await expect(page.getByTestId("moment-create-button")).toHaveCSS(
+    "background-color",
+    "oklch(0.92 0.004 260)",
+  );
+  await expect(page.getByTestId("moment-create-button")).toHaveCSS(
+    "color",
+    "oklch(0.19 0.004 260)",
+  );
+});
+
 test("accessibility themes provide high contrast and large text controls", async ({
   page,
 }) => {
