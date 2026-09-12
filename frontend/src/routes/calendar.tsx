@@ -810,7 +810,7 @@ function TasksPage() {
         open={overworkBlocked}
         onOpenChange={setOverworkBlocked}
       >
-        <AlertDialogContent>
+        <AlertDialogContent data-testid="overwork-alert">
           <AlertDialogHeader>
             <AlertDialogTitle>
               Daily work limit reached

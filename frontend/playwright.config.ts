@@ -13,5 +13,23 @@ export default defineConfig({
     video: "retain-on-failure",
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "iphone-13",
+      use: {
+        ...devices["iPhone 13"],
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
+    {
+      name: "ipad-gen-7",
+      use: {
+        ...devices["iPad (gen 7)"],
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
+  ],
 });

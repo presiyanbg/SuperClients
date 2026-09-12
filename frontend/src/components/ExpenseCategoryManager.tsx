@@ -82,7 +82,10 @@ export function ExpenseCategoryManager() {
   };
 
   return (
-    <section className="rounded-3xl bg-card p-6 craft-shadow">
+    <section
+      data-testid="expense-categories-manager"
+      className="rounded-3xl bg-card p-6 craft-shadow"
+    >
       <h2 className="font-display text-base font-bold tracking-wide">
         Expense categories
       </h2>

@@ -128,7 +128,10 @@ export function StatusManager({ priority = false }: StatusManagerProps) {
   };
 
   return (
-    <section className="rounded-3xl bg-card p-6 craft-shadow">
+    <section
+      data-testid={`${collection}-manager`}
+      className="rounded-3xl bg-card p-6 craft-shadow"
+    >
       <h2 className="font-display text-base font-bold tracking-wide">
         {pluralLabel}
       </h2>

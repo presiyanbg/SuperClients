@@ -417,6 +417,7 @@ function SettingsPage() {
           </p>
 
           <form
+            data-testid="workday-settings-form"
             onSubmit={(event) => {
               event.preventDefault();
               saveCalendarSettings();
@@ -430,6 +431,7 @@ function SettingsPage() {
                 </span>
 
                 <input
+                  data-testid="calendar-start-time"
                   type="time"
                   step="3600"
                   value={calendarStartTime}
@@ -444,6 +446,7 @@ function SettingsPage() {
                 </span>
 
                 <input
+                  data-testid="calendar-end-time"
                   type="time"
                   step="3600"
                   value={calendarEndTime}
@@ -459,6 +462,7 @@ function SettingsPage() {
               </span>
 
               <input
+                data-testid="max-daily-work-hours"
                 type="number"
                 min="0.5"
                 max="24"
@@ -470,6 +474,7 @@ function SettingsPage() {
             </label>
 
             <button
+              data-testid="save-workday-settings"
               type="submit"
               disabled={
                 calendarSaving ||
