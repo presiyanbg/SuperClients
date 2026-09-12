@@ -59,3 +59,50 @@ test("Pencil long press enters and exits resize mode without console errors", as
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("unassigned jobs can be dropped into the calendar", async ({ page }) => {
+  await page.goto("/calendar");
+  await page.getByRole("tab", { name: "Week" }).click();
+
+  const unassignedJob = page.getByText("Seeded Unassigned Job");
+  const source = await unassignedJob.boundingBox();
+  const column = await page.locator("[data-calendar-column]").first().boundingBox();
+  expect(source).not.toBeNull();
+  expect(column).not.toBeNull();
+
+  const sourcePoint = {
+    clientX: source!.x + source!.width / 2,
+    clientY: source!.y + source!.height / 2,
+  };
+  const destinationPoint = {
+    clientX: column!.x + column!.width / 2,
+    clientY: column!.y + 12,
+  };
+
+  for (const [phase, point] of [
+    ["start", sourcePoint],
+    ["move", destinationPoint],
+    ["end", destinationPoint],
+  ] as const) {
+    await page.evaluate(
+      ({ phase, point }) => {
+        window.dispatchEvent(
+          new CustomEvent("calendar-unassigned-drag", {
+            detail: {
+              phase,
+              id: "10000000-0000-4000-8000-000000000006",
+              pointerId: 1,
+              ...point,
+            },
+          }),
+        );
+      },
+      { phase, point },
+    );
+  }
+
+  await expect(
+    page.getByLabel("Job calendar").getByText("Seeded Unassigned Job"),
+  ).toBeVisible();
+  await expect(page.getByLabel("Unassigned weekly jobs").getByText("Seeded Unassigned Job")).toHaveCount(0);
+});

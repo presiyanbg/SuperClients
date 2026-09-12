@@ -641,6 +641,7 @@ function JobsPage() {
             ) : (
               <JobsCalendar
                 jobs={calendarJobs}
+                unassignedJobs={unassignedJobs}
                 moments={calendarMoments}
                 weekDays={visibleDays}
                 activeJobId={activeJobId}
@@ -687,7 +688,7 @@ function JobsPage() {
               No unassigned jobs.
             </p>
           ) : (
-            <div className="mt-2 flex h-32 gap-2 overflow-x-auto overflow-y-hidden pb-1">
+            <div className="unassigned-jobs-scroll mt-2 flex h-32 gap-2 overflow-x-scroll overflow-y-hidden pb-3">
               {unassignedJobs.map((job) => (
                 <div
                   key={job.id}

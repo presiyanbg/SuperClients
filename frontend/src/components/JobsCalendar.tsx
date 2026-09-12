@@ -67,46 +67,49 @@ function hourOffset(hour: number, rowHeights: number[], firstHour: number) {
 
 function overlapsJob(
   jobs: Job[],
+  moments: Moment[],
   movingJobId: string,
   date: string,
   hour: number,
   duration: number,
 ) {
   const end = hour + Math.max(0.5, duration);
-  return jobs.some((job) => {
+  return [...jobs, ...moments].some((item) => {
     if (
-      job.id === movingJobId ||
-      job.scheduledDate !== date ||
-      job.hour === null
+      ("clientId" in item && item.id === movingJobId) ||
+      item.scheduledDate !== date ||
+      item.hour === null
     )
       return false;
-    const otherEnd = job.hour + Math.max(0.5, job.duration);
-    return job.hour < end && otherEnd > hour;
+    const otherEnd = item.hour + Math.max(0.5, item.duration);
+    return item.hour < end && otherEnd > hour;
   });
 }
 
 function overlapsMoment(
   moments: Moment[],
+  jobs: Job[],
   movingMomentId: string,
   date: string,
   hour: number,
   duration: number,
 ) {
   const end = hour + Math.max(0.5, duration);
-  return moments.some((moment) => {
+  return [...moments, ...jobs].some((item) => {
     if (
-      moment.id === movingMomentId ||
-      moment.scheduledDate !== date ||
-      moment.hour === null
+      (!("clientId" in item) && item.id === movingMomentId) ||
+      item.scheduledDate !== date ||
+      item.hour === null
     )
       return false;
-    const otherEnd = moment.hour + Math.max(0.5, moment.duration);
-    return moment.hour < end && otherEnd > hour;
+    const otherEnd = item.hour + Math.max(0.5, item.duration);
+    return item.hour < end && otherEnd > hour;
   });
 }
 
 export function JobsCalendar({
   jobs,
+  unassignedJobs = [],
   moments,
   weekDays,
   activeJobId,
@@ -123,6 +126,7 @@ export function JobsCalendar({
   endHour = 17,
 }: {
   jobs: Job[];
+  unassignedJobs?: Job[];
   moments: Moment[];
   weekDays: Array<{ date: string; label: string; short: string }>;
   activeJobId: string | null;
@@ -293,6 +297,7 @@ export function JobsCalendar({
           resize.kind === "job"
             ? overlapsJob(
                 jobs,
+                moments,
                 resize.item.id,
                 resize.date,
                 resize.item.hour!,
@@ -300,6 +305,7 @@ export function JobsCalendar({
               )
             : overlapsMoment(
                 moments,
+                jobs,
                 resize.item.id,
                 resize.date,
                 resize.item.hour!,
@@ -396,13 +402,19 @@ export function JobsCalendar({
           lastHour,
         );
         if (drag.kind === "unassigned-job") {
-          onMove?.(drag.id, date, hour, true);
+          const job = unassignedJobs.find((item) => item.id === drag.id);
+          if (
+            job &&
+            !overlapsJob(jobs, moments, job.id, date, hour, job.duration)
+          ) {
+            onMove?.(drag.id, date, hour, true);
+          }
         } else if (drag.kind === "job") {
           const job = jobs.find((item) => item.id === drag.id);
           if (
             job &&
             (job.scheduledDate !== date || job.hour !== hour) &&
-            !overlapsJob(jobs, job.id, date, hour, job.duration)
+            !overlapsJob(jobs, moments, job.id, date, hour, job.duration)
           ) {
             onMove?.(job.id, date, hour);
           }
@@ -411,7 +423,7 @@ export function JobsCalendar({
           if (
             moment &&
             (moment.scheduledDate !== date || moment.hour !== hour) &&
-            !overlapsMoment(moments, moment.id, date, hour, moment.duration)
+            !overlapsMoment(moments, jobs, moment.id, date, hour, moment.duration)
           ) {
             onMoveMoment?.(moment.id, date, hour);
           }
@@ -471,7 +483,16 @@ export function JobsCalendar({
       );
       clearLongPress();
     };
-  }, [firstHour, jobs, lastHour, moments, onMove, onMoveMoment, rowHeights]);
+  }, [
+    firstHour,
+    jobs,
+    lastHour,
+    moments,
+    onMove,
+    onMoveMoment,
+    rowHeights,
+    unassignedJobs,
+  ]);
 
   const previewJob =
     dragPreview?.kind === "job"
@@ -487,7 +508,7 @@ export function JobsCalendar({
 
   return (
     <div
-      className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4"
+      className="calendar-scroll h-full overflow-scroll rounded-3xl bg-card p-3 craft-shadow sm:p-4"
       onScroll={onScroll}
       onPointerDown={(event) => {
         if (!resizeHandlesId) return;
@@ -600,12 +621,34 @@ export function JobsCalendar({
                   if (
                     job &&
                     (job.scheduledDate !== day.date || job.hour !== dropHour) &&
-                    !overlapsJob(jobs, job.id, day.date, dropHour, job.duration)
+                    !overlapsJob(
+                      jobs,
+                      moments,
+                      job.id,
+                      day.date,
+                      dropHour,
+                      job.duration,
+                    )
                   ) {
                     onMove?.(job.id, day.date, dropHour);
                   }
                   if (kind === "unassigned-job") {
-                    onMove?.(id, day.date, dropHour, true);
+                    const unassignedJob = unassignedJobs.find(
+                      (item) => item.id === id,
+                    );
+                    if (
+                      unassignedJob &&
+                      !overlapsJob(
+                        jobs,
+                        moments,
+                        unassignedJob.id,
+                        day.date,
+                        dropHour,
+                        unassignedJob.duration,
+                      )
+                    ) {
+                      onMove?.(id, day.date, dropHour, true);
+                    }
                   }
                   if (
                     moment &&
@@ -613,6 +656,7 @@ export function JobsCalendar({
                       moment.hour !== dropHour) &&
                     !overlapsMoment(
                       moments,
+                      jobs,
                       moment.id,
                       day.date,
                       dropHour,
@@ -715,7 +759,7 @@ export function JobsCalendar({
                       }}
                       aria-pressed={active}
                       className={cn(
-                        "group absolute inset-x-0 flex touch-none cursor-grab flex-col items-start overflow-visible rounded-2xl px-2.5 py-1.5 text-left active:cursor-grabbing",
+                        "group absolute inset-x-0 flex touch-none select-none cursor-grab flex-col items-start overflow-visible rounded-2xl px-2.5 py-1.5 text-left active:cursor-grabbing",
                         "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
@@ -930,7 +974,7 @@ export function JobsCalendar({
                       }}
                       aria-pressed={activeMomentId === moment.id}
                       className={cn(
-                        "group absolute inset-x-0 z-20 flex touch-none flex-col items-start overflow-visible rounded-2xl border border-primary bg-primary/50 px-2.5 py-1.5 text-left text-primary",
+                        "group absolute inset-x-0 z-20 flex touch-none select-none flex-col items-start overflow-visible rounded-2xl border border-primary bg-primary/50 px-2.5 py-1.5 text-left text-primary",
                         "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&

@@ -75,6 +75,17 @@ class E2eSeeder extends Seeder
             'scheduled_date' => $today,
             'due_date' => $today,
         ]);
+        Job::withoutGlobalScopes()->create([
+            'id' => '10000000-0000-4000-8000-000000000006',
+            'client_id' => $client->id,
+            'job_priority_id' => $priority,
+            'number' => 102,
+            'title' => 'Seeded Unassigned Job',
+            'status' => 'not_started',
+            'scheduled_date' => $today,
+            'due_date' => $today,
+            'duration' => 1,
+        ]);
         Payment::withoutGlobalScopes()->create([
             'id' => '10000000-0000-4000-8000-000000000003',
             'user_id' => $owner->id,
