@@ -11,7 +11,7 @@ class PaymentResource extends JsonResource
         return [
             'id' => $this->id,
             'clientId' => $this->client_id,
-            'jobId' => $this->job_id,
+            'taskId' => $this->task_id,
             'label' => $this->label,
             'amount' => $this->amount,
             'date' => $this->date?->toDateString(),

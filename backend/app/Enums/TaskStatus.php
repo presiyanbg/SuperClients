@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum JobStatus: string
+enum TaskStatus: string
 {
     case NotStarted = 'not_started';
     case InProgress = 'in_progress';

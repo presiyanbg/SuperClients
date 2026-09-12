@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\PaymentStatus;
 use App\Models\Client;
-use App\Models\Job;
+use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePaymentRequest extends FormRequest
@@ -20,7 +20,7 @@ class StorePaymentRequest extends FormRequest
             return false;
         }
 
-        return ! $this->filled('job_id') || Job::where('id', $this->input('job_id'))
+        return ! $this->filled('task_id') || Task::where('id', $this->input('task_id'))
             ->where('client_id', $client->id)
             ->exists();
     }
@@ -29,7 +29,7 @@ class StorePaymentRequest extends FormRequest
     {
         return [
             'client_id' => ['required', 'uuid', 'exists:clients,id'],
-            'job_id' => ['nullable', 'uuid', 'exists:jobs_main,id'],
+            'task_id' => ['nullable', 'uuid', 'exists:tasks_main,id'],
             'label' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'date' => ['nullable', 'date_format:Y-m-d'],

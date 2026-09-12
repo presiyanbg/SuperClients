@@ -38,15 +38,15 @@ class Client extends Model
         });
 
         static::deleting(function ($client) {
-            $client->jobs()->delete();
+            $client->tasks()->delete();
             Expense::where('client_id', $client->id)->delete();
             $client->payments()->withoutGlobalScopes()->delete();
         });
     }
 
-    public function jobs()
+    public function tasks()
     {
-        return $this->hasMany(Job::class);
+        return $this->hasMany(Task::class);
     }
 
     public function payments()
@@ -56,7 +56,7 @@ class Client extends Model
 
     public function expenses()
     {
-        return $this->hasManyThrough(Expense::class, Job::class);
+        return $this->hasManyThrough(Expense::class, Task::class);
     }
 
     public function status()

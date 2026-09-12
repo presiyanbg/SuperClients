@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Job;
+use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-class PatchJobScheduleRequest extends FormRequest
+class PatchTaskScheduleRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
@@ -17,7 +17,7 @@ class PatchJobScheduleRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user() && $this->route('job')?->client?->user_id === $this->user()->id;
+        return $this->user() && $this->route('task')?->client?->user_id === $this->user()->id;
     }
 
     public function withValidator(Validator $validator): void
@@ -27,17 +27,17 @@ class PatchJobScheduleRequest extends FormRequest
                 return;
             }
 
-            $job = $this->route('job');
+            $task = $this->route('task');
             $hour = (float) $this->input('hour');
-            $duration = max(0.5, (float) ($this->input('duration') ?? $job->duration ?? 0.5));
+            $duration = max(0.5, (float) ($this->input('duration') ?? $task->duration ?? 0.5));
             $end = $hour + $duration;
 
-            $overlaps = $job->newQuery()
-                ->where('id', '!=', $job->getKey())
+            $overlaps = $task->newQuery()
+                ->where('id', '!=', $task->getKey())
                 ->whereDate('scheduled_date', $this->input('scheduled_date'))
                 ->whereNotNull('hour')
                 ->get(['hour', 'duration'])
-                ->contains(function (Job $candidate) use ($hour, $end): bool {
+                ->contains(function (Task $candidate) use ($hour, $end): bool {
                     $candidateHour = (float) $candidate->hour;
                     $candidateEnd = $candidateHour + max(0.5, (float) ($candidate->duration ?? 0.5));
 
@@ -45,7 +45,7 @@ class PatchJobScheduleRequest extends FormRequest
                 });
 
             if ($overlaps) {
-                $validator->errors()->add('hour', 'The job schedule overlaps another job.');
+                $validator->errors()->add('hour', 'The task schedule overlaps another task.');
             }
         });
     }

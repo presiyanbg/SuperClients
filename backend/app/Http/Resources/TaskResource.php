@@ -4,23 +4,23 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 
-class JobResource extends JsonResource
+class TaskResource extends JsonResource
 {
     public function toArray($request): array
     {
         return [
             'id' => $this->id,
             'clientId' => $this->client_id,
-            'jobGroupId' => $this->job_group_id,
-            'jobPriorityId' => $this->job_priority_id,
-            'jobPriority' => $this->whenLoaded('priority', function () {
+            'taskGroupId' => $this->task_group_id,
+            'taskPriorityId' => $this->task_priority_id,
+            'taskPriority' => $this->whenLoaded('priority', function () {
                 return $this->priority ? [
                     'id' => $this->priority->id,
                     'name' => $this->priority->name,
                     'sortOrder' => $this->priority->sort_order,
                 ] : null;
             }),
-            'jobGroup' => $this->whenLoaded('group', function () {
+            'taskGroup' => $this->whenLoaded('group', function () {
                 return $this->group ? [
                     'id' => $this->group->id,
                     'title' => $this->group->title,

@@ -2,22 +2,22 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\JobStatus;
+use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\PatchJobDateRequest;
-use App\Http\Requests\PatchJobScheduleRequest;
-use App\Http\Requests\StoreJobGroupRequest;
-use App\Http\Requests\StoreJobRequest;
-use App\Http\Requests\UpdateJobRequest;
-use App\Http\Resources\JobResource;
-use App\Models\Job;
-use App\Models\JobGroup;
-use App\Models\JobPriority;
+use App\Http\Requests\PatchTaskDateRequest;
+use App\Http\Requests\PatchTaskScheduleRequest;
+use App\Http\Requests\StoreTaskGroupRequest;
+use App\Http\Requests\StoreTaskRequest;
+use App\Http\Requests\UpdateTaskRequest;
+use App\Http\Resources\TaskResource;
+use App\Models\Task;
+use App\Models\TaskGroup;
+use App\Models\TaskPriority;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class JobController extends Controller
+class TaskController extends Controller
 {
     public function calendar(Request $request)
     {
@@ -25,8 +25,8 @@ class JobController extends Controller
             $start = CarbonImmutable::parse((string) $request->query('from'))->startOfDay();
             $end = CarbonImmutable::parse((string) $request->query('to'))->endOfDay();
 
-            return JobResource::collection(
-                Job::with(['group', 'priority'])
+            return TaskResource::collection(
+                Task::with(['group', 'priority'])
                     ->whereNotNull('hour')
                     ->whereBetween('scheduled_date', [$start->toDateString(), $end->toDateString()])
                     ->orderBy('scheduled_date')
@@ -45,40 +45,40 @@ class JobController extends Controller
             abort(422, 'The week must use the YYYY-WW format.');
         }
 
-        $jobs = Job::with(['group', 'priority'])
+        $tasks = Task::with(['group', 'priority'])
             ->whereNotNull('hour')
             ->whereBetween('scheduled_date', [
                 $start->toDateString(),
                 $start->endOfWeek()->toDateString(),
             ])
-            ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
-            ->select('jobs_main.*')
-            ->orderBy('jobs_main.due_date')
-            ->orderByDesc('job_priorities.sort_order')
-            ->orderBy('jobs_main.scheduled_date')
-            ->orderBy('jobs_main.hour')
+            ->leftJoin('task_priorities', 'tasks_main.task_priority_id', '=', 'task_priorities.id')
+            ->select('tasks_main.*')
+            ->orderBy('tasks_main.due_date')
+            ->orderByDesc('task_priorities.sort_order')
+            ->orderBy('tasks_main.scheduled_date')
+            ->orderBy('tasks_main.hour')
             ->get();
 
-        return JobResource::collection($jobs);
+        return TaskResource::collection($tasks);
     }
 
     public function unassigned()
     {
-        $jobs = Job::with(['group', 'priority'])
+        $tasks = Task::with(['group', 'priority'])
             ->whereNull('hour')
-            ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
-            ->select('jobs_main.*')
-            ->orderBy('jobs_main.due_date')
-            ->orderByDesc('job_priorities.sort_order')
-            ->orderBy('jobs_main.created_at')
+            ->leftJoin('task_priorities', 'tasks_main.task_priority_id', '=', 'task_priorities.id')
+            ->select('tasks_main.*')
+            ->orderBy('tasks_main.due_date')
+            ->orderByDesc('task_priorities.sort_order')
+            ->orderBy('tasks_main.created_at')
             ->paginate(10);
 
-        return JobResource::collection($jobs);
+        return TaskResource::collection($tasks);
     }
 
     public function index(Request $request)
     {
-        $query = Job::with(['group', 'priority']);
+        $query = Task::with(['group', 'priority']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
@@ -140,42 +140,42 @@ class JobController extends Controller
         }
 
         if ($request->filled('page')) {
-            return JobResource::collection(
-                $query->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
-                    ->select('jobs_main.*')
-                    ->orderBy('jobs_main.due_date')
-                    ->orderByDesc('job_priorities.sort_order')
-                    ->orderBy('jobs_main.title')
+            return TaskResource::collection(
+                $query->leftJoin('task_priorities', 'tasks_main.task_priority_id', '=', 'task_priorities.id')
+                    ->select('tasks_main.*')
+                    ->orderBy('tasks_main.due_date')
+                    ->orderByDesc('task_priorities.sort_order')
+                    ->orderBy('tasks_main.title')
                     ->paginate(10),
             );
         }
 
-        $jobs = $query
-            ->leftJoin('job_priorities', 'jobs_main.job_priority_id', '=', 'job_priorities.id')
-            ->select('jobs_main.*')
-            ->orderBy('jobs_main.due_date')
-            ->orderByDesc('job_priorities.sort_order')
-            ->orderBy('jobs_main.title')
+        $tasks = $query
+            ->leftJoin('task_priorities', 'tasks_main.task_priority_id', '=', 'task_priorities.id')
+            ->select('tasks_main.*')
+            ->orderBy('tasks_main.due_date')
+            ->orderByDesc('task_priorities.sort_order')
+            ->orderBy('tasks_main.title')
             ->get();
 
-        return JobResource::collection($jobs);
+        return TaskResource::collection($tasks);
     }
 
-    public function store(StoreJobRequest $request)
+    public function store(StoreTaskRequest $request)
     {
         $data = $request->validated();
         $data['due_date'] ??= $data['scheduled_date'];
-        $data['job_priority_id'] ??= $this->defaultPriorityId();
-        $job = Job::create($data);
-        $this->setOverworkWarning($job, $request->user());
+        $data['task_priority_id'] ??= $this->defaultPriorityId();
+        $task = Task::create($data);
+        $this->setOverworkWarning($task, $request->user());
 
-        return new JobResource($job);
+        return new TaskResource($task);
     }
 
-    public function storeGroup(StoreJobGroupRequest $request)
+    public function storeGroup(StoreTaskGroupRequest $request)
     {
         $data = $request->validated();
-        $data['job_priority_id'] ??= $this->defaultPriorityId();
+        $data['task_priority_id'] ??= $this->defaultPriorityId();
         $quantity = $data['quantity'];
         $dueDate = isset($data['due_date'])
             ? CarbonImmutable::parse($data['due_date'])
@@ -184,46 +184,46 @@ class JobController extends Controller
         $dueDate = $dueDate->lessThan($today) ? $today : $dueDate;
         $spacing = max(1, intdiv($this->weekdayCount($today, $dueDate), $quantity));
 
-        $jobs = DB::transaction(function () use ($data, $quantity, $dueDate, $spacing, $today) {
-            $group = JobGroup::create([
+        $tasks = DB::transaction(function () use ($data, $quantity, $dueDate, $spacing, $today) {
+            $group = TaskGroup::create([
                 'client_id' => $data['client_id'],
                 'title' => $data['title'],
                 'quantity' => $quantity,
             ]);
-            $nextNumber = ((int) Job::where('client_id', $data['client_id'])->max('number')) + 1;
+            $nextNumber = ((int) Task::where('client_id', $data['client_id'])->max('number')) + 1;
 
             return collect(range(1, $quantity))->map(function (int $index) use ($data, $group, $nextNumber, $dueDate, $spacing, $today) {
-                $jobDueDate = $data['distribute_due_dates'] ?? false
+                $taskDueDate = $data['distribute_due_dates'] ?? false
                     ? $this->distributedDueDate($dueDate, $today, $spacing, $index - 1)
                     : ($data['due_date'] ?? $data['scheduled_date']);
 
-                return Job::create([
+                return Task::create([
                     'client_id' => $data['client_id'],
-                    'job_group_id' => $group->id,
-                    'job_priority_id' => $data['job_priority_id'],
+                    'task_group_id' => $group->id,
+                    'task_priority_id' => $data['task_priority_id'],
                     'number' => $nextNumber + $index - 1,
                     'title' => sprintf('%s %02d', $data['title'], $index),
                     'info' => $data['info'] ?? null,
-                    'status' => $data['status'] ?? JobStatus::NotStarted,
+                    'status' => $data['status'] ?? TaskStatus::NotStarted,
                     'scheduled_date' => $data['scheduled_date'],
-                    'due_date' => $jobDueDate instanceof CarbonImmutable ? $jobDueDate->toDateString() : $jobDueDate,
+                    'due_date' => $taskDueDate instanceof CarbonImmutable ? $taskDueDate->toDateString() : $taskDueDate,
                     'hour' => $data['hour'] ?? null,
                     'duration' => $data['duration'] ?? 1,
                 ]);
             });
         });
 
-        $jobs = Job::whereIn('id', $jobs->pluck('id'))
+        $tasks = Task::whereIn('id', $tasks->pluck('id'))
             ->with(['group', 'priority'])
             ->get();
-        $jobs->each(fn (Job $job) => $this->setOverworkWarning($job, $request->user()));
+        $tasks->each(fn (Task $task) => $this->setOverworkWarning($task, $request->user()));
 
-        return JobResource::collection($jobs)->response()->setStatusCode(201);
+        return TaskResource::collection($tasks)->response()->setStatusCode(201);
     }
 
     private function defaultPriorityId(): ?string
     {
-        return JobPriority::orderBy('sort_order')->value('id');
+        return TaskPriority::orderBy('sort_order')->value('id');
     }
 
     private function distributedDueDate(CarbonImmutable $dueDate, CarbonImmutable $today, int $spacing, int $offset): CarbonImmutable
@@ -260,69 +260,69 @@ class JobController extends Controller
         return max(1, $count);
     }
 
-    public function show(Job $job)
+    public function show(Task $task)
     {
-        $this->authorize('view', $job);
-        $job->load(['group', 'priority']);
+        $this->authorize('view', $task);
+        $task->load(['group', 'priority']);
 
-        return new JobResource($job);
+        return new TaskResource($task);
     }
 
-    public function update(UpdateJobRequest $request, Job $job)
+    public function update(UpdateTaskRequest $request, Task $task)
     {
-        $this->authorize('update', $job);
-        $job->update($request->validated());
-        $job->load(['group', 'priority']);
-        $this->setOverworkWarning($job, $request->user());
+        $this->authorize('update', $task);
+        $task->update($request->validated());
+        $task->load(['group', 'priority']);
+        $this->setOverworkWarning($task, $request->user());
 
-        return new JobResource($job);
+        return new TaskResource($task);
     }
 
-    public function patchDate(PatchJobDateRequest $request, Job $job)
+    public function patchDate(PatchTaskDateRequest $request, Task $task)
     {
-        $this->authorize('update', $job);
-        $job->scheduled_date = $request->validated()['scheduled_date'];
-        $job->save();
-        $job->load(['group', 'priority']);
-        $this->setOverworkWarning($job, $request->user());
+        $this->authorize('update', $task);
+        $task->scheduled_date = $request->validated()['scheduled_date'];
+        $task->save();
+        $task->load(['group', 'priority']);
+        $this->setOverworkWarning($task, $request->user());
 
-        return new JobResource($job);
+        return new TaskResource($task);
     }
 
-    public function patchSchedule(PatchJobScheduleRequest $request, Job $job)
+    public function patchSchedule(PatchTaskScheduleRequest $request, Task $task)
     {
-        $this->authorize('update', $job);
-        $job->update($request->validated());
-        if ($request->boolean('from_unassigned') && $job->status === JobStatus::NotStarted) {
-            $job->update(['status' => JobStatus::InProgress]);
+        $this->authorize('update', $task);
+        $task->update($request->validated());
+        if ($request->boolean('from_unassigned') && $task->status === TaskStatus::NotStarted) {
+            $task->update(['status' => TaskStatus::InProgress]);
         }
-        $this->setOverworkWarning($job, $request->user());
+        $this->setOverworkWarning($task, $request->user());
 
-        return new JobResource($job);
+        return new TaskResource($task);
     }
 
-    public function destroy(Job $job)
+    public function destroy(Task $task)
     {
-        $this->authorize('delete', $job);
-        $job->delete();
+        $this->authorize('delete', $task);
+        $task->delete();
 
         return response()->noContent();
     }
 
-    private function setOverworkWarning(Job $job, $user): void
+    private function setOverworkWarning(Task $task, $user): void
     {
-        if (! $job->scheduled_date || $job->hour === null) {
-            $job->setAttribute('overwork_warning', false);
+        if (! $task->scheduled_date || $task->hour === null) {
+            $task->setAttribute('overwork_warning', false);
 
             return;
         }
 
-        $scheduledHours = Job::query()
-            ->whereDate('scheduled_date', $job->scheduled_date)
+        $scheduledHours = Task::query()
+            ->whereDate('scheduled_date', $task->scheduled_date)
             ->whereNotNull('hour')
             ->sum('duration');
 
-        $job->setAttribute(
+        $task->setAttribute(
             'overwork_warning',
             (float) $scheduledHours > (float) $user->max_daily_work_hours,
         );

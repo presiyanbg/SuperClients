@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Models\Client;
 use App\Models\ClientStatus;
 use App\Models\Expense;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\Moment;
 use App\Models\Payment;
 use App\Models\User;
@@ -32,7 +32,7 @@ class E2eSeeder extends Seeder
             ->where('user_id', $owner->id)->where('name', 'Active')->value('id');
         $otherStatus = ClientStatus::withoutGlobalScopes()
             ->where('user_id', $other->id)->where('name', 'Lead')->value('id');
-        $priority = \App\Models\JobPriority::withoutGlobalScopes()
+        $priority = \App\Models\TaskPriority::withoutGlobalScopes()
             ->where('user_id', $owner->id)->where('name', 'High')->value('id');
 
         $client = Client::withoutGlobalScopes()->create([
@@ -53,34 +53,34 @@ class E2eSeeder extends Seeder
         ]);
         $today = now()->toDateString();
         $year = now()->year;
-        $job = Job::withoutGlobalScopes()->create([
+        $task = Task::withoutGlobalScopes()->create([
             'id' => '10000000-0000-4000-8000-000000000002',
             'client_id' => $client->id,
-            'job_priority_id' => $priority,
+            'task_priority_id' => $priority,
             'number' => 101,
-            'title' => 'Seeded Calendar Job',
-            'info' => 'A deterministic scheduled job',
+            'title' => 'Seeded Calendar Task',
+            'info' => 'A deterministic scheduled task',
             'status' => 'in_progress',
             'scheduled_date' => $today,
             'due_date' => $today,
             'hour' => 10,
             'duration' => 3,
         ]);
-        Job::withoutGlobalScopes()->create([
+        Task::withoutGlobalScopes()->create([
             'id' => '20000000-0000-4000-8000-000000000002',
             'client_id' => $otherClient->id,
             'number' => 201,
-            'title' => 'Other Tenant Job',
+            'title' => 'Other Tenant Task',
             'status' => 'not_started',
             'scheduled_date' => $today,
             'due_date' => $today,
         ]);
-        Job::withoutGlobalScopes()->create([
+        Task::withoutGlobalScopes()->create([
             'id' => '10000000-0000-4000-8000-000000000006',
             'client_id' => $client->id,
-            'job_priority_id' => $priority,
+            'task_priority_id' => $priority,
             'number' => 102,
-            'title' => 'Seeded Unassigned Job',
+            'title' => 'Seeded Unassigned Task',
             'status' => 'not_started',
             'scheduled_date' => $today,
             'due_date' => $today,
@@ -90,7 +90,7 @@ class E2eSeeder extends Seeder
             'id' => '10000000-0000-4000-8000-000000000003',
             'user_id' => $owner->id,
             'client_id' => $client->id,
-            'job_id' => $job->id,
+            'task_id' => $task->id,
             'label' => 'Seeded Payment',
             'amount' => 150,
             'date' => "$year-06-15",
@@ -100,7 +100,7 @@ class E2eSeeder extends Seeder
             'id' => '10000000-0000-4000-8000-000000000004',
             'user_id' => $owner->id,
             'client_id' => $client->id,
-            'job_id' => $job->id,
+            'task_id' => $task->id,
             'label' => 'Seeded Expense',
             'amount' => 40,
             'date' => "$year-06-16",

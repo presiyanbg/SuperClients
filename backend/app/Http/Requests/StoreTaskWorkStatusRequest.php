@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class StoreJobWorkStatusRequest extends FormRequest
+class StoreTaskWorkStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -14,7 +14,7 @@ class StoreJobWorkStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'key' => ['required', 'string', 'max:100', 'unique:job_work_statuses,key'],
+            'key' => ['required', 'string', 'max:100', 'unique:task_work_statuses,key'],
             'label' => ['required', 'string', 'max:255'],
         ];
     }

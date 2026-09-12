@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
-class JobPriority extends Model
+class TaskPriority extends Model
 {
     use SoftDeletes;
 
@@ -28,8 +28,8 @@ class JobPriority extends Model
         });
     }
 
-    public function jobs()
+    public function tasks()
     {
-        return $this->hasMany(Job::class);
+        return $this->hasMany(Task::class);
     }
 }

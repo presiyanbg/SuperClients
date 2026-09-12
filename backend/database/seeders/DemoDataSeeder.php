@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Client;
 use App\Models\Expense;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -36,14 +36,14 @@ class DemoDataSeeder extends Seeder
             'notes' => 'Demo client',
         ]);
 
-        $jobId = Str::uuid()->toString();
-        Job::create([
-            'id' => $jobId,
+        $taskId = Str::uuid()->toString();
+        Task::create([
+            'id' => $taskId,
             'client_id' => $clientId,
             'number' => 1,
             'title' => 'Website Design',
             'info' => 'Landing page redesign',
-            'status' => \App\Enums\JobStatus::InProgress,
+            'status' => \App\Enums\TaskStatus::InProgress,
             'date' => now()->addDays(3)->toDateString(),
             'hour' => 10,
             'duration' => 120,
@@ -53,7 +53,7 @@ class DemoDataSeeder extends Seeder
             'id' => Str::uuid()->toString(),
             'user_id' => $userId,
             'client_id' => $clientId,
-            'job_id' => $jobId,
+            'task_id' => $taskId,
             'label' => 'Stock photos',
             'amount' => 50.00,
             'date' => now()->toDateString(),

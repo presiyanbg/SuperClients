@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePaymentRequest;
 use App\Http\Requests\UpdatePaymentRequest;
 use App\Http\Resources\PaymentResource;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\Payment;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -46,8 +46,8 @@ class PaymentController extends Controller
     public function store(StorePaymentRequest $request)
     {
         $data = $request->validated();
-        if (! empty($data['job_id'])) {
-            Job::where('id', $data['job_id'])
+        if (! empty($data['task_id'])) {
+            Task::where('id', $data['task_id'])
                 ->where('client_id', $data['client_id'])
                 ->firstOrFail();
         }

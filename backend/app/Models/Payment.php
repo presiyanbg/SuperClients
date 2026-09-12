@@ -19,7 +19,7 @@ class Payment extends Model
         'id',
         'user_id',
         'client_id',
-        'job_id',
+        'task_id',
         'label',
         'amount',
         'date',
@@ -69,8 +69,8 @@ class Payment extends Model
         return $this->status === PaymentStatus::Paid;
     }
 
-    public function job()
+    public function task()
     {
-        return $this->belongsTo(Job::class);
+        return $this->belongsTo(Task::class);
     }
 }

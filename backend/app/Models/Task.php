@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\JobStatus;
+use App\Enums\TaskStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,11 +10,11 @@ use Illuminate\Support\Str;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Job extends Model
+class Task extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $table = 'jobs_main';
+    protected $table = 'tasks_main';
 
     public $incrementing = false;
     protected $keyType = 'string';
@@ -22,8 +22,8 @@ class Job extends Model
     protected $fillable = [
         'id',
         'client_id',
-        'job_group_id',
-        'job_priority_id',
+        'task_group_id',
+        'task_priority_id',
         'number',
         'title',
         'info',
@@ -40,14 +40,14 @@ class Job extends Model
         'due_date' => 'date',
         'hour' => 'float',
         'duration' => 'float',
-        'status' => JobStatus::class,
+        'status' => TaskStatus::class,
         'completed_at' => 'datetime',
     ];
 
     protected static function booted()
     {
-        static::creating(function (self $job) {
-            $job->id ??= (string) Str::uuid();
+        static::creating(function (self $task) {
+            $task->id ??= (string) Str::uuid();
         });
 
         static::addGlobalScope('owned', function (Builder $builder) {
@@ -58,11 +58,11 @@ class Job extends Model
             }
         });
 
-        static::saving(function (self $job) {
-            if (! $job->isDirty('status')) {
+        static::saving(function (self $task) {
+            if (! $task->isDirty('status')) {
                 return;
             }
-            $job->completed_at = $job->status === JobStatus::Done ? now() : null;
+            $task->completed_at = $task->status === TaskStatus::Done ? now() : null;
         });
     }
 
@@ -84,12 +84,12 @@ class Job extends Model
 
     public function group()
     {
-        return $this->belongsTo(JobGroup::class, 'job_group_id');
+        return $this->belongsTo(TaskGroup::class, 'task_group_id');
     }
 
     public function priority()
     {
-        return $this->belongsTo(JobPriority::class, 'job_priority_id');
+        return $this->belongsTo(TaskPriority::class, 'task_priority_id');
     }
 
     public function expenses()

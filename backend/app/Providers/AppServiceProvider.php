@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Models\ClientStatus;
-use App\Models\JobPriority;
+use App\Models\TaskPriority;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
                 ]);
             }
             foreach (['Low', 'Medium', 'High'] as $order => $name) {
-                JobPriority::withoutGlobalScopes()->create([
+                TaskPriority::withoutGlobalScopes()->create([
                     'user_id' => $user->id,
                     'name' => $name,
                     'sort_order' => $order,

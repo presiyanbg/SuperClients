@@ -20,7 +20,7 @@ class Expense extends Model
         'id',
         'user_id',
         'client_id',
-        'job_id',
+        'task_id',
         'status',
         'paid_at',
         'label',
@@ -59,9 +59,9 @@ class Expense extends Model
         });
     }
 
-    public function job()
+    public function task()
     {
-        return $this->belongsTo(Job::class);
+        return $this->belongsTo(Task::class);
     }
 
     public function client()

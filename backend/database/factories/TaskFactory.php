@@ -2,13 +2,13 @@
 
 namespace Database\Factories;
 
-use App\Models\Job;
+use App\Models\Task;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
-class JobFactory extends Factory
+class TaskFactory extends Factory
 {
-    protected $model = Job::class;
+    protected $model = Task::class;
 
     public function definition(): array
     {

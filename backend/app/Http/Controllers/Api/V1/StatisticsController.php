@@ -7,7 +7,7 @@ use App\Http\Requests\StatisticsRequest;
 use App\Http\Resources\StatisticsResource;
 use App\Models\Client;
 use App\Models\Expense;
-use App\Models\Job;
+use App\Models\Task;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +20,7 @@ class StatisticsController extends Controller
         $until = sprintf('%d-01-01', $year + 1);
 
         $totalClients = Client::where('created_at', '>=', $from)->where('created_at', '<', $until)->count();
-        $totalJobs = Job::where('scheduled_date', '>=', $from)->where('scheduled_date', '<', $until)->count();
+        $totalTasks = Task::where('scheduled_date', '>=', $from)->where('scheduled_date', '<', $until)->count();
 
         $payments = Payment::whereHas('client')
             ->where('date', '>=', $from)
@@ -72,7 +72,7 @@ class StatisticsController extends Controller
         return new StatisticsResource([
             'year' => $year,
             'total_clients' => $totalClients,
-            'total_jobs' => $totalJobs,
+            'total_tasks' => $totalTasks,
             'total_payments' => $totalPayments,
             'total_revenue' => $totalPayments - $totalExpenses,
             'total_expenses' => $totalExpenses,

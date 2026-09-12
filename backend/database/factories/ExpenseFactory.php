@@ -15,7 +15,7 @@ class ExpenseFactory extends Factory
         return [
             'id' => Str::uuid()->toString(),
             'user_id' => null,
-            'job_id' => null,
+            'task_id' => null,
             'label' => $this->faker->word,
             'amount' => $this->faker->randomFloat(2, 1, 500),
             'date' => now()->toDateString(),
