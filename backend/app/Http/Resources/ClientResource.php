@@ -22,6 +22,7 @@ class ClientResource extends JsonResource
                 ] : null;
             }),
             'about' => $this->about,
+            'color' => $this->color,
             'timeDreamer' => $timedCompletedTasks > 0
                 && (($this->overrun_timed_completed_tasks_count ?? 0) / $timedCompletedTasks) > 0.5,
             'createdAt' => $this->created_at?->toIso8601String(),

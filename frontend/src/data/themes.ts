@@ -186,8 +186,7 @@ export function paintForIndex(index: number, theme: ThemeName) {
 
   const colorTheme: ColorThemeName =
     theme === "default" || theme === "large-text" ? "pink" : theme;
-  const safe =
-    ((index % clientPaintCount) + clientPaintCount) % clientPaintCount;
+  const safe = Math.max(0, index);
   const hue = (themePaintHues[colorTheme] + safe * 137.508) % 360;
   const lightness = [0.58, 0.66, 0.74, 0.82, 0.7][safe % 5]!;
   const chroma = colorTheme === "black" || colorTheme === "white" ? 0.08 : 0.13;

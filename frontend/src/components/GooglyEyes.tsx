@@ -25,19 +25,16 @@ function Eye({
   pointer: { x: number; y: number } | null;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const pupilRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (!pointer || !ref.current) return;
+    if (!pointer || !ref.current || !pupilRef.current) return;
     const r = ref.current.getBoundingClientRect();
     const dx = pointer.x - (r.left + r.width / 2);
     const dy = pointer.y - (r.top + r.height / 2);
     const dist = Math.hypot(dx, dy) || 1;
     const scale = Math.min(1, dist / 120);
-    setOffset({
-      x: (dx / dist) * travel * scale,
-      y: (dy / dist) * travel * scale,
-    });
+    pupilRef.current.style.transform = `translate(${(dx / dist) * travel * scale}px, ${(dy / dist) * travel * scale}px)`;
   }, [pointer, travel]);
 
   return (
@@ -49,11 +46,11 @@ function Eye({
       )}
     >
       <span
+        ref={pupilRef}
         className={cn(
           "rounded-full bg-foreground transition-transform duration-100 ease-out",
           pupilClass,
         )}
-        style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
       />
     </span>
   );

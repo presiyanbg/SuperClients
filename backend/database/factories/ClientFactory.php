@@ -16,6 +16,7 @@ class ClientFactory extends Factory
             'id' => Str::uuid()->toString(),
             'user_id' => null,
             'client_status_id' => null,
+            'color' => null,
             'name' => $this->faker->company,
             'email' => $this->faker->companyEmail,
             'phone' => $this->faker->phoneNumber,

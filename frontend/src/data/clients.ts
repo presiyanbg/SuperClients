@@ -2,6 +2,7 @@ export type ClientStatus = string;
 
 export type Payment = {
   id: string;
+  color?: number;
   label: string;
   amount: number;
   date: string;

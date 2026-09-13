@@ -21,6 +21,7 @@ class UpdateClientRequest extends FormRequest
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'client_status_id' => ['sometimes', 'required', 'uuid', \Illuminate\Validation\Rule::exists('client_statuses', 'id')->where('user_id', $this->user()?->id)],
             'about' => ['sometimes', 'nullable', 'string'],
+            'color' => ['sometimes', 'required', 'integer', 'min:0', \Illuminate\Validation\Rule::unique('clients', 'color')->where('user_id', $this->user()?->id)->ignore($this->route('client')?->id)],
         ];
     }
 }

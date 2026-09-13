@@ -33,6 +33,7 @@ type ApiClient = {
   about?: string;
   payments?: Client["payments"];
   timeDreamer?: boolean;
+  color?: number;
 };
 
 type ClientsContextValue = {
@@ -45,7 +46,7 @@ type ClientsContextValue = {
   setArchived: (archived: boolean) => Promise<void>;
   archiveClient: (clientId: string) => Promise<void>;
   restoreClient: (clientId: string) => Promise<void>;
-  /** Position of a client in the master list — drives its theme palette shade. */
+  /** Persisted client color identity. */
   paintIndex: (clientId: string) => number;
 };
 
@@ -64,6 +65,7 @@ function normalizeClient(c: ApiClient, archived = false): Client {
     about: c.about || "",
     payments: c.payments || [],
     timeDreamer: c.timeDreamer ?? false,
+    color: c.color ?? 0,
     archived,
   };
 }
@@ -117,6 +119,7 @@ export function ClientsProvider({
       phone: clientData.phone,
       about: clientData.about,
       client_status_id: defaultStatus?.id,
+      color: clientData.color,
     });
     if (created?.id) {
       queryClient.setQueryData<ApiClient[]>(
@@ -144,6 +147,7 @@ export function ClientsProvider({
       phone: clientData.phone,
       about: clientData.about,
       client_status_id: status?.id,
+      color: clientData.color,
     });
     if (updated?.id) {
       queryClient.setQueriesData<ApiClient[]>(
@@ -201,11 +205,7 @@ export function ClientsProvider({
       addClient,
       updateClient,
       refreshClients,
-      paintIndex: (clientId) =>
-        Math.max(
-          0,
-          clients.findIndex((c) => c.id === clientId),
-        ),
+      paintIndex: (clientId) => clients.find((c) => c.id === clientId)?.color ?? 0,
     }),
     [clients, loading],
   );
@@ -221,7 +221,7 @@ export function useClients() {
   return ctx;
 }
 
-/** Card colours come from the active theme's 50-colour palette by list order. */
+/** Card colours come from each client's persisted colour identity. */
 export function useClientPaintIndex(clientId: string) {
   return useClients().paintIndex(clientId);
 }

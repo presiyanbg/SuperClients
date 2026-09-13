@@ -446,6 +446,7 @@ export async function createClient(payload: {
   phone?: string;
   about?: string;
   client_status_id?: string;
+  color?: number;
 }) {
   const res = await api.post("/v1/clients", payload);
   return res?.data || res;
@@ -459,6 +460,7 @@ export async function updateClient(
     phone?: string;
     about?: string;
     client_status_id?: string;
+    color?: number;
   },
 ) {
   const res = await api.patch(`/v1/clients/${id}`, payload);

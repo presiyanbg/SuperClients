@@ -41,6 +41,15 @@ test("clients list searches, creates, edits, archives, and restores", async ({
     .click();
   await page.getByRole("button", { name: /edit/i }).click();
   await page.getByLabel("Name").fill("Updated Client");
+  await page.getByTestId("client-color-picker").click();
+  const occupiedColor = page.getByRole("button", {
+    name: "Color 1",
+    exact: true,
+  });
+  await expect(occupiedColor).toBeDisabled();
+  await occupiedColor.hover();
+  await expect(page.getByText("Already used by client Seeded Client")).toBeVisible();
+  await page.getByRole("button", { name: "Color 3", exact: true }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Updated Client")).toBeVisible();
 });

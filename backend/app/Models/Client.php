@@ -20,6 +20,7 @@ class Client extends Model
         'id',
         'user_id',
         'client_status_id',
+        'color',
         'name',
         'email',
         'phone',
@@ -30,6 +31,20 @@ class Client extends Model
     {
         static::creating(function (self $client) {
             $client->id ??= (string) Str::uuid();
+
+            if ($client->color === null) {
+                $usedColors = static::withoutGlobalScopes()
+                    ->withTrashed()
+                    ->where('user_id', $client->user_id)
+                    ->pluck('color')
+                    ->flip();
+
+                $color = 0;
+                while ($usedColors->has($color)) {
+                    $color++;
+                }
+                $client->color = $color;
+            }
         });
 
         static::addGlobalScope('owned', function (Builder $builder) {

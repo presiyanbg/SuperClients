@@ -19,6 +19,7 @@ class StoreClientRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255'],
             'client_status_id' => ['required', 'uuid', \Illuminate\Validation\Rule::exists('client_statuses', 'id')->where('user_id', $this->user()?->id)],
             'about' => ['nullable', 'string'],
+            'color' => ['nullable', 'integer', 'min:0', \Illuminate\Validation\Rule::unique('clients', 'color')->where('user_id', $this->user()?->id)],
         ];
     }
 }
