@@ -156,7 +156,7 @@ function SettingsPage() {
 
   const handleLogout = async () => {
     await logout();
-    navigate({ to: "/auth" });
+    navigate({ to: "/" });
   };
 
   const changePassword = async (event: React.FormEvent) => {

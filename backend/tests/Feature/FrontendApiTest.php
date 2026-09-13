@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Client;
 use App\Models\User;
 use Database\Seeders\StatusLookupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,6 +18,10 @@ class FrontendApiTest extends TestCase
         $this->seed(StatusLookupSeeder::class);
         $user = User::factory()->create();
         Sanctum::actingAs($user);
+        Client::factory()->create([
+            'user_id' => $user->id,
+            'about' => 'A concise client profile.',
+        ]);
         $response = $this->getJson('/api/clients');
 
         $response->assertOk();
@@ -28,10 +33,11 @@ class FrontendApiTest extends TestCase
                     'email',
                     'phone',
                     'status',
-                    'notes',
+                    'about',
                 ],
             ],
         ]);
+        $response->assertJsonPath('data.0.about', 'A concise client profile.');
     }
 
     public function test_tasks_endpoint_returns_calendar_payload(): void

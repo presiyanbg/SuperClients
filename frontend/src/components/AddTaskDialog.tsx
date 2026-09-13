@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { DialogLoader } from "@/components/DialogLoader";
@@ -13,8 +13,9 @@ import {
 import { useClients } from "@/context/clients-context";
 import { useTasks } from "@/context/tasks-context";
 import { type Task } from "@/data/tasks";
+import { type ClientNote, formatHours, normalizedTaskName } from "@/data/notes";
 import { cn } from "@/lib/utils";
-import { fetchTaskPriorities, type ApiStatus } from "@/lib/api";
+import { fetchNotes, fetchTaskPriorities, type ApiStatus } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 const fieldClass =
@@ -57,7 +58,10 @@ export function AddTaskDialog({
       queryFn: fetchTaskPriorities,
     }),
   );
-  const priorities = (prioritiesQuery.data || []) as ApiStatus[];
+  const priorities = useMemo(
+    () => (prioritiesQuery.data || []) as ApiStatus[],
+    [prioritiesQuery.data],
+  );
   const [open, setOpen] = useState(false);
   const [clientId, setClientId] = useState("");
   const [number, setNumber] = useState("1");
@@ -72,6 +76,30 @@ export function AddTaskDialog({
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const notesQuery = useQuery(
+    cachedQueryOptions("tasks", {
+      queryKey: queryKeys.notes(clientId),
+      queryFn: () => fetchNotes(clientId),
+      enabled: Boolean(clientId),
+    }),
+  );
+  const timeNotes = ((notesQuery.data || []) as ClientNote[]).filter(
+    (note) => note.actualTimeChoice !== null,
+  );
+  const similarNotes = title.trim()
+    ? timeNotes.filter(
+        (note) =>
+          note.taskName &&
+          normalizedTaskName(note.taskName) === normalizedTaskName(title),
+      )
+    : [];
+  const suggestionSamples = (similarNotes.length > 0 ? similarNotes : timeNotes)
+    .slice(0, 3)
+    .map((note) => note.actualTimeChoice as number);
+  const suggestedDuration = suggestionSamples.length
+    ? suggestionSamples.reduce((total, value) => total + value, 0) /
+      suggestionSamples.length
+    : null;
 
   useEffect(() => {
     if (!open) return;
@@ -130,7 +158,11 @@ export function AddTaskDialog({
     try {
       if (task) await updateTask({ ...task, ...data });
       else if (itemCount > 1)
-        await addTaskGroup({ ...data, quantity: itemCount, distributeDueDates });
+        await addTaskGroup({
+          ...data,
+          quantity: itemCount,
+          distributeDueDates,
+        });
       else await addTask(data);
       await onTaskAdded?.();
       reset();
@@ -330,6 +362,24 @@ export function AddTaskDialog({
                 value={duration}
                 onChange={(event) => setDuration(event.target.value)}
               />
+
+              {suggestedDuration !== null && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>
+                    {similarNotes.length > 0
+                      ? `Past tasks like this took ~${formatHours(suggestedDuration)} for this client.`
+                      : `Past tasks for this client took ~${formatHours(suggestedDuration)}.`}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setDuration(String(suggestedDuration))}
+                    className="font-bold text-foreground underline underline-offset-4"
+                  >
+                    Use {formatHours(suggestedDuration)}
+                  </button>
+                </div>
+              )}
             </Field>
           </div>
           <Field label="Info">

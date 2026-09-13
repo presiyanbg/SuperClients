@@ -11,6 +11,7 @@ import {
   Users,
   CalendarClock,
   ClipboardList,
+  BookOpen,
   Wallet,
   ChartNoAxesCombined,
   Settings,
@@ -35,6 +36,7 @@ const items = [
   { title: "Clients", url: "/clients", icon: Users },
   { title: "Calendar", url: "/calendar", icon: CalendarClock },
   { title: "Tasks", url: "/tasks", icon: ClipboardList },
+  { title: "Notebook", url: "/notebook", icon: BookOpen },
   { title: "Finances", url: "/finances", icon: Wallet },
   { title: "Statistics", url: "/statistics", icon: ChartNoAxesCombined },
   { title: "Settings", url: "/settings", icon: Settings },
@@ -89,7 +91,7 @@ function NavList({
   const handleLogout = async () => {
     await logout();
     if (onNavigate) onNavigate();
-    navigate({ to: "/auth" });
+    navigate({ to: "/" });
   };
 
   return (

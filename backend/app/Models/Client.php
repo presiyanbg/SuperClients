@@ -22,7 +22,7 @@ class Client extends Model
         'name',
         'email',
         'phone',
-        'notes',
+        'about',
     ];
 
     protected static function booted()
@@ -47,6 +47,11 @@ class Client extends Model
     public function tasks()
     {
         return $this->hasMany(Task::class);
+    }
+
+    public function notebookEntries()
+    {
+        return $this->hasMany(Note::class);
     }
 
     public function payments()

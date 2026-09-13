@@ -7,6 +7,7 @@ import { TasksCalendar } from "@/components/TasksCalendar";
 import { TasksMonthCalendar } from "@/components/TasksMonthCalendar";
 import { TaskStickCard } from "@/components/TaskStickCard";
 import { TaskDetailSheet } from "@/components/TaskDetailSheet";
+import { TaskCompletionDialog } from "@/components/TaskCompletionDialog";
 import { AddTaskDialog } from "@/components/AddTaskDialog";
 import { AddMomentDialog } from "@/components/AddMomentDialog";
 import { useTasks } from "@/context/tasks-context";
@@ -100,6 +101,7 @@ function TasksPage() {
   const [unassignedPage, setUnassignedPage] = useState(1);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
+  const [completionTask, setCompletionTask] = useState<Task | null>(null);
   const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
   const [overworkBlocked, setOverworkBlocked] = useState(false);
   const draggedUnassignedTaskRef = useRef<string | null>(null);
@@ -305,6 +307,10 @@ function TasksPage() {
     const previousCalendar = calendarTasks;
     const previousDetailTask = detailTask;
     const status = task.status === "done" ? "in_progress" : "done";
+
+    if (status === "done") {
+      setCompletionTask(task);
+    }
 
     void queryClient.cancelQueries({
       queryKey: calendarQueryKey,
@@ -798,6 +804,12 @@ function TasksPage() {
         onOpenChange={(o) => !o && setDetailTask(null)}
         onTaskAdded={refreshCalendar}
       />
+
+      <TaskCompletionDialog
+        task={completionTask}
+        onOpenChange={(open) => !open && setCompletionTask(null)}
+      />
+
       {detailMoment && (
         <AddMomentDialog
           moment={detailMoment}

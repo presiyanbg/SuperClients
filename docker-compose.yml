@@ -1,12 +1,14 @@
 services:
   db:
     image: postgres:16-alpine
+    ports:
+      - "${LOCAL_DB_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-superclients}
       POSTGRES_USER: ${POSTGRES_USER:-superclients}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - local_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
       interval: 10s
@@ -81,4 +83,5 @@ networks:
     driver: bridge
 
 volumes:
+  local_postgres_data:
   postgres_data:

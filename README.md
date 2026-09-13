@@ -11,13 +11,23 @@ Tech stack
 
 Quickstart (Docker)
 
-1. Copy or create a `.env` in the project root with your DB credentials and other required environment variables (DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD).
+1. Copy or create a `.env` in the project root with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
 
 2. Build and start the stack:
 
 ```bash
 docker compose up -d --build
 ```
+
+For a local backend running outside Docker, start only the persistent local database and run migrations:
+
+```bash
+docker compose up -d db
+cd backend
+php artisan migrate
+```
+
+The database is available at `127.0.0.1:5432` by default. Set `LOCAL_DB_PORT` in the project-root `.env` before starting it if port 5432 is already in use, then use that same port for `DB_PORT` in `backend/.env`.
 
 3. On startup the backend runs migrations and idempotently creates or promotes
 the administrator configured by `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional
@@ -41,7 +51,7 @@ OAuth
 - Register the callback URLs with providers as `https://your-domain/api/auth/google/callback`, `.../apple/callback`, and `.../yahoo/callback`. Apple requires HTTPS for its nonce cookie.
 
 Notes
-- The `docker-compose.yml` reads DB connection values from the project `.env` (DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD) and the backend service uses `env_file: .env`.
+- The `docker-compose.yml` reads PostgreSQL credentials from the project `.env`; the Docker backend reaches it at `db`, while the local backend reaches it at `127.0.0.1`.
 - If the backend Dockerfile exposes PHP-FPM, nginx is configured to proxy PHP requests to `backend:9000` (FastCGI). If your backend already exposes an HTTP server, nginx will proxy `/api/` to `backend:80`.
 - For production, review secrets management, HTTPS termination, and nginx tuning in `docker/nginx.conf`.
 

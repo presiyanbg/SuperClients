@@ -17,7 +17,7 @@ export type Client = {
   status: ClientStatus;
   spotted?: boolean;
   project: string;
-  notes: string;
+  about: string;
   payments: Payment[];
   archived?: boolean;
 };
@@ -37,7 +37,7 @@ export const demoClients: Client[] = [
     phone: "+1 (555) 013-2288",
     status: "pending-work",
     project: "Bakery brand refresh",
-    notes: "Loves warm tones. Wants the new packaging mockups by end of month.",
+    about: "Loves warm tones. Wants the new packaging mockups by end of month.",
     payments: [
       {
         id: "p1",
@@ -63,7 +63,7 @@ export const demoClients: Client[] = [
     phone: "+1 (555) 077-4410",
     status: "pending-payment",
     project: "Portfolio website",
-    notes: "Invoice sent, awaiting bank transfer. Follow up next Tuesday.",
+    about: "Invoice sent, awaiting bank transfer. Follow up next Tuesday.",
     payments: [
       {
         id: "p3",
@@ -90,7 +90,7 @@ export const demoClients: Client[] = [
     status: "completed",
     spotted: true,
     project: "Menu illustration set",
-    notes: "Delivered 12 illustrations. Happy to be a reference client.",
+    about: "Delivered 12 illustrations. Happy to be a reference client.",
     payments: [
       {
         id: "p5",
@@ -109,7 +109,7 @@ export const demoClients: Client[] = [
     phone: "+1 (555) 664-1207",
     status: "pending-work",
     project: "Zine layout, issue 04",
-    notes: "Needs print-ready spreads. Paper stock still undecided.",
+    about: "Needs print-ready spreads. Paper stock still undecided.",
     payments: [
       {
         id: "p6",
@@ -135,7 +135,7 @@ export const demoClients: Client[] = [
     phone: "+1 (555) 341-7752",
     status: "pending-payment",
     project: "Shop photography",
-    notes: "Second reminder sent. Prefers to pay by card.",
+    about: "Second reminder sent. Prefers to pay by card.",
     payments: [
       {
         id: "p8",
@@ -154,7 +154,7 @@ export const demoClients: Client[] = [
     phone: "+1 (555) 908-3345",
     status: "completed",
     project: "Seasonal menu design",
-    notes: "Repeat client — check in about the winter menu in October.",
+    about: "Repeat client — check in about the winter menu in October.",
     payments: [
       {
         id: "p9",
@@ -173,7 +173,7 @@ export const demoClients: Client[] = [
     phone: "+1 (555) 512-8890",
     status: "pending-work",
     project: "Storefront signage",
-    notes: "Waiting on the sign-maker's spec sheet before final artwork.",
+    about: "Waiting on the sign-maker's spec sheet before final artwork.",
     payments: [
       {
         id: "p10",

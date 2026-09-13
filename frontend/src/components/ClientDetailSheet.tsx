@@ -22,6 +22,7 @@ import { useTasks } from "@/context/tasks-context";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
 import { AddClientDialog } from "./AddClientDialog";
+import { ClientNotesPreview } from "./ClientNotesPreview";
 
 function ClientTaskExpenses({ clientId }: { clientId: string }) {
   const { tasksForClient, totalsForTaskId } = useTasks();
@@ -195,12 +196,14 @@ export function ClientDetailSheet({
 
             <section className="mt-4 rounded-3xl bg-accent/50 p-5">
               <h4 className="flex items-center gap-2 font-display text-sm font-bold tracking-wide">
-                <StickyNote className="h-4 w-4" /> Notes
+                <StickyNote className="h-4 w-4" /> About
               </h4>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {client.notes}
+                {client.about}
               </p>
             </section>
+
+            <ClientNotesPreview clientId={client.id} />
 
             <button
               type="button"

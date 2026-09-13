@@ -33,7 +33,7 @@ class DemoDataSeeder extends Seeder
             'name' => 'Acme Corp',
             'email' => 'hello@acme.test',
             'phone' => '555-0100',
-            'notes' => 'Demo client',
+            'about' => 'Demo client',
         ]);
 
         $taskId = Str::uuid()->toString();

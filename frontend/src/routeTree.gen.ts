@@ -17,12 +17,14 @@ import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as FinancesRouteImport } from './routes/finances'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as NotebookRouteImport } from './routes/notebook'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatisticsRouteImport } from './routes/statistics'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as OauthCallbackRouteImport } from './routes/oauth/callback'
+import { Route as ClientsClientIdNotebookRouteImport } from './routes/clients_.$clientId.notebook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +66,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotebookRoute = NotebookRouteImport.update({
+  id: '/notebook',
+  path: '/notebook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -94,6 +101,11 @@ const OauthCallbackRoute = OauthCallbackRouteImport.update({
   path: '/oauth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClientsClientIdNotebookRoute = ClientsClientIdNotebookRouteImport.update({
+  id: '/clients_/$clientId/notebook',
+  path: '/clients/$clientId/notebook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -104,12 +116,14 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/finances': typeof FinancesRoute
   '/login': typeof LoginRoute
+  '/notebook': typeof NotebookRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/statistics': typeof StatisticsRoute
   '/tasks': typeof TasksRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/clients/$clientId/notebook': typeof ClientsClientIdNotebookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -120,12 +134,14 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/finances': typeof FinancesRoute
   '/login': typeof LoginRoute
+  '/notebook': typeof NotebookRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/statistics': typeof StatisticsRoute
   '/tasks': typeof TasksRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/clients/$clientId/notebook': typeof ClientsClientIdNotebookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -137,12 +153,14 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/finances': typeof FinancesRoute
   '/login': typeof LoginRoute
+  '/notebook': typeof NotebookRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/statistics': typeof StatisticsRoute
   '/tasks': typeof TasksRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/clients_/$clientId/notebook': typeof ClientsClientIdNotebookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -155,12 +173,14 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/finances'
     | '/login'
+    | '/notebook'
     | '/register'
     | '/reset-password'
     | '/settings'
     | '/statistics'
     | '/tasks'
     | '/oauth/callback'
+    | '/clients/$clientId/notebook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -171,12 +191,14 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/finances'
     | '/login'
+    | '/notebook'
     | '/register'
     | '/reset-password'
     | '/settings'
     | '/statistics'
     | '/tasks'
     | '/oauth/callback'
+    | '/clients/$clientId/notebook'
   id:
     | '__root__'
     | '/'
@@ -187,12 +209,14 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/finances'
     | '/login'
+    | '/notebook'
     | '/register'
     | '/reset-password'
     | '/settings'
     | '/statistics'
     | '/tasks'
     | '/oauth/callback'
+    | '/clients_/$clientId/notebook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -204,12 +228,14 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   FinancesRoute: typeof FinancesRoute
   LoginRoute: typeof LoginRoute
+  NotebookRoute: typeof NotebookRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   StatisticsRoute: typeof StatisticsRoute
   TasksRoute: typeof TasksRoute
   OauthCallbackRoute: typeof OauthCallbackRoute
+  ClientsClientIdNotebookRoute: typeof ClientsClientIdNotebookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -270,6 +296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notebook': {
+      id: '/notebook'
+      path: '/notebook'
+      fullPath: '/notebook'
+      preLoaderRoute: typeof NotebookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -312,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clients_/$clientId/notebook': {
+      id: '/clients_/$clientId/notebook'
+      path: '/clients/$clientId/notebook'
+      fullPath: '/clients/$clientId/notebook'
+      preLoaderRoute: typeof ClientsClientIdNotebookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -324,12 +364,14 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   FinancesRoute: FinancesRoute,
   LoginRoute: LoginRoute,
+  NotebookRoute: NotebookRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   StatisticsRoute: StatisticsRoute,
   TasksRoute: TasksRoute,
   OauthCallbackRoute: OauthCallbackRoute,
+  ClientsClientIdNotebookRoute: ClientsClientIdNotebookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

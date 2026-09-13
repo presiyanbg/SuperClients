@@ -1,5 +1,6 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import {
   fetchCurrentUser,
   getToken,
@@ -44,6 +45,11 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+  const clearedUnauthenticatedState = useRef(false);
   const userQuery = useQuery(
     cachedQueryOptions("user", {
       queryKey: queryKeys.user,
@@ -51,6 +57,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       enabled: Boolean(getToken()),
     }),
   );
+  const user = userQuery.data ?? null;
+  const isPublicRoute =
+    ["/", "/auth", "/login", "/register", "/reset-password"].includes(
+      pathname,
+    ) || pathname.startsWith("/oauth/");
+  const authResolved =
+    !getToken() || (!userQuery.isPending && userQuery.data !== undefined);
+
+  useEffect(() => {
+    if (!authResolved || user) {
+      if (user) clearedUnauthenticatedState.current = false;
+      return;
+    }
+
+    if (!clearedUnauthenticatedState.current) {
+      clearPersistedQueryCache();
+      queryClient.clear();
+      clearedUnauthenticatedState.current = true;
+    }
+
+    if (!isPublicRoute) {
+      void router.navigate({ to: "/", replace: true });
+    }
+  }, [authResolved, isPublicRoute, queryClient, router, user]);
 
   async function loadCurrentUser() {
     return await queryClient.fetchQuery(
@@ -81,12 +111,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function logout() {
-    clearPersistedQueryCache();
-    queryClient.clear();
     try {
       await apiLogout();
     } catch {
       // A local logout still succeeds when the server session has expired.
+    } finally {
+      clearPersistedQueryCache();
+      queryClient.clear();
     }
   }
 
@@ -98,7 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        user: userQuery.data ?? null,
+        user,
         loading: userQuery.isPending && userQuery.data === undefined,
         login,
         register,

@@ -19,7 +19,7 @@ class ClientResource extends JsonResource
                     'name' => $this->status->name,
                 ] : null;
             }),
-            'notes' => $this->notes,
+            'about' => $this->about,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

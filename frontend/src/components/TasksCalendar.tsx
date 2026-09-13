@@ -724,9 +724,10 @@ export function TasksCalendar({
                     lastHour + 1 - displayHour,
                   );
                   return (
-                    <button
+                    <div
                       key={task.id}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onPointerDown={(event) => {
                         if (
                           event.target instanceof Element &&
@@ -748,12 +749,32 @@ export function TasksCalendar({
                         showResizeHandles(event, `task:${task.id}`);
                         event.currentTarget.setPointerCapture(event.pointerId);
                       }}
-                      onClick={() => {
+                      onClick={(event) => {
+                        if (
+                          event.target instanceof Element &&
+                          event.target.closest("[data-task-done-toggle]")
+                        ) {
+                          return;
+                        }
                         if (draggedRef.current || resizeClickRef.current) {
                           draggedRef.current = false;
                           resizeClickRef.current = false;
                           return;
                         }
+                        setResizeHandlesId(null);
+                        onSelect(task);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter" && event.key !== " ") {
+                          return;
+                        }
+                        if (
+                          event.target instanceof Element &&
+                          event.target.closest("[data-task-done-toggle]")
+                        ) {
+                          return;
+                        }
+                        event.preventDefault();
                         setResizeHandlesId(null);
                         onSelect(task);
                       }}
@@ -928,7 +949,7 @@ export function TasksCalendar({
                           <span className="sr-only">Resize duration</span>
                         </span>
                       </span>
-                    </button>
+                    </div>
                   );
                 })}
                 {dayMoments.map((moment) => {

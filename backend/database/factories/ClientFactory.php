@@ -19,7 +19,7 @@ class ClientFactory extends Factory
             'name' => $this->faker->company,
             'email' => $this->faker->companyEmail,
             'phone' => $this->faker->phoneNumber,
-            'notes' => $this->faker->sentence,
+            'about' => $this->faker->sentence,
         ];
     }
 }

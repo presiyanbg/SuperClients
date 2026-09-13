@@ -35,7 +35,7 @@ export function AddClientDialog({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [project, setProject] = useState("");
-  const [notes, setNotes] = useState("");
+  const [about, setAbout] = useState("");
   const [status, setStatus] = useState("Lead");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const statusesQuery = useQuery(
@@ -53,7 +53,7 @@ export function AddClientDialog({
     setEmail(client.email);
     setPhone(client.phone);
     setProject(client.project);
-    setNotes(client.notes);
+    setAbout(client.about);
     setStatus(client.status);
   }, [client]);
 
@@ -63,7 +63,7 @@ export function AddClientDialog({
     setEmail("");
     setPhone("");
     setProject("");
-    setNotes("");
+    setAbout("");
     setStatus(statuses[0]?.name || "Lead");
   };
 
@@ -76,7 +76,7 @@ export function AddClientDialog({
       email: email.trim(),
       phone: phone.trim(),
       project: project.trim() || "New project",
-      notes: notes.trim() || "No notes yet.",
+      about: about.trim() || "No details yet.",
       status,
     };
     setIsSubmitting(true);
@@ -180,12 +180,12 @@ export function AddClientDialog({
             />
           </Field>
 
-          <Field label="Notes">
+          <Field label="About">
             <textarea
               className={cn(fieldClass, "min-h-24 resize-none")}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Anything worth remembering…"
+              value={about}
+              onChange={(e) => setAbout(e.target.value)}
+              placeholder="A few details about this client…"
             />
           </Field>
 

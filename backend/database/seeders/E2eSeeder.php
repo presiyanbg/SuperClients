@@ -42,7 +42,7 @@ class E2eSeeder extends Seeder
             'name' => 'Seeded Client',
             'email' => 'seeded.client@example.test',
             'phone' => '+1 555 0100',
-            'notes' => 'Seeded client notes',
+            'about' => 'Seeded client details',
         ]);
         $otherClient = Client::withoutGlobalScopes()->create([
             'id' => '20000000-0000-4000-8000-000000000001',

@@ -42,6 +42,9 @@ export const queryKeys = {
       ["tasks", "calendar", { from, to }] as const,
     unassigned: (page: number) => ["tasks", "unassigned", page] as const,
   },
+  notes: (clientId: string) => ["notes", clientId] as const,
+  notesPage: (params: { page: number; clientId?: string }) =>
+    ["notes", "page", params] as const,
   moments: (week: string) => ["moments", week] as const,
   momentsRange: (from: string, to: string) =>
     ["moments", { from, to }] as const,

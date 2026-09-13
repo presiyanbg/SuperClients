@@ -15,7 +15,42 @@ test("login, logout, and invalid credentials", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await page.getByRole("button", { name: "Sign out" }).last().click();
-  await expect(page).toHaveURL(/\/(auth|login)/);
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("an expired session clears cached data and returns protected pages to the index", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "stickly-query-cache:expired-session",
+      JSON.stringify({
+        buster: "v4",
+        timestamp: Date.now(),
+        clientState: { mutations: [], queries: [] },
+      }),
+    );
+  });
+  await page.route("**/api/v1/user", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Unauthenticated." }),
+    }),
+  );
+
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/$/);
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        token: localStorage.getItem("api_token"),
+        cacheKeys: Object.keys(localStorage).filter((key) =>
+          key.startsWith("stickly-query-cache:"),
+        ),
+      })),
+    )
+    .toEqual({ token: null, cacheKeys: [] });
 });
 
 test("login form has native required validation", async ({ page }) => {

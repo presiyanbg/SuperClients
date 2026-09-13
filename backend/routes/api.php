@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\ClientStatusController;
 use App\Http\Controllers\Api\V1\ExpenseCategoryController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\MomentController;
+use App\Http\Controllers\Api\V1\NoteController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\TaskController;
@@ -23,6 +24,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
     Route::get('tasks/calendar', [TaskController::class, 'calendar']);
     Route::get('tasks/unassigned', [TaskController::class, 'unassigned']);
     Route::apiResource('tasks', TaskController::class);
+    Route::apiResource('notes', NoteController::class)->only(['index', 'store']);
     Route::apiResource('moments', MomentController::class)->except(['show']);
     Route::post('tasks/group', [TaskController::class, 'storeGroup']);
     Route::patch('tasks/{task}/date', [TaskController::class, 'patchDate']);
@@ -71,6 +73,7 @@ Route::middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->
     Route::get('tasks/calendar', [TaskController::class, 'calendar']);
     Route::get('tasks/unassigned', [TaskController::class, 'unassigned']);
     Route::apiResource('tasks', TaskController::class);
+    Route::apiResource('notes', NoteController::class)->only(['index', 'store']);
     Route::apiResource('moments', MomentController::class)->except(['show']);
     Route::post('tasks/group', [TaskController::class, 'storeGroup']);
     Route::patch('tasks/{task}/date', [TaskController::class, 'patchDate']);

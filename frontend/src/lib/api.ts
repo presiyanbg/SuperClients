@@ -130,8 +130,18 @@ export async function logout() {
 export async function fetchCurrentUser() {
   try {
     return await api.get("/v1/user");
-  } catch (e) {
-    return null;
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "status" in error &&
+      (error.status === 401 || error.status === 403)
+    ) {
+      setToken(null);
+      return null;
+    }
+
+    throw error;
   }
 }
 
@@ -434,7 +444,7 @@ export async function createClient(payload: {
   name: string;
   email?: string;
   phone?: string;
-  notes?: string;
+  about?: string;
   client_status_id?: string;
 }) {
   const res = await api.post("/v1/clients", payload);
@@ -447,7 +457,7 @@ export async function updateClient(
     name: string;
     email?: string;
     phone?: string;
-    notes?: string;
+    about?: string;
     client_status_id?: string;
   },
 ) {
@@ -555,6 +565,37 @@ export async function updateTaskApi(
 
 export async function deleteTaskApi(id: string) {
   return await api.del(`/v1/tasks/${id}`);
+}
+
+export async function fetchNotes(clientId: string) {
+  const res = await api.get(
+    `/v1/notes?client_id=${encodeURIComponent(clientId)}`,
+  );
+  return res?.data || res || [];
+}
+
+export async function fetchNotesPage(page = 1, clientId?: string) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (clientId) params.set("client_id", clientId);
+  const res = await api.get(`/v1/notes?${params.toString()}`);
+  const notes = res?.data || res || [];
+
+  return {
+    notes: Array.isArray(notes) ? notes : [],
+    total: res?.meta?.total || 0,
+    lastPage: res?.meta?.last_page || 1,
+  };
+}
+
+export async function createNote(payload: {
+  client_id: string;
+  task_id?: string | null;
+  planned_time?: number | null;
+  actual_time_choice?: number | null;
+  note_text?: string;
+}) {
+  const res = await api.post("/v1/notes", payload);
+  return res?.data || res;
 }
 
 export type MomentPayload = {

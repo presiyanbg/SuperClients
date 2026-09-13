@@ -30,7 +30,7 @@ type ApiClient = {
   phone?: string;
   status?: ClientStatus | { id?: string; name?: ClientStatus };
   project?: string;
-  notes?: string;
+  about?: string;
   payments?: Client["payments"];
 };
 
@@ -60,7 +60,7 @@ function normalizeClient(c: ApiClient, archived = false): Client {
     status:
       (typeof c.status === "string" ? c.status : c.status?.name) || "Lead",
     project: c.project || "General Work",
-    notes: c.notes || "",
+    about: c.about || "",
     payments: c.payments || [],
     archived,
   };
@@ -113,7 +113,7 @@ export function ClientsProvider({
       name: clientData.name,
       email: clientData.email,
       phone: clientData.phone,
-      notes: clientData.notes,
+      about: clientData.about,
       client_status_id: defaultStatus?.id,
     });
     if (created?.id) {
@@ -140,7 +140,7 @@ export function ClientsProvider({
       name: clientData.name,
       email: clientData.email,
       phone: clientData.phone,
-      notes: clientData.notes,
+      about: clientData.about,
       client_status_id: status?.id,
     });
     if (updated?.id) {
