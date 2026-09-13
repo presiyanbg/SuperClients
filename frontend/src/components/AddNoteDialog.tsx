@@ -32,6 +32,9 @@ export function AddNoteDialog({
       await queryClient.invalidateQueries({
         queryKey: ["notes"],
       });
+      await queryClient.invalidateQueries({
+        queryKey: ["clients"],
+      });
       setNoteText("");
       setOpen(false);
     },

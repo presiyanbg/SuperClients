@@ -8,6 +8,8 @@ class ClientResource extends JsonResource
 {
     public function toArray($request): array
     {
+        $timedCompletedTasks = $this->timed_completed_tasks_count ?? 0;
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -20,6 +22,8 @@ class ClientResource extends JsonResource
                 ] : null;
             }),
             'about' => $this->about,
+            'timeDreamer' => $timedCompletedTasks > 0
+                && (($this->overrun_timed_completed_tasks_count ?? 0) / $timedCompletedTasks) > 0.5,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

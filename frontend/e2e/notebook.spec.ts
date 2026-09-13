@@ -26,9 +26,17 @@ test("completion reflections appear in the client notebook and inform estimates"
   ).toHaveCount(0);
 
   await page.goto("/clients");
+  await expect(page.getByRole("button", { name: "Time Dreamer" })).toBeVisible();
+  await page.getByRole("button", { name: "Time Dreamer" }).click();
+  await expect(
+    page.getByText(
+      "Always expecting the task to take less time than it actually does. 😅",
+    ),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Open details for Seeded Client" })
     .click();
+  await expect(page.getByRole("button", { name: "Time Dreamer" })).toBeVisible();
   await expect(page.getByText("Needed an extra revision.")).toBeVisible();
   await page.getByRole("link", { name: "View all" }).click();
   await expect(page).toHaveURL(/\/clients\/.*\/notebook/);

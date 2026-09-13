@@ -62,6 +62,65 @@ class NoteTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_time_dreamer_is_based_on_completed_tasks_with_timing_reflections(): void
+    {
+        $this->seed(StatusLookupSeeder::class);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+
+        $firstTask = Task::factory()->create([
+            'client_id' => $client->id,
+            'status' => 'done',
+        ]);
+        $secondTask = Task::factory()->create([
+            'client_id' => $client->id,
+            'status' => 'done',
+        ]);
+        $unfinishedTask = Task::factory()->create([
+            'client_id' => $client->id,
+            'status' => 'in_progress',
+        ]);
+
+        Note::create([
+            'client_id' => $client->id,
+            'task_id' => $firstTask->id,
+            'planned_time' => 2,
+            'actual_time_choice' => 2.5,
+        ]);
+        Note::create([
+            'client_id' => $client->id,
+            'task_id' => $secondTask->id,
+            'planned_time' => 2,
+            'actual_time_choice' => 2,
+        ]);
+        Note::create([
+            'client_id' => $client->id,
+            'task_id' => $unfinishedTask->id,
+            'planned_time' => 2,
+            'actual_time_choice' => 3,
+        ]);
+
+        $this->getJson('/api/v1/clients')
+            ->assertOk()
+            ->assertJsonPath('data.0.timeDreamer', false);
+
+        $thirdTask = Task::factory()->create([
+            'client_id' => $client->id,
+            'status' => 'done',
+        ]);
+        Note::create([
+            'client_id' => $client->id,
+            'task_id' => $thirdTask->id,
+            'planned_time' => 2,
+            'actual_time_choice' => 2.5,
+        ]);
+
+        $this->getJson('/api/v1/clients')
+            ->assertOk()
+            ->assertJsonPath('data.0.timeDreamer', true);
+    }
+
     public function test_notebook_lists_only_owned_notes_in_pages_of_ten(): void
     {
         $this->seed(StatusLookupSeeder::class);

@@ -19,6 +19,7 @@ export type Client = {
   project: string;
   about: string;
   payments: Payment[];
+  timeDreamer?: boolean;
   archived?: boolean;
 };
 

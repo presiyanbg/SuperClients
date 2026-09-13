@@ -23,6 +23,7 @@ import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
 import { AddClientDialog } from "./AddClientDialog";
 import { ClientNotesPreview } from "./ClientNotesPreview";
+import { TimeDreamerBadge } from "./TimeDreamerBadge";
 
 function ClientTaskExpenses({ clientId }: { clientId: string }) {
   const { tasksForClient, totalsForTaskId } = useTasks();
@@ -112,6 +113,9 @@ export function ClientDetailSheet({
                   {client.name}
                 </SheetTitle>
               </SheetHeader>
+
+              {client.timeDreamer && <TimeDreamerBadge className="mt-1" />}
+
               <p className="text-xs font-medium opacity-80">{client.company}</p>
               <StatusPill
                 status={client.status}

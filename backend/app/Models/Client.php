@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
+use App\Enums\TaskStatus;
 use Illuminate\Support\Str;
 
 class Client extends Model
@@ -52,6 +53,39 @@ class Client extends Model
     public function notebookEntries()
     {
         return $this->hasMany(Note::class);
+    }
+
+    public function completedTasksWithTimingReflections()
+    {
+        return $this->tasks()
+            ->where('status', TaskStatus::Done->value)
+            ->whereHas('notes', fn (Builder $query) => $query
+                ->whereNotNull('planned_time')
+                ->whereNotNull('actual_time_choice'));
+    }
+
+    public function scopeWithTimeDreamerStats(Builder $query): Builder
+    {
+        return $query->withCount([
+            'completedTasksWithTimingReflections as timed_completed_tasks_count',
+            'completedTasksWithTimingReflections as overrun_timed_completed_tasks_count' => fn (Builder $query) =>
+                $query->whereHas('notes', fn (Builder $query) => $query
+                    ->whereNotNull('planned_time')
+                    ->whereNotNull('actual_time_choice')
+                    ->whereColumn('actual_time_choice', '>', 'planned_time')),
+        ]);
+    }
+
+    public function loadTimeDreamerStats(): self
+    {
+        return $this->loadCount([
+            'completedTasksWithTimingReflections as timed_completed_tasks_count',
+            'completedTasksWithTimingReflections as overrun_timed_completed_tasks_count' => fn (Builder $query) =>
+                $query->whereHas('notes', fn (Builder $query) => $query
+                    ->whereNotNull('planned_time')
+                    ->whereNotNull('actual_time_choice')
+                    ->whereColumn('actual_time_choice', '>', 'planned_time')),
+        ]);
     }
 
     public function payments()

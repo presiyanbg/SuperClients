@@ -5,6 +5,7 @@ import { useClients } from "@/context/clients-context";
 import { useTheme } from "@/context/theme-context";
 import { GooglyEyes } from "./GooglyEyes";
 import { StatusPill } from "./StatusPill";
+import { TimeDreamerBadge } from "./TimeDreamerBadge";
 
 const spots = [
   { top: "44%", left: "18%", size: 26, rotate: -12 },
@@ -25,25 +26,28 @@ export function StickCard({
   const paint = paintForIndex(paintIndex(client.id), theme);
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(client)}
-      aria-label={`Open details for ${client.name}`}
+    <div
       className={cn(
         "group client-stick-jiggle relative flex h-[22rem] w-full max-w-[11rem] flex-col items-center overflow-hidden",
         "rounded-t-[2rem] rounded-b-[5.5rem] px-4 pt-6 pb-8 text-center",
         "craft-shadow transition-all duration-300 ease-out",
         "hover:-translate-y-2 hover:craft-shadow-lift focus-visible:-translate-y-2",
-        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
       )}
       style={paint}
     >
+      <button
+        type="button"
+        onClick={() => onSelect(client)}
+        aria-label={`Open details for ${client.name}`}
+        className="absolute inset-0 rounded-t-[2rem] rounded-b-[5.5rem] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
+      />
+
       {client.spotted &&
         spots.map((s, i) => (
           <span
             key={i}
             aria-hidden
-            className="pointer-events-none absolute rounded-[45%] bg-foreground/75"
+            className="pointer-events-none absolute z-10 rounded-[45%] bg-foreground/75"
             style={{
               top: s.top,
               left: s.left,
@@ -54,16 +58,21 @@ export function StickCard({
           />
         ))}
 
-      <GooglyEyes />
+      <GooglyEyes className="relative z-10" />
 
-      <h3 className="mt-4 font-display text-base leading-tight font-bold tracking-wide">
+      <h3 className="relative z-10 mt-4 font-display text-base leading-tight font-bold tracking-wide">
         {client.name}
       </h3>
-      <p className="mt-1 text-[11px] font-medium opacity-75">
+
+      {client.timeDreamer && (
+        <TimeDreamerBadge className="relative z-20 mt-1" />
+      )}
+
+      <p className="relative z-10 mt-1 text-[11px] font-medium opacity-75">
         {client.company}
       </p>
 
-      <div className="mt-3">
+      <div className="relative z-10 mt-3">
         <StatusPill
           status={client.status}
           className="bg-card/80"
@@ -72,7 +81,7 @@ export function StickCard({
 
       <span
         aria-hidden
-        className="mt-auto grid h-8 w-8 place-items-center rounded-full bg-card/85 craft-shadow transition-transform duration-300 group-hover:scale-110"
+        className="relative z-10 mt-auto grid h-8 w-8 place-items-center rounded-full bg-card/85 craft-shadow transition-transform duration-300 group-hover:scale-110"
       >
         <span className="grid grid-cols-2 gap-[3px]">
           {[0, 1, 2, 3].map((i) => (
@@ -83,6 +92,6 @@ export function StickCard({
           ))}
         </span>
       </span>
-    </button>
+    </div>
   );
 }

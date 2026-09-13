@@ -47,6 +47,9 @@ export function TaskCompletionDialog({
       await queryClient.invalidateQueries({
         queryKey: ["notes"],
       });
+      await queryClient.invalidateQueries({
+        queryKey: ["clients"],
+      });
       onOpenChange(false);
     },
     onError: () =>

@@ -32,6 +32,7 @@ type ApiClient = {
   project?: string;
   about?: string;
   payments?: Client["payments"];
+  timeDreamer?: boolean;
 };
 
 type ClientsContextValue = {
@@ -62,6 +63,7 @@ function normalizeClient(c: ApiClient, archived = false): Client {
     project: c.project || "General Work",
     about: c.about || "",
     payments: c.payments || [],
+    timeDreamer: c.timeDreamer ?? false,
     archived,
   };
 }
