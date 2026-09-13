@@ -7,6 +7,7 @@ use App\Http\Resources\StatisticsResource;
 use App\Http\Resources\ReportResource;
 use App\Http\Resources\UserResource;
 use App\Models\Payment;
+use App\Models\ClientError;
 use App\Models\Report;
 use App\Models\User;
 use App\Services\UserStatisticsService;
@@ -107,5 +108,14 @@ class AdminController extends Controller
         }
 
         return new ReportResource($report->fresh()->load(['user', 'messages.sender']));
+    }
+
+    public function clientErrors(Request $request)
+    {
+        $data = $request->validate(['per_page' => ['nullable', 'integer', 'between:1,100']]);
+
+        return \App\Http\Resources\ClientErrorResource::collection(
+            ClientError::with('user')->latest()->paginate($data['per_page'] ?? 50)->withQueryString(),
+        );
     }
 }

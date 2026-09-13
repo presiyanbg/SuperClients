@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TaskPriorityController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\ClientErrorController;
 use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Middleware\AllowFrontendCors;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,7 @@ Route::prefix('v1')->middleware(['api', AllowFrontendCors::class])->group(functi
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:3,1');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:6,1');
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1');
+    Route::post('client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:30,1');
 });
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
@@ -92,4 +94,5 @@ Route::prefix('admin')->middleware(['api', 'auth:sanctum', 'active', 'admin', Al
     Route::get('payments', [AdminController::class, 'payments']);
     Route::get('reports', [AdminController::class, 'reports']);
     Route::patch('reports/{report}', [AdminController::class, 'updateReport']);
+    Route::get('client-errors', [AdminController::class, 'clientErrors']);
 });

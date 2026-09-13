@@ -3,6 +3,8 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 // Historical migrations are immutable and reference the old enum name.
 if (! enum_exists('App\\Enums\\JobStatus', false)) {
@@ -23,5 +25,29 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->report(function (\Throwable $exception): void {
+            $request = request();
+            $status = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 500;
+
+            if (! $request->is('api/*') || $status < 500 || $exception instanceof HttpResponseException) {
+                return;
+            }
+
+            try {
+                \App\Models\ClientError::create([
+                    'user_id' => $request->user()?->id,
+                    'source' => 'server',
+                    'message' => $exception->getMessage() ?: 'Unhandled server error.',
+                    'status' => $status,
+                    'method' => $request->method(),
+                    'api_path' => '/'.$request->path(),
+                    'route' => $request->header('Referer'),
+                    'stack' => $exception->getTraceAsString(),
+                    'context' => ['exception' => $exception::class],
+                    'user_agent' => $request->userAgent(),
+                ]);
+            } catch (\Throwable) {
+                // Never let telemetry hide the original exception.
+            }
+        });
     })->create();

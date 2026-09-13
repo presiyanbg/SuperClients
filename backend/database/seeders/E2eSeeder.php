@@ -21,6 +21,7 @@ class E2eSeeder extends Seeder
             'name' => 'E2E Owner',
             'email' => 'e2e.owner@stickly.test',
             'password' => Hash::make('E2ePassword!123'),
+            'is_admin' => true,
         ]);
         $other = User::create([
             'name' => 'E2E Other',

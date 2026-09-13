@@ -1,3 +1,73 @@
+import { toast } from "sonner";
+
+export class ApiError extends Error {
+  status?: number;
+  data?: unknown;
+  method?: string;
+  path?: string;
+
+  constructor(
+    message: string,
+    options: {
+      status?: number;
+      data?: unknown;
+      method?: string;
+      path?: string;
+    } = {},
+  ) {
+    super(message);
+    this.name = "ApiError";
+    Object.assign(this, options);
+  }
+}
+
+function errorMessage(data: unknown, fallback: string): string {
+  if (!data || typeof data !== "object") return fallback;
+  const response = data as { message?: unknown; errors?: Record<string, unknown> };
+  if (typeof response.errors === "object" && response.errors) {
+    const first = Object.values(response.errors)
+      .flatMap((value) => (Array.isArray(value) ? value : [value]))
+      .find((value) => typeof value === "string");
+    if (typeof first === "string") return first;
+  }
+  return typeof response.message === "string" ? response.message : fallback;
+}
+
+function notifyError(error: ApiError) {
+  const id = `api-error:${error.status ?? "network"}:${error.method}:${error.path}:${error.message}`;
+  toast.error(error.message, { id });
+}
+
+function reportClientError(error: ApiError) {
+  if (typeof window === "undefined" || error.path === "/v1/client-errors") return;
+
+  void request("POST", "/v1/client-errors", {
+    source: "api",
+    message: error.message,
+    status: error.status,
+    method: error.method,
+    api_path: error.path,
+    route: window.location.pathname,
+  }, false).catch(() => undefined);
+}
+
+export function captureRuntimeError(
+  error: unknown,
+  source: "window" | "unhandled_rejection" | "react_boundary",
+  context: Record<string, unknown> = {},
+) {
+  if (typeof window === "undefined") return;
+  const runtimeError = error instanceof Error ? error : new Error(String(error));
+
+  void request("POST", "/v1/client-errors", {
+    source,
+    message: runtimeError.message || "An unexpected frontend error occurred.",
+    route: window.location.pathname,
+    stack: runtimeError.stack,
+    context,
+  }, false).catch(() => undefined);
+}
+
 export function getToken(): string | null {
   return typeof window !== "undefined"
     ? localStorage.getItem("api_token")
@@ -13,7 +83,12 @@ export function setToken(token: string | null) {
 
 const pendingGetRequests = new Map();
 
-async function request(method: string, path: string, body?: unknown) {
+async function request(
+  method: string,
+  path: string,
+  body?: unknown,
+  reportFailures = true,
+) {
   // Prefer explicit API base from env for dev/prod, fallback to same-origin relative path.
   const apiBase = (import.meta.env.VITE_API_BASE as string) || "";
   const relativePath = path.startsWith("/api")
@@ -29,23 +104,47 @@ async function request(method: string, path: string, body?: unknown) {
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    const error = new ApiError("Couldn’t reach the server. Check your connection and try again.", { method, path });
+    if (reportFailures) {
+      notifyError(error);
+      reportClientError(error);
+    }
+    throw error;
+  }
 
   const text = await res.text();
   let data = null;
   try {
     data = text ? JSON.parse(text) : null;
-  } catch (e) {
-    data = text;
+  } catch {
+    if (text) {
+      const error = new ApiError("The server returned an invalid response. Please try again.", { status: res.status, method, path });
+      if (reportFailures) {
+        notifyError(error);
+        reportClientError(error);
+      }
+      throw error;
+    }
   }
 
   if (!res.ok) {
-    const err = new Error(data?.message || res.statusText || "Request failed");
-    throw Object.assign(err, { status: res.status, data });
+    const error = new ApiError(
+      errorMessage(data, res.statusText || "The request could not be completed."),
+      { status: res.status, data, method, path },
+    );
+    if (reportFailures && !(res.status === 401 && path === "/v1/user")) {
+      notifyError(error);
+      reportClientError(error);
+    }
+    throw error;
   }
 
   return data;
@@ -221,6 +320,19 @@ export type Report = {
   messages: ReportMessage[];
 };
 
+export type ClientError = {
+  id: string;
+  source: string;
+  message: string;
+  status: number | null;
+  method: string | null;
+  apiPath: string | null;
+  route: string | null;
+  stack: string | null;
+  createdAt: string;
+  user: { id: number; name: string; email: string } | null;
+};
+
 export async function createReport(payload: {
   description: string;
   screenshot: string;
@@ -270,6 +382,11 @@ export async function updateAdminReport(
 ) {
   const response = await api.patch(`/admin/reports/${id}`, payload);
   return response?.data || response;
+}
+
+export async function fetchAdminClientErrors() {
+  const response = await api.get("/admin/client-errors");
+  return response as { data: ClientError[] };
 }
 
 export type OauthProvider = {

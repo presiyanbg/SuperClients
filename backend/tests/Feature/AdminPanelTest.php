@@ -23,6 +23,7 @@ class AdminPanelTest extends TestCase
             ['get', '/api/admin/users'],
             ['get', '/api/admin/payments'],
             ['get', '/api/admin/users/'.$user->id.'/statistics'],
+            ['get', '/api/admin/client-errors'],
             ['post', '/api/admin/users/'.$user->id.'/reset-password'],
             ['post', '/api/admin/users/'.$user->id.'/suspend'],
             ['post', '/api/admin/users/'.$user->id.'/reactivate'],

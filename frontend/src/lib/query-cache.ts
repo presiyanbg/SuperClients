@@ -1,12 +1,12 @@
 import {
   dehydrate,
   hydrate,
+  MutationCache,
   QueryCache,
   QueryClient,
   type DehydratedState,
   type QueryKey,
 } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { getToken } from "@/lib/api";
 
 const CACHE_BUSTER = "v4";
@@ -131,17 +131,8 @@ function persistQueryCache(queryClient: QueryClient) {
 
 export function createAppQueryClient() {
   const queryClient = new QueryClient({
-    queryCache: new QueryCache({
-      onError: (error, query) => {
-        if (query.state.data !== undefined) {
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : "Couldn’t refresh cached data.",
-          );
-        }
-      },
-    }),
+    queryCache: new QueryCache(),
+    mutationCache: new MutationCache(),
     defaultOptions: {
       queries: {
         retry: 1,

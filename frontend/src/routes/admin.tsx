@@ -16,6 +16,8 @@ import {
   setAdminUserActive,
   fetchAdminReports,
   updateAdminReport,
+  fetchAdminClientErrors,
+  type ClientError,
   type Report,
 } from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
@@ -78,6 +80,11 @@ function AdminPage() {
         to: reportTo,
         sort: reportSort,
       }),
+    enabled: user?.isAdmin === true,
+  });
+  const clientErrorsQuery = useQuery({
+    queryKey: ["admin", "client-errors"],
+    queryFn: fetchAdminClientErrors,
     enabled: user?.isAdmin === true,
   });
   const action = useMutation({
@@ -316,7 +323,60 @@ function AdminPage() {
         onResponseChange={setReportResponses}
         onUpdate={(id, payload) => updateReport.mutate({ id, payload })}
       />
+
+      <ClientErrorsPanel errors={clientErrorsQuery.data?.data || []} />
     </PageShell>
+  );
+}
+
+function ClientErrorsPanel({ errors }: { errors: ClientError[] }) {
+  return (
+    <section className="mt-6 rounded-3xl bg-card p-5 craft-shadow">
+      <div>
+        <h2 className="font-display text-xl font-bold">Application errors</h2>
+
+        <p className="text-sm text-muted-foreground">
+          Recent API and unhandled frontend errors.
+        </p>
+      </div>
+
+      {errors.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          No errors recorded.
+        </p>
+      ) : (
+        <div className="mt-4 max-h-[32rem] space-y-3 overflow-y-auto">
+          {errors.map((error) => (
+            <article
+              key={error.id}
+              className="rounded-xl border border-border p-3 text-sm"
+            >
+              <div className="flex flex-wrap gap-x-2 font-semibold">
+                <span>{error.source}</span>
+
+                {error.status && <span>HTTP {error.status}</span>}
+
+                <span>{new Date(error.createdAt).toLocaleString()}</span>
+              </div>
+
+              <p className="mt-1 break-words">{error.message}</p>
+
+              <p className="mt-1 break-all text-xs text-muted-foreground">
+                {[error.user?.email, error.method, error.apiPath, error.route]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+
+              {error.stack && (
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-muted p-2 text-xs">
+                  {error.stack}
+                </pre>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

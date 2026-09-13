@@ -16,6 +16,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { captureRuntimeError } from "@/lib/api";
 import { NavigationProvider } from "@/components/AppSidebar";
 import { MainLoader } from "@/components/MainLoader";
 import { ClientsProvider } from "@/context/clients-context";
@@ -60,6 +61,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    captureRuntimeError(error, "react_boundary", {
+      boundary: "tanstack_root_error_component",
+    });
   }, [error]);
 
   return (
@@ -169,6 +173,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <RuntimeErrorReporter />
+
       <ThemeProvider>
         <AuthProvider>
           <AuthenticatedDataProviders>
@@ -181,6 +187,30 @@ function RootComponent() {
       </ThemeProvider>
     </QueryClientProvider>
   );
+}
+
+function RuntimeErrorReporter() {
+  useEffect(() => {
+    const onError = (event: ErrorEvent) => {
+      captureRuntimeError(event.error ?? new Error(event.message), "window", {
+        filename: event.filename,
+        line: event.lineno,
+        column: event.colno,
+      });
+    };
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      captureRuntimeError(event.reason, "unhandled_rejection");
+    };
+
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onUnhandledRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onUnhandledRejection);
+    };
+  }, []);
+
+  return null;
 }
 
 function AuthenticatedDataProviders({ children }: { children: ReactNode }) {
