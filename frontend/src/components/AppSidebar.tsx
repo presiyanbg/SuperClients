@@ -97,10 +97,10 @@ function NavList({
   return (
     <nav className="flex flex-col gap-1.5 flex-1">
       {[
-        ...items,
         ...(user?.isAdmin
           ? [{ title: "Admin", url: "/admin", icon: ShieldCheck }]
           : []),
+        ...items,
       ].map((item) => {
         const active = pathname === item.url;
         return (
@@ -173,9 +173,6 @@ function Brand({ collapsed = false }: { collapsed?: boolean }) {
         <span className="block truncate font-display text-base font-bold tracking-[0.08em]">
           Stickly
         </span>
-        <span className="block truncate text-[11px] text-muted-foreground">
-          client care, crafted
-        </span>
       </span>
     </div>
   );
@@ -246,8 +243,10 @@ export function AppSidebar({
             </div>
           </SheetContent>
         </Sheet>
-        <span className="font-display text-base font-bold tracking-[0.08em]">
-          Stickly
+        <span className="min-w-0">
+          <span className="block truncate font-display text-base font-bold tracking-[0.08em]">
+            Stickly
+          </span>
         </span>
       </div>
     </>

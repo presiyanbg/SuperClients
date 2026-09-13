@@ -104,19 +104,33 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "Stickly — Cozy Client Manager" },
+        { title: "Stickly — Client Management for Freelancers" },
         {
           name: "description",
           content:
-            "A handmade-feeling client manager: track clients, work and payments on colourful craft-stick cards.",
+            "Stickly helps freelancers manage clients, jobs, notes, and finances in one place — while keeping work-life balance a priority.",
         },
-        { property: "og:title", content: "Stickly — Cozy Client Manager" },
+        {
+          property: "og:title",
+          content: "Stickly — Client Management for Freelancers",
+        },
         {
           property: "og:description",
           content:
-            "Track clients, work and payments on colourful craft-stick cards.",
+            "Stickly helps freelancers manage clients, jobs, notes, and finances in one place — while keeping work-life balance a priority.",
         },
         { property: "og:type", content: "website" },
+        { property: "og:image", content: "/favicon.ico" },
+        {
+          name: "twitter:title",
+          content: "Stickly — Client Management for Freelancers",
+        },
+        {
+          name: "twitter:description",
+          content:
+            "Stickly helps freelancers manage clients, jobs, notes, and finances in one place — while keeping work-life balance a priority.",
+        },
+        { name: "twitter:image", content: "/favicon.ico" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
       links: [

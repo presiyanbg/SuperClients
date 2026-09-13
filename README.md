@@ -1,7 +1,37 @@
 # Stickly
 "Stick to your clients"
 
-Stickly is a concise client-management platform for tracking clients, tasks, expenses, and payments.
+Stickly is a client-management platform for freelancers. It keeps clients,
+tasks, notes, and finances together while making work-life balance a first-class
+part of planning through its Moments calendar.
+
+## Features
+
+### Client Management
+
+- Custom client statuses with a 50-color picker and a distinct color per client.
+- Centralized notes and client context.
+
+### Task Management
+
+- Custom task priorities and bulk creation with spread-out due dates.
+- Smart time suggestions based on a client's task history.
+- Time Dreamer badges and lightweight estimated-versus-actual time statistics.
+
+### Calendar & Work-Life Balance
+
+- Calendar scheduling for client work.
+- Moments for rest, meditation, exercise, and other personal time, with time-limit awareness.
+
+### Finances & Statistics
+
+- Client-linked payment and expense tracking.
+- Simple yearly statistics covering clients, tasks, income, expenses, and net revenue.
+
+### Settings, Accessibility & Support
+
+- Light/dark color themes plus high-contrast and large-text accessibility modes.
+- Built-in bug reporting with optional screenshots and report updates.
 
 Tech stack
 - Backend: PHP (Laravel)
