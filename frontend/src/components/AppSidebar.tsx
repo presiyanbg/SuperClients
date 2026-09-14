@@ -14,6 +14,7 @@ import {
   BookOpen,
   Wallet,
   ChartNoAxesCombined,
+  Archive,
   Settings,
   ShieldCheck,
   Menu,
@@ -39,6 +40,7 @@ const items = [
   { title: "Notebook", url: "/notebook", icon: BookOpen },
   { title: "Finances", url: "/finances", icon: Wallet },
   { title: "Statistics", url: "/statistics", icon: ChartNoAxesCombined },
+  { title: "Archive", url: "/archive", icon: Archive },
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
 

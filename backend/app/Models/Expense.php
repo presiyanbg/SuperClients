@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PaymentStatus;
+use App\Models\Concerns\Archivable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,7 +12,7 @@ use Illuminate\Support\Str;
 
 class Expense extends Model
 {
-    use HasFactory, SoftDeletes;
+    use Archivable, HasFactory, SoftDeletes;
 
     public $incrementing = false;
     protected $keyType = 'string';
@@ -38,6 +39,7 @@ class Expense extends Model
         'incurred_at' => 'date',
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     protected static function booted()

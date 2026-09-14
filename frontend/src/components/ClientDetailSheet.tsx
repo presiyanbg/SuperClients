@@ -1,6 +1,5 @@
 import {
   Archive,
-  ArchiveRestore,
   Mail,
   Phone,
   Briefcase,
@@ -72,18 +71,13 @@ export function ClientDetailSheet({
   client: Client | null;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { archiveClient, paintIndex, restoreClient } = useClients();
+  const { archiveClient, paintIndex } = useClients();
   const { refreshData } = useTasks();
   const { theme } = useTheme();
   const paint = client ? paintForIndex(paintIndex(client.id), theme) : null;
 
   const handleArchive = async () => {
     if (!client) return;
-
-    if (client.archived) {
-      await restoreClient(client.id);
-      return;
-    }
 
     await archiveClient(client.id);
     await refreshData();
@@ -214,12 +208,8 @@ export function ClientDetailSheet({
               onClick={() => void handleArchive()}
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-semibold text-muted-foreground craft-shadow hover:bg-accent"
             >
-              {client.archived ? (
-                <ArchiveRestore className="h-4 w-4" />
-              ) : (
-                <Archive className="h-4 w-4" />
-              )}
-              {client.archived ? "Restore client" : "Archive client"}
+              <Archive className="h-4 w-4" />
+              Archive client
             </button>
           </div>
         )}

@@ -8,11 +8,10 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Client, type ClientStatus } from "@/data/clients";
 import {
-  archiveClient as archiveClientApi,
+  archiveRecords,
   fetchClientStatuses,
   fetchClients,
   createClient,
-  restoreClient as restoreClientApi,
   updateClient as updateClientApi,
 } from "@/lib/api";
 import {
@@ -42,17 +41,14 @@ type ClientsContextValue = {
   addClient: (client: Omit<Client, "id" | "payments">) => Promise<void>;
   updateClient: (client: Client) => Promise<void>;
   refreshClients: () => Promise<void>;
-  archived: boolean;
-  setArchived: (archived: boolean) => Promise<void>;
   archiveClient: (clientId: string) => Promise<void>;
-  restoreClient: (clientId: string) => Promise<void>;
   /** Persisted client color identity. */
   paintIndex: (clientId: string) => number;
 };
 
 const ClientsContext = createContext<ClientsContextValue | null>(null);
 
-function normalizeClient(c: ApiClient, archived = false): Client {
+function normalizeClient(c: ApiClient): Client {
   return {
     id: c.id,
     name: c.name || "Untitled Client",
@@ -66,7 +62,7 @@ function normalizeClient(c: ApiClient, archived = false): Client {
     payments: c.payments || [],
     timeDreamer: c.timeDreamer ?? false,
     color: c.color ?? 0,
-    archived,
+    archived: false,
   };
 }
 
@@ -77,27 +73,26 @@ export function ClientsProvider({
   children: ReactNode;
   enabled?: boolean;
 }) {
-  const [archived, setArchivedState] = useState(false);
   const queryClient = useQueryClient();
   const clientsQuery = useQuery(
     cachedQueryOptions("clients", {
-      queryKey: queryKeys.clients(archived),
-      queryFn: () => fetchClients(archived),
+      queryKey: queryKeys.clients(false),
+      queryFn: () => fetchClients(),
       enabled,
     }),
   );
   const clients = useMemo(
     () =>
       Array.isArray(clientsQuery.data)
-        ? clientsQuery.data.map((client) => normalizeClient(client, archived))
+        ? clientsQuery.data.map((client) => normalizeClient(client))
         : [],
-    [archived, clientsQuery.data],
+    [clientsQuery.data],
   );
   const loading =
     enabled && clientsQuery.isPending && clientsQuery.data === undefined;
 
-  const refreshClients = async (archivedOverride = archived) => {
-    const queryKey = queryKeys.clients(archivedOverride);
+  const refreshClients = async () => {
+    const queryKey = queryKeys.clients(false);
     await queryClient.invalidateQueries({ queryKey });
     await queryClient.refetchQueries({ queryKey });
   };
@@ -164,12 +159,8 @@ export function ClientsProvider({
     await invalidateStatisticsQueries(queryClient);
   };
 
-  const setArchived = async (nextArchived: boolean) => {
-    setArchivedState(nextArchived);
-  };
-
   const archiveClient = async (clientId: string) => {
-    await archiveClientApi(clientId);
+    await archiveRecords("client", [clientId]);
     queryClient.setQueryData<ApiClient[]>(
       queryKeys.clients(false),
       (current = []) => current.filter((client) => client.id !== clientId),
@@ -184,28 +175,16 @@ export function ClientsProvider({
     ]);
   };
 
-  const restoreClient = async (clientId: string) => {
-    await restoreClientApi(clientId);
-    queryClient.setQueryData<ApiClient[]>(
-      queryKeys.clients(true),
-      (current = []) => current.filter((client) => client.id !== clientId),
-    );
-    await queryClient.invalidateQueries({ queryKey: ["clients"] });
-    await invalidateStatisticsQueries(queryClient);
-  };
-
   const value = useMemo<ClientsContextValue>(
     () => ({
       clients,
       loading,
-      archived,
-      setArchived,
       archiveClient,
-      restoreClient,
       addClient,
       updateClient,
       refreshClients,
-      paintIndex: (clientId) => clients.find((c) => c.id === clientId)?.color ?? 0,
+      paintIndex: (clientId) =>
+        clients.find((c) => c.id === clientId)?.color ?? 0,
     }),
     [clients, loading],
   );

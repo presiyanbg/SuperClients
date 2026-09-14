@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PaymentStatus;
+use App\Models\Concerns\Archivable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,7 +11,7 @@ use Illuminate\Support\Str;
 
 class Payment extends Model
 {
-    use SoftDeletes;
+    use Archivable, SoftDeletes;
 
     public $incrementing = false;
     protected $keyType = 'string';
@@ -34,6 +35,7 @@ class Payment extends Model
         'date' => 'date',
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     protected static function booted(): void

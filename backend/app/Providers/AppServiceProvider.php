@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Contracts\ArchiveRepositoryInterface;
 use App\Models\ClientStatus;
 use App\Models\TaskPriority;
 use App\Models\User;
+use App\Repositories\EloquentArchiveRepository;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\ServiceProvider;
@@ -18,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(ArchiveRepositoryInterface::class, EloquentArchiveRepository::class);
     }
 
     /**

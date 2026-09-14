@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Archivable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,7 +12,7 @@ use Illuminate\Support\Str;
 
 class Client extends Model
 {
-    use HasFactory, SoftDeletes;
+    use Archivable, HasFactory, SoftDeletes;
 
     public $incrementing = false;
     protected $keyType = 'string';
@@ -25,6 +26,10 @@ class Client extends Model
         'email',
         'phone',
         'about',
+    ];
+
+    protected $casts = [
+        'archived_at' => 'datetime',
     ];
 
     protected static function booted()

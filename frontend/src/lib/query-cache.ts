@@ -19,6 +19,7 @@ export const cacheTtls = {
   statuses: 1000 * 60 * 10,
   tasks: 1000 * 60,
   finance: 1000 * 60,
+  archive: 1000 * 30,
   calendar: 1000 * 30,
   statistics: 1000 * 60 * 5,
 } as const;
@@ -57,6 +58,14 @@ export const queryKeys = {
       ["payments", { month, page }] as const,
     dashboard: (month: string) => ["finance", "dashboard", month] as const,
   },
+  archive: (params: {
+    entityTypes: string[];
+    archivedFrom: string;
+    archivedTo: string;
+    includeActive: boolean;
+    search: string;
+    page: number;
+  }) => ["archive", params] as const,
   statistics: (year: number) => ["statistics", { year }] as const,
 } as const;
 

@@ -210,7 +210,7 @@ export const api = {
   post: (path: string, body?: unknown) => request("POST", path, body),
   put: (path: string, body?: unknown) => request("PUT", path, body),
   patch: (path: string, body?: unknown) => request("PATCH", path, body),
-  del: (path: string) => request("DELETE", path),
+  del: (path: string, body?: unknown) => request("DELETE", path, body),
   setToken,
   getToken,
 };
@@ -855,6 +855,90 @@ export async function updateExpenseApi(
 
 export async function deleteExpenseApi(id: string) {
   return await api.del(`/v1/expenses/${id}`);
+}
+
+export type ArchiveEntityType = "client" | "task" | "expense" | "payment";
+
+export type ArchiveRecord = {
+  id: string;
+  entityType: ArchiveEntityType;
+  label: string;
+  archivedAt: string | null;
+  status: "active" | "archived";
+  createdAt: string | null;
+};
+
+export type ArchiveFilters = {
+  entityTypes?: ArchiveEntityType[];
+  archivedFrom?: string;
+  archivedTo?: string;
+  includeActive?: boolean;
+  search?: string;
+  page?: number;
+};
+
+export type ArchiveRecordDetails = {
+  entityType: ArchiveEntityType;
+  archiveStatus: "active" | "archived";
+  record: Record<string, unknown>;
+};
+
+export async function fetchArchiveRecords(filters: ArchiveFilters = {}) {
+  const params = new URLSearchParams({ page: String(filters.page ?? 1) });
+  filters.entityTypes?.forEach((entityType) =>
+    params.append("entity_types[]", entityType),
+  );
+  if (filters.archivedFrom) params.set("archived_from", filters.archivedFrom);
+  if (filters.archivedTo) params.set("archived_to", filters.archivedTo);
+  if (filters.includeActive) params.set("include_active", "1");
+  if (filters.search) params.set("search", filters.search);
+
+  const res = await api.get(`/v1/archive/records?${params.toString()}`);
+  return {
+    records: (res?.data || []) as ArchiveRecord[],
+    currentPage: res?.meta?.current_page || filters.page || 1,
+    lastPage: res?.meta?.last_page || 1,
+    total: res?.meta?.total || 0,
+  };
+}
+
+export async function fetchArchiveRecordDetails(
+  entityType: ArchiveEntityType,
+  id: string,
+) {
+  const res = await api.get(`/v1/archive/records/${entityType}/${id}`);
+  return (res?.data || res) as ArchiveRecordDetails;
+}
+
+export async function archiveRecords(
+  entityType: ArchiveEntityType,
+  ids: string[],
+) {
+  return await api.post("/v1/archive/records", {
+    entity_type: entityType,
+    ids,
+  });
+}
+
+export async function restoreArchiveRecords(
+  entityType: ArchiveEntityType,
+  ids: string[],
+) {
+  return await api.post("/v1/archive/records/restore", {
+    entity_type: entityType,
+    ids,
+  });
+}
+
+export async function permanentlyDeleteArchiveRecords(
+  entityType: ArchiveEntityType,
+  ids: string[],
+) {
+  return await api.del("/v1/archive/records", {
+    entity_type: entityType,
+    ids,
+    confirmed: true,
+  });
 }
 
 export async function updateUser(payload: {

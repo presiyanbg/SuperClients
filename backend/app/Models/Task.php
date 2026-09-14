@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TaskStatus;
+use App\Models\Concerns\Archivable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Task extends Model
 {
-    use HasFactory, SoftDeletes;
+    use Archivable, HasFactory, SoftDeletes;
 
     protected $table = 'tasks_main';
 
@@ -42,6 +43,7 @@ class Task extends Model
         'duration' => 'float',
         'status' => TaskStatus::class,
         'completed_at' => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     protected static function booted()

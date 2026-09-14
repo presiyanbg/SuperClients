@@ -12,12 +12,18 @@ use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TaskPriorityController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ClientErrorController;
+use App\Http\Controllers\Api\V1\ArchiveController;
 use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Middleware\AllowFrontendCors;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
     Route::get('statistics', StatisticsController::class);
+    Route::get('archive/records', [ArchiveController::class, 'index']);
+    Route::get('archive/records/{entityType}/{id}', [ArchiveController::class, 'show']);
+    Route::post('archive/records', [ArchiveController::class, 'archive']);
+    Route::post('archive/records/restore', [ArchiveController::class, 'restore']);
+    Route::delete('archive/records', [ArchiveController::class, 'destroy']);
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
@@ -68,6 +74,11 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
 // Backwards compatible routes (no version prefix)
 Route::middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
     Route::get('statistics', StatisticsController::class);
+    Route::get('archive/records', [ArchiveController::class, 'index']);
+    Route::get('archive/records/{entityType}/{id}', [ArchiveController::class, 'show']);
+    Route::post('archive/records', [ArchiveController::class, 'archive']);
+    Route::post('archive/records/restore', [ArchiveController::class, 'restore']);
+    Route::delete('archive/records', [ArchiveController::class, 'destroy']);
     Route::apiResource('clients', ClientController::class);
     Route::post('clients/{client}/restore', [ClientController::class, 'restore']);
     Route::apiResource('client-statuses', ClientStatusController::class);
