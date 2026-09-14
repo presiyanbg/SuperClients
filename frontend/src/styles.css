@@ -96,7 +96,7 @@ html {
   --muted-foreground: oklch(0.58 0.04 20);
   --accent: oklch(0.9 0.06 14);
   --accent-foreground: oklch(0.36 0.05 15);
-  --destructive: oklch(0.6 0.18 18);
+  --destructive: oklch(0.54 0.18 18);
   --destructive-foreground: oklch(0.985 0.01 20);
   --border: oklch(0.9 0.03 20);
   --input: oklch(0.92 0.03 20);
@@ -686,10 +686,10 @@ html {
   --secondary: oklch(0.94 0.035 18);
   --secondary-foreground: oklch(0.38 0.04 15);
   --muted: oklch(0.94 0.03 18);
-  --muted-foreground: oklch(0.58 0.04 20);
+  --muted-foreground: oklch(0.48 0.04 20);
   --accent: oklch(0.9 0.06 14);
   --accent-foreground: oklch(0.36 0.05 15);
-  --destructive: oklch(0.6 0.18 18);
+  --destructive: oklch(0.54 0.18 18);
   --destructive-foreground: oklch(0.985 0.01 20);
   --border: oklch(0.9 0.03 20);
   --input: oklch(0.92 0.03 20);
@@ -754,6 +754,12 @@ html {
   --paint-3-foreground: #ffffff;
   --paint-4: #ffffff;
   --paint-4-foreground: #000000;
+}
+
+[data-theme="high-contrast"] *,
+[data-theme="high-contrast"] *::before,
+[data-theme="high-contrast"] *::after {
+  transition-duration: 0ms !important;
 }
 
 [data-theme="large-text"] {

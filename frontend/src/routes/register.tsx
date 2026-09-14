@@ -42,10 +42,14 @@ function Register() {
         >
           {error && <div className="text-sm text-rose-500">{error}</div>}
           <div>
-            <label className="block text-sm font-medium text-muted-foreground">
+            <label
+              className="block text-sm font-medium text-muted-foreground"
+              htmlFor="register-name"
+            >
               Name
             </label>
             <input
+              id="register-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               type="text"
@@ -54,10 +58,14 @@ function Register() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-muted-foreground">
+            <label
+              className="block text-sm font-medium text-muted-foreground"
+              htmlFor="register-email"
+            >
               Email
             </label>
             <input
+              id="register-email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
@@ -66,10 +74,14 @@ function Register() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-muted-foreground">
+            <label
+              className="block text-sm font-medium text-muted-foreground"
+              htmlFor="register-password"
+            >
               Password
             </label>
             <input
+              id="register-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               type="password"
@@ -78,10 +90,14 @@ function Register() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-muted-foreground">
+            <label
+              className="block text-sm font-medium text-muted-foreground"
+              htmlFor="register-password-confirmation"
+            >
               Confirm password
             </label>
             <input
+              id="register-password-confirmation"
               value={passwordConfirmation}
               onChange={(e) => setPasswordConfirmation(e.target.value)}
               type="password"

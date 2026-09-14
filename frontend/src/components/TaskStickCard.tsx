@@ -79,7 +79,7 @@ export function TaskStickCard({
       </h3>
       <p
         className={cn(
-          "font-display font-bold opacity-80",
+          "font-display font-bold",
           "mt-0.5 text-xs",
         )}
       >
@@ -87,14 +87,14 @@ export function TaskStickCard({
       </p>
       <p
         className={cn(
-          "font-medium opacity-75",
+          "font-medium",
           compact ? "mt-1 line-clamp-2 text-[11px]" : "mt-1 text-[11px]",
         )}
       >
         {task.taskGroup?.title ?? task.title}
       </p>
       {!compact && task.taskGroup && (
-        <p className="text-[10px] font-semibold opacity-65">
+        <p className="text-[10px] font-semibold">
           {completedCount}/{task.taskGroup.quantity} complete
         </p>
       )}
@@ -134,14 +134,14 @@ export function TaskStickCard({
         )}
       </div>
       {!showPriorityAndDueDate && (
-        <p className="mt-auto pt-3 text-[11px] font-semibold opacity-80">
+        <p className="mt-auto pt-3 text-[11px] font-semibold">
           {task.hour === null
             ? `${day} · Unassigned`
             : `${day} · ${formatHour(task.hour)}`}
         </p>
       )}
       {!compact && totals.spend > 0 && (
-        <p className="mt-0.5 text-[10px] font-semibold opacity-70">
+        <p className="mt-0.5 text-[10px] font-semibold">
           ${totals.spend.toLocaleString()} spend
         </p>
       )}

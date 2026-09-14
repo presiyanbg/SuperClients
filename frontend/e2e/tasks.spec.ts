@@ -21,9 +21,13 @@ test("tasks list, filters, detail, create, edit, delete, and empty state", async
   await page.getByLabel("Title").fill("Created Task");
   await page.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByText("Created Task")).toBeVisible();
-  await page.getByRole("button", { name: "Delete Created Task" }).click();
+  await page.getByRole("button", { name: "Edit Created Task" }).click();
+  await page.getByRole("dialog").getByLabel("Title").fill("Updated Task");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Updated Task")).toBeVisible();
+  await page.getByRole("button", { name: "Delete Updated Task" }).click();
   await page.getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByText("Created Task")).toHaveCount(0);
+  await expect(page.getByText("Updated Task")).toHaveCount(0);
 });
 
 test("second user cannot see or request an owner task", async ({ page }) => {

@@ -31,17 +31,28 @@ function docker(args: string[]) {
 export async function resetDatabase(
   baseURL = process.env.E2E_BASE_URL || "http://localhost:8082",
 ) {
-  docker([
-    "exec",
-    "-T",
-    "backend",
-    "php",
-    "artisan",
-    "migrate:fresh",
-    "--seed",
-    "--seeder=E2eSeeder",
-    "--force",
-  ]);
+  let migrationError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      docker([
+        "exec",
+        "-T",
+        "backend",
+        "php",
+        "artisan",
+        "migrate:fresh",
+        "--seed",
+        "--seeder=E2eSeeder",
+        "--force",
+      ]);
+      migrationError = undefined;
+      break;
+    } catch (error) {
+      migrationError = error;
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+  }
+  if (migrationError) throw migrationError;
   const api = await request.newContext({ baseURL });
   const response = await api.post("/api/v1/login", { data: owner });
   expect(response.ok()).toBeTruthy();

@@ -53,7 +53,6 @@ class E2eSeeder extends Seeder
             'email' => 'other.client@example.test',
         ]);
         $today = now()->startOfWeek()->toDateString();
-        $year = now()->year;
         $task = Task::withoutGlobalScopes()->create([
             'id' => '10000000-0000-4000-8000-000000000002',
             'client_id' => $client->id,
@@ -107,7 +106,7 @@ class E2eSeeder extends Seeder
             'task_id' => $task->id,
             'label' => 'Seeded Payment',
             'amount' => 150,
-            'date' => "$year-06-15",
+            'date' => $today,
             'status' => 'paid',
         ]);
         Expense::withoutGlobalScopes()->create([
@@ -117,7 +116,7 @@ class E2eSeeder extends Seeder
             'task_id' => $task->id,
             'label' => 'Seeded Expense',
             'amount' => 40,
-            'date' => "$year-06-16",
+            'date' => $today,
             'category' => 'materials',
             'status' => 'due',
         ]);

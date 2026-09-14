@@ -16,12 +16,26 @@ test("payments and expenses render, create, update status, and delete", async ({
   await page.getByLabel("Amount").fill("42.50");
   await page.getByRole("button", { name: "Add payment" }).last().click();
   await expect(page.getByText("Created Payment")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Created Payment" }).click();
+  await page.getByRole("dialog").getByLabel("Label").fill("Updated Payment");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Updated Payment")).toBeVisible();
+  await page.getByRole("button", { name: "Delete Updated Payment" }).click();
+  await page.getByRole("button", { name: "Delete payment" }).click();
+  await expect(page.getByText("Updated Payment")).toHaveCount(0);
   await page.getByRole("button", { name: "Add expense" }).click();
   await page.getByLabel("Client").selectOption({ label: "Seeded Client" });
   await page.getByLabel("Label").fill("Created Expense");
   await page.getByLabel("Amount").fill("12");
   await page.getByRole("button", { name: "Add expense" }).last().click();
   await expect(page.getByText("Created Expense")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Created Expense" }).click();
+  await page.getByRole("dialog").getByLabel("Label").fill("Updated Expense");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Updated Expense")).toBeVisible();
+  await page.getByRole("button", { name: "Delete Updated Expense" }).click();
+  await page.getByRole("button", { name: "Delete expense" }).click();
+  await expect(page.getByText("Updated Expense")).toHaveCount(0);
 });
 
 test("second user cannot see owner financial records", async ({ page }) => {

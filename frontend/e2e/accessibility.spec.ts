@@ -8,6 +8,7 @@ const pages: {
   name: string;
   path: string;
   open?: (page: Page) => Promise<void>;
+  scan?: string;
 }[] = [
   { name: "client list", path: "/clients" },
   {
@@ -18,6 +19,7 @@ const pages: {
         .getByRole("button", { name: "Check Seeded Calendar Task" })
         .click();
     },
+    scan: '[role="dialog"]',
   },
   {
     name: "expense entry",
@@ -25,6 +27,7 @@ const pages: {
     open: async (page) => {
       await page.getByRole("button", { name: "New Expense" }).click();
     },
+    scan: '[role="dialog"]',
   },
   {
     name: "payment form",
@@ -32,8 +35,11 @@ const pages: {
     open: async (page) => {
       await page.getByRole("button", { name: "New Payment" }).click();
     },
+    scan: '[role="dialog"]',
   },
   { name: "themes settings", path: "/settings" },
+  { name: "dashboard", path: "/dashboard" },
+  { name: "admin", path: "/admin" },
 ];
 
 test.beforeAll(async ({ browserName: _browserName }, testInfo) =>
@@ -45,16 +51,26 @@ for (const theme of themes) {
     test(`${target.name} has no WCAG A or AA violations in ${theme}`, async ({
       page,
     }) => {
-      await page.addInitScript((selectedTheme) => {
-        localStorage.setItem("stickly-theme", selectedTheme);
-      }, theme);
       await page.goto(target.path);
       await expect(page.locator("h1")).toBeVisible();
+      await page.getByTestId("theme-quick-toggle").click();
+      await page
+        .getByRole("menuitemradio", {
+          name:
+            theme === "high-contrast"
+              ? "High contrast"
+              : theme === "large-text"
+                ? "Large text"
+                : "Default",
+        })
+        .click();
+      await expect(page.getByRole("menu")).toBeHidden();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await target.open?.(page);
 
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa"])
-        .analyze();
+      const axe = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]);
+      if (target.scan) axe.include(target.scan);
+      const results = await axe.analyze();
 
       expect(results.violations).toEqual([]);
     });

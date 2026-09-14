@@ -5,6 +5,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -43,6 +44,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const queryClient = useQueryClient();
   const [theme, setThemeState] = useState<ThemeName>(defaultTheme);
+  const pendingThemeRef = useRef<ThemeName | null>(null);
   useLayoutEffect(() => {
     const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
     setThemeState(
@@ -54,13 +56,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     if (loading) return;
 
+    const pendingTheme = pendingThemeRef.current;
+    if (pendingTheme) {
+      pendingThemeRef.current = null;
+      if (user && user.theme !== pendingTheme) {
+        const previousTheme = user.theme as ThemeName;
+        queryClient.setQueryData<User | null>(queryKeys.user, (current) =>
+          current ? { ...current, theme: pendingTheme } : current,
+        );
+        void updateUser({ theme: pendingTheme }).catch(() => {
+          setThemeState(previousTheme);
+          window.localStorage.setItem(THEME_STORAGE_KEY, previousTheme);
+          queryClient.setQueryData<User | null>(queryKeys.user, (current) =>
+            current ? { ...current, theme: previousTheme } : current,
+          );
+        });
+      }
+      return;
+    }
+
     const userTheme = user?.theme ?? null;
     const nextTheme = isThemeName(userTheme)
       ? userTheme
       : defaultTheme;
     setThemeState(nextTheme);
     window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-  }, [loading, user?.id, user?.theme]);
+  }, [loading, queryClient, user?.id, user?.theme]);
   useEffect(() => {
     const resetTheme = () => {
       setThemeState(defaultTheme);
@@ -76,7 +97,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const previousTheme = theme;
     setThemeState(next);
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    if (!user) return;
+    if (!user) {
+      pendingThemeRef.current = next;
+      return;
+    }
 
     queryClient.setQueryData<User | null>(queryKeys.user, (current) =>
       current ? { ...current, theme: next } : current,

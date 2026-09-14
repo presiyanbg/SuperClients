@@ -92,11 +92,17 @@ export function TaskDetailSheet({
             >
               <GooglyEyes />
               <SheetHeader className="items-center space-y-1 p-0">
-                <SheetTitle className="mt-3 font-display text-xl font-bold tracking-wide">
+                <SheetTitle className="mt-3 font-display text-xl font-bold tracking-wide !text-inherit">
                   {client?.name ?? "Client"} · #{task.number}
                 </SheetTitle>
               </SheetHeader>
-              <p className="text-xs font-medium opacity-80">{task.title}</p>
+              <p className="text-xs font-medium">{task.title}</p>
+
+              {task.info && (
+                <p className="mt-2 text-center text-xs">
+                  {task.info}
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                 <StatusPill
                   status={task.status}

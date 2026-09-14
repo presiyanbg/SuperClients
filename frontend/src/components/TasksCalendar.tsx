@@ -890,11 +890,11 @@ export function TasksCalendar({
                           {client?.name ?? "Client"} #{task.number}
                         </span>
                       </span>
-                      <span className="block w-full truncate text-[10px] font-medium opacity-75">
+                      <span className="block w-full truncate text-[10px] font-medium">
                         {task.title}
                       </span>
                       {span >= 1 && (
-                        <span className="mt-auto block w-full truncate text-[10px] font-semibold opacity-75">
+                        <span className="mt-auto block w-full truncate text-[10px] font-semibold">
                           {formatHour(displayHour)} –{" "}
                           {formatHour(displayHour + span)}
                         </span>
@@ -995,7 +995,7 @@ export function TasksCalendar({
                       }}
                       aria-pressed={activeMomentId === moment.id}
                       className={cn(
-                        "group absolute inset-x-0 z-20 flex touch-none select-none flex-col items-start overflow-visible rounded-2xl border border-primary bg-primary/50 px-2.5 py-1.5 text-left text-primary",
+                        "group absolute inset-x-0 z-20 flex touch-none select-none flex-col items-start overflow-visible rounded-2xl border border-primary bg-primary/50 px-2.5 py-1.5 text-left text-white",
                         "animate-in fade-in zoom-in-95 duration-200 craft-shadow transition-all hover:z-30 hover:-translate-y-0.5 hover:craft-shadow-lift motion-reduce:animate-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&
@@ -1058,12 +1058,12 @@ export function TasksCalendar({
                         size="xs"
                         className="justify-start"
                       />
-                      <span className="block w-full truncate text-[11px] font-semibold opacity-90">
+                      <span className="block w-full truncate text-[11px] font-semibold text-white">
                         {moment.title}
                       </span>
 
                       {span >= 1 && (
-                        <span className="mt-auto block w-full truncate text-[10px] font-semibold opacity-90">
+                        <span className="mt-auto block w-full truncate text-[10px] font-semibold text-white">
                           {formatHour(displayHour)} –{" "}
                           {formatHour(displayHour + span)}
                         </span>

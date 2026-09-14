@@ -188,10 +188,10 @@ export function paintForIndex(index: number, theme: ThemeName) {
     theme === "default" || theme === "large-text" ? "pink" : theme;
   const safe = Math.max(0, index);
   const hue = (themePaintHues[colorTheme] + safe * 137.508) % 360;
-  const lightness = [0.58, 0.66, 0.74, 0.82, 0.7][safe % 5]!;
+  const lightness = [0.52, 0.66, 0.74, 0.82, 0.7][safe % 5]!;
   const chroma = colorTheme === "black" || colorTheme === "white" ? 0.08 : 0.13;
   return {
     backgroundColor: `oklch(${lightness} ${chroma} ${hue})`,
-    color: lightness >= 0.7 ? "oklch(0.25 0.03 260)" : "oklch(0.98 0.01 260)",
+    color: lightness >= 0.6 ? "oklch(0.2 0.02 260)" : "#ffffff",
   };
 }

@@ -158,14 +158,14 @@ export function ClientDetailSheet({
             >
               <GooglyEyes />
               <SheetHeader className="items-center space-y-1 p-0">
-                <SheetTitle className="mt-3 font-display text-xl font-bold tracking-wide">
+                <SheetTitle className="mt-3 font-display text-xl font-bold tracking-wide !text-inherit">
                   {currentClient.name}
                 </SheetTitle>
               </SheetHeader>
 
               {currentClient.timeDreamer && <TimeDreamerBadge className="mt-1" />}
 
-              <p className="text-xs font-medium opacity-80">
+              <p className="text-xs font-medium">
                 {currentClient.company}
               </p>
               <StatusPill

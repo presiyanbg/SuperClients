@@ -29,7 +29,7 @@ export function ThemeQuickSwitcher() {
     : "default";
   const Icon = icons[accessibilityTheme];
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"

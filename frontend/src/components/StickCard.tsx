@@ -68,7 +68,7 @@ export function StickCard({
         <TimeDreamerBadge className="relative z-20 mt-1" />
       )}
 
-      <p className="relative z-10 mt-1 text-[11px] font-medium opacity-75">
+      <p className="relative z-10 mt-1 text-[11px] font-medium">
         {client.company}
       </p>
 
