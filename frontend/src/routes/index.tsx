@@ -17,7 +17,7 @@ import { useAuth } from "@/context/auth-context";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Stickly - Client Management for Freelancers" },
+      { title: "Stickly - Stick to your schedule" },
       {
         name: "description",
         content:
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:title",
-        content: "Stickly - Client Management for Freelancers",
+        content: "Stickly - Stick to your schedule",
       },
       {
         property: "og:description",
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/")({
       { property: "og:image", content: "/favicon.ico" },
       {
         name: "twitter:title",
-        content: "Stickly - Client Management for Freelancers",
+        content: "Stickly - Stick to your schedule",
       },
       {
         name: "twitter:description",
@@ -84,7 +84,7 @@ function LandingPage() {
               data-testid="landing-nav-slogan"
               className="hidden text-xs text-muted-foreground sm:block"
             >
-              Stick to your schedule.
+              Stick to your schedule
             </span>
           </span>
         </Link>
@@ -108,7 +108,7 @@ function LandingPage() {
           </h1>
 
           <p className="mt-3 text-lg font-medium text-muted-foreground">
-            Stick to your schedule.
+            Stick to your schedule
           </p>
 
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">

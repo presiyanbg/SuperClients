@@ -1,5 +1,5 @@
 # Stickly
-"Stick to your clients"
+"Stickly - Stick to your schedule"
 
 Stickly is a client-management platform for freelancers. It keeps clients,
 tasks, notes, and finances together while making work-life balance a first-class

@@ -104,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "Stickly — Client Management for Freelancers" },
+        { title: "Stickly - Stick to your schedule" },
         {
           name: "description",
           content:
@@ -112,7 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
         {
           property: "og:title",
-          content: "Stickly — Client Management for Freelancers",
+          content: "Stickly - Stick to your schedule",
         },
         {
           property: "og:description",
@@ -123,7 +123,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:image", content: "/favicon.ico" },
         {
           name: "twitter:title",
-          content: "Stickly — Client Management for Freelancers",
+          content: "Stickly - Stick to your schedule",
         },
         {
           name: "twitter:description",

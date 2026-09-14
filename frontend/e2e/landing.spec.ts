@@ -9,7 +9,7 @@ test("landing page communicates the product and links to registration", async ({
     page.getByRole("heading", { name: "Stickly", level: 1 }),
   ).toBeVisible();
   await expect(page.getByTestId("landing-nav-slogan")).toHaveText(
-    "Stay organized. Stay balanced.",
+    "Stick to your schedule",
   );
   await expect(
     page.getByRole("heading", {
@@ -18,7 +18,7 @@ test("landing page communicates the product and links to registration", async ({
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Get started" })).toHaveAttribute(
     "href",
-    "/register",
+    "/auth",
   );
 });
 
