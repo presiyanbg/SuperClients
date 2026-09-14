@@ -39,15 +39,101 @@ Tech stack
 - Reverse proxy: Nginx (docker)
 - Database: configured via environment variables (Postgres/MySQL supported)
 
-Quickstart (Docker)
+## Docker deployment and environment setup
 
-1. Copy or create a `.env` in the project root with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
+The project-root `.env` is the source of truth for shared Docker, admin, and
+Reverb settings. `backend/.env` receives all root values; `frontend/.env`
+receives only `VITE_*` values, so server secrets never enter the browser build.
 
-2. Build and start the stack:
+### 1. Create the environment files
+
+```bash
+cp .env.example .env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Keep any existing production database values when upgrading an existing
+installation. In the project-root `.env`, set every value below:
+
+```env
+# PostgreSQL container and Docker Compose
+POSTGRES_DB=superclients
+POSTGRES_USER=superclients
+POSTGRES_PASSWORD=use-a-long-unique-password
+
+# Administrator created or promoted automatically when the backend starts
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=use-a-long-unique-password
+ADMIN_NAME=Administrator
+
+# Laravel broadcasting credentials -- keep the secret server-side only
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=stickly
+REVERB_APP_KEY=replace-with-generated-key
+REVERB_APP_SECRET=replace-with-generated-secret
+
+# Browser-facing WebSocket address
+# For Docker, Reverb is internally served by Nginx on this public address.
+VITE_REVERB_APP_KEY=replace-with-the-same-generated-key
+VITE_REVERB_HOST=your-pi-ip-or-domain
+VITE_REVERB_PORT=80
+VITE_REVERB_SCHEME=http
+```
+
+For HTTPS behind a domain, use `VITE_REVERB_PORT=443` and
+`VITE_REVERB_SCHEME=https`.
+
+Generate the Reverb credentials without installing PHP on the host:
+
+```bash
+docker compose run --rm --no-deps --entrypoint php backend -r 'echo "REVERB_APP_KEY=".bin2hex(random_bytes(16)).PHP_EOL; echo "REVERB_APP_SECRET=".bin2hex(random_bytes(32)).PHP_EOL;'
+```
+
+Copy the output into the root `.env` using the exact names
+`REVERB_APP_KEY` and `REVERB_APP_SECRET` (no backslashes). Use the generated
+key again as `VITE_REVERB_APP_KEY`.
+
+### 2. Sync root settings into backend and frontend
+
+```bash
+node scripts/sync-env.mjs
+```
+
+Preview without writing files:
+
+```bash
+node scripts/sync-env.mjs --check
+```
+
+If Node.js is not installed on the host, use Docker instead:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:22-alpine node scripts/sync-env.mjs
+```
+
+Run the sync command again whenever the root `.env` changes. The frontend is
+rebuilt from its `VITE_*` values, so it must be rebuilt after changes to the
+public Reverb address or app key.
+
+### 3. Build and start the stack
 
 ```bash
 docker compose up -d --build
+docker compose ps
+docker compose logs reverb --tail=50
 ```
+
+The backend container runs migrations and `php artisan admin:seed` at startup.
+To apply changed administrator credentials to a running installation:
+
+```bash
+docker compose exec backend php artisan admin:seed
+```
+
+Reverb is internal-only on port `8080`; Nginx upgrades browser WebSocket
+connections on the same public HTTP/HTTPS port as the application. Do not add
+a host port mapping for Reverb.
 
 For a local backend running outside Docker, start only the persistent local database and run migrations:
 
@@ -59,11 +145,7 @@ php artisan migrate
 
 The database is available at `127.0.0.1:5432` by default. Set `LOCAL_DB_PORT` in the project-root `.env` before starting it if port 5432 is already in use, then use that same port for `DB_PORT` in `backend/.env`.
 
-3. On startup the backend runs migrations and idempotently creates or promotes
-the administrator configured by `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional
-`ADMIN_NAME` in `backend/.env`. Set those before the first deployment.
-
-4. View the app at `http://localhost` (nginx reverse proxy). Adjust port mapping in `docker-compose.yml` if needed.
+View the app at `http://localhost` (nginx reverse proxy). Adjust port mapping in `docker-compose.yml` if needed.
 
 API & Authentication
 - API endpoints are served under `/api/` and proxied to the backend by nginx.
