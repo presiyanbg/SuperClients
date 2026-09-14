@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Events\ReportUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReportRequest;
 use App\Http\Resources\ReportResource;
@@ -26,6 +27,9 @@ class ReportController extends Controller
             'screenshot_url' => $path,
         ]);
 
+        // A newly submitted report is an admin notification; the reporter already has its local state.
+        ReportUpdated::dispatch($report, notifyReporter: false);
+
         return new ReportResource($report);
     }
 
@@ -44,7 +48,9 @@ class ReportController extends Controller
         abort_unless($report->user_id === $request->user()->id, 403);
         $data = $request->validate(['message' => ['required', 'string', 'max:10000']]);
         $report->messages()->create(['sender_id' => $request->user()->id, 'message' => $data['message']]);
-        $report->update(['status' => 'open']);
+        $report->update(['status' => 'open', 'admin_read_at' => null]);
+
+        ReportUpdated::dispatch($report->fresh(), notifyReporter: false);
 
         return new ReportResource($report->load('messages.sender'));
     }

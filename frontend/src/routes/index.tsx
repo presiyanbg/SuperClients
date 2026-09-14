@@ -56,7 +56,7 @@ function LandingPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      navigate({ to: "/dashboard", replace: true });
+      navigate({ to: user.isAdmin ? "/admin" : "/dashboard", replace: true });
     }
   }, [loading, navigate, user]);
 
@@ -84,7 +84,7 @@ function LandingPage() {
               data-testid="landing-nav-slogan"
               className="hidden text-xs text-muted-foreground sm:block"
             >
-              Stay organized. Stay balanced.
+              Stick to your schedule.
             </span>
           </span>
         </Link>
@@ -108,11 +108,12 @@ function LandingPage() {
           </h1>
 
           <p className="mt-3 text-lg font-medium text-muted-foreground">
-            Stay organized. Stay balanced.
+            Stick to your schedule.
           </p>
 
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Stickly helps freelancers manage clients, jobs, and finances in one place, <br />
+            Stickly helps freelancers manage clients, jobs, and finances in one
+            place, <br />
             without losing sight of work-life balance.
           </p>
 
@@ -192,9 +193,9 @@ function LandingPage() {
 
               <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
                 Plan work in the calendar alongside Moments for rest,
-                meditation, exercise, or anything that helps you recharge.
-                Time limits make it easier to see when a week is getting too
-                full before it does.
+                meditation, exercise, or anything that helps you recharge. Time
+                limits make it easier to see when a week is getting too full
+                before it does.
               </p>
             </div>
 
@@ -206,8 +207,8 @@ function LandingPage() {
               </p>
 
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Schedule client work with confidence, then reserve the time
-                that keeps your practice sustainable.
+                Schedule client work with confidence, then reserve the time that
+                keeps your practice sustainable.
               </p>
             </div>
           </div>

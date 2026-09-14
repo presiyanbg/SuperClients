@@ -9,11 +9,13 @@ test("login, logout, and invalid credentials", async ({ page }) => {
   await page.locator('input[type="email"]').fill(owner.email);
   await page.locator('input[type="password"]').fill("wrong-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Invalid credentials")).toBeVisible();
+  await expect(
+    page.locator("form").getByText("Invalid credentials"),
+  ).toBeVisible();
 
   await page.locator('input[type="password"]').fill(owner.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/admin/);
   await page.getByRole("button", { name: "Sign out" }).last().click();
   await expect(page).toHaveURL(/\/$/);
 });

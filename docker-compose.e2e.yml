@@ -24,6 +24,13 @@ services:
       DB_DATABASE: stickly_test
       DB_USERNAME: stickly_test
       DB_PASSWORD: stickly_test
+      BROADCAST_CONNECTION: reverb
+      REVERB_APP_ID: stickly
+      REVERB_APP_KEY: stickly-reverb-key
+      REVERB_APP_SECRET: stickly-e2e-reverb-secret
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
     depends_on:
       db:
         condition: service_healthy
@@ -33,6 +40,29 @@ services:
       context: ./frontend
     environment:
       NODE_ENV: production
+
+  reverb:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: testing
+      APP_DEBUG: "true"
+      APP_KEY: base64:U3RpY2tseUVuZFRvRW5kVGVzdEtleTAwMDAwMDAwMDA=
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: stickly_test
+      DB_USERNAME: stickly_test
+      DB_PASSWORD: stickly_test
+      REVERB_APP_ID: stickly
+      REVERB_APP_KEY: stickly-reverb-key
+      REVERB_APP_SECRET: stickly-e2e-reverb-secret
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
+      REVERB_SERVER_HOST: 0.0.0.0
+      REVERB_SERVER_PORT: 8080
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
 
   nginx:
     image: nginx:stable-alpine
@@ -44,3 +74,4 @@ services:
     depends_on:
       - frontend
       - backend
+      - reverb

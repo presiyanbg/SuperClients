@@ -18,6 +18,7 @@ class ReportResource extends JsonResource
             'deviceInfo' => $this->device_info,
             'appVersion' => $this->app_version,
             'status' => $this->status,
+            'adminUnread' => $this->admin_read_at === null || ($this->relationLoaded('messages') && $this->messages->contains(fn ($message) => ! $message->sender?->is_admin && $message->read_at === null)),
             'createdAt' => $this->created_at?->toISOString(),
             'user' => $this->whenLoaded('user', fn () => ['id' => $this->user->id, 'name' => $this->user->name, 'email' => $this->user->email]),
             'messages' => $this->whenLoaded('messages', fn () => $this->messages->map(fn ($message) => [

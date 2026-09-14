@@ -49,11 +49,12 @@ function AuthPage() {
     setLoading(true);
     try {
       if (mode === "login") {
-        await login(email, password);
+        const user = await login(email, password);
+        navigate({ to: user.isAdmin ? "/admin" : "/dashboard" });
       } else {
         await register(name, email, password, passwordConfirmation);
+        navigate({ to: "/dashboard" });
       }
-      navigate({ to: "/dashboard" });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {

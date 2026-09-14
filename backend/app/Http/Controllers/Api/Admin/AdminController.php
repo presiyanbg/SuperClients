@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Events\ReportUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StatisticsResource;
 use App\Http\Resources\ReportResource;
@@ -107,7 +108,30 @@ class AdminController extends Controller
             $report->update(['status' => $data['status']]);
         }
 
-        return new ReportResource($report->fresh()->load(['user', 'messages.sender']));
+        $report = $report->fresh()->load(['user', 'messages.sender']);
+        ReportUpdated::dispatch($report);
+
+        return new ReportResource($report);
+    }
+
+    public function reportNotifications()
+    {
+        $reports = Report::with(['user', 'messages' => fn ($query) => $query->with('sender')->orderBy('created_at')])
+            ->latest()
+            ->get();
+
+        return ReportResource::collection($reports);
+    }
+
+    public function markReportNotificationsRead(Report $report)
+    {
+        $report->update(['admin_read_at' => now()]);
+        $report->messages()
+            ->whereHas('sender', fn ($sender) => $sender->where('is_admin', false))
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+
+        return response()->noContent();
     }
 
     public function clientErrors(Request $request)

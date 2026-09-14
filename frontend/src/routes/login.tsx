@@ -21,8 +21,8 @@ function Login() {
     setLoading(true);
     setError(null);
     try {
-      await login(email, password);
-      navigate({ to: "/dashboard" });
+      const user = await login(email, password);
+      navigate({ to: user.isAdmin ? "/admin" : "/dashboard" });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {

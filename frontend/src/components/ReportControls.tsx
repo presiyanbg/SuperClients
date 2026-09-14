@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Bug, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
@@ -13,16 +13,34 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
+import { getEcho } from "@/lib/echo";
 import { ThemeQuickSwitcher } from "@/components/ThemeQuickSwitcher";
 import {
   createReport,
+  fetchAdminReportNotifications,
   fetchReportNotifications,
+  markAdminReportNotificationsRead,
   markReportNotificationsRead,
   replyToReport,
+  updateAdminReport,
   type Report,
 } from "@/lib/api";
 
 const MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
+
+function mergeReport(reports: Report[] | undefined, report: Report) {
+  const existing = reports || [];
+  const index = existing.findIndex((item) => item.id === report.id);
+  const next = [...existing];
+
+  if (index === -1) next.unshift(report);
+  else next[index] = report;
+
+  return next.sort(
+    (left, right) =>
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  );
+}
 
 function readScreenshot(file: File): Promise<string> {
   if (!["image/png", "image/jpeg"].includes(file.type)) {
@@ -51,19 +69,42 @@ export function ReportControls({ collapsed = false }: { collapsed?: boolean }) {
   const [screenshot, setScreenshot] = useState("");
   const [description, setDescription] = useState("");
   const [reply, setReply] = useState<Record<string, string>>({});
+  const isAdmin = user?.isAdmin === true;
+  const notificationKey = useMemo(
+    () => [isAdmin ? "admin-report-notifications" : "report-notifications"],
+    [isAdmin],
+  );
   const notifications = useQuery({
-    queryKey: ["report-notifications"],
-    queryFn: fetchReportNotifications,
+    queryKey: notificationKey,
+    queryFn: isAdmin ? fetchAdminReportNotifications : fetchReportNotifications,
     enabled: Boolean(user),
   });
+
+  useEffect(() => {
+    if (!user) return;
+
+    const echo = getEcho();
+    if (!echo) return;
+
+    const channel = echo.private(isAdmin ? "admins" : `user.${user.id}`);
+    channel.listen(".report.updated", ({ report }: { report: Report }) => {
+      queryClient.setQueryData<Report[]>(notificationKey, (reports) =>
+        mergeReport(reports, report),
+      );
+    });
+
+    return () => echo.leave(isAdmin ? "admins" : `user.${user.id}`);
+  }, [isAdmin, notificationKey, queryClient, user]);
   const unread = useMemo(
     () =>
       (notifications.data || []).reduce(
         (count, report) =>
           count +
-          report.messages.filter(
-            (message) => message.senderId !== user?.id && !message.readAt,
-          ).length,
+          (isAdmin
+            ? Number(report.adminUnread)
+            : report.messages.filter(
+                (message) => message.senderId !== user?.id && !message.readAt,
+              ).length),
         0,
       ),
     [notifications.data, user?.id],
@@ -80,12 +121,12 @@ export function ReportControls({ collapsed = false }: { collapsed?: boolean }) {
   });
   const sendReply = useMutation({
     mutationFn: ({ id, message }: { id: string; message: string }) =>
-      replyToReport(id, message),
-    onSuccess: () => {
+      isAdmin ? updateAdminReport(id, { message }) : replyToReport(id, message),
+    onSuccess: (report: Report) => {
       setReply({});
-      void queryClient.invalidateQueries({
-        queryKey: ["report-notifications"],
-      });
+      queryClient.setQueryData<Report[]>(notificationKey, (reports) =>
+        mergeReport(reports, report),
+      );
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -108,13 +149,32 @@ export function ReportControls({ collapsed = false }: { collapsed?: boolean }) {
     setNotificationsOpen(true);
     (notifications.data || []).forEach((report) => {
       if (
+        isAdmin ||
         report.messages.some(
           (message) => message.senderId !== user?.id && !message.readAt,
         )
       ) {
-        void markReportNotificationsRead(report.id).then(() =>
-          queryClient.invalidateQueries({ queryKey: ["report-notifications"] }),
-        );
+        void (
+          isAdmin
+            ? markAdminReportNotificationsRead(report.id)
+            : markReportNotificationsRead(report.id)
+        ).then(() => {
+          queryClient.setQueryData<Report[]>(notificationKey, (reports) =>
+            (reports || []).map((item) =>
+              item.id !== report.id
+                ? item
+                : {
+                    ...item,
+                    adminUnread: isAdmin ? false : item.adminUnread,
+                    messages: item.messages.map((message) =>
+                      message.senderId === user?.id
+                        ? message
+                        : { ...message, readAt: new Date().toISOString() },
+                    ),
+                  },
+            ),
+          );
+        });
       }
     });
   };
@@ -238,6 +298,7 @@ export function ReportControls({ collapsed = false }: { collapsed?: boolean }) {
         }
         sending={sendReply.isPending}
         currentUserId={user?.id ?? null}
+        isAdmin={isAdmin}
       />
     </>
   );
@@ -252,6 +313,7 @@ function NotificationsDialog({
   onSend,
   sending,
   currentUserId,
+  isAdmin,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -261,6 +323,7 @@ function NotificationsDialog({
   onSend: (report: Report) => void;
   sending: boolean;
   currentUserId: number | null;
+  isAdmin: boolean;
 }) {
   return (
     <Dialog
@@ -270,7 +333,11 @@ function NotificationsDialog({
       <DialogContent className="max-h-[80vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Report updates</DialogTitle>
-          <DialogDescription>Replies from the Stickly team.</DialogDescription>
+          <DialogDescription>
+            {isAdmin
+              ? "New reports and user replies."
+              : "Replies from the Stickly team."}
+          </DialogDescription>
         </DialogHeader>
         {reports.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -284,7 +351,8 @@ function NotificationsDialog({
             >
               <header className="border-b bg-muted/40 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Your report · {report.status.replace("_", " ")}
+                  {isAdmin ? report.user?.name || "User report" : "Your report"}{" "}
+                  · {report.status.replace("_", " ")}
                 </p>
 
                 <p className="mt-1 whitespace-pre-wrap text-sm font-medium">
@@ -340,7 +408,7 @@ function NotificationsDialog({
                   onChange={(event) =>
                     setReply({ ...reply, [report.id]: event.target.value })
                   }
-                  placeholder="Reply"
+                  placeholder={isAdmin ? "Reply to user" : "Reply"}
                 />
                 <Button
                   type="submit"

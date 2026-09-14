@@ -30,7 +30,7 @@ export type User = {
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<unknown>;
+  login: (email: string, password: string) => Promise<User>;
   register: (
     name: string,
     email: string,
@@ -38,7 +38,7 @@ interface AuthContextValue {
     password_confirmation: string,
   ) => Promise<unknown>;
   logout: () => Promise<void>;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -92,10 +92,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function login(email: string, password: string) {
-    const res = await apiLogin(email, password);
+    await apiLogin(email, password);
     queryClient.removeQueries({ queryKey: queryKeys.user });
-    await loadCurrentUser();
-    return res;
+    return await loadCurrentUser();
   }
 
   async function register(
@@ -123,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: queryKeys.user });
-    await userQuery.refetch();
+    return await loadCurrentUser();
   }
 
   return (

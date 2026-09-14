@@ -93,6 +93,8 @@ Route::prefix('admin')->middleware(['api', 'auth:sanctum', 'active', 'admin', Al
     Route::post('users/{user}/reactivate', [AdminController::class, 'reactivate']);
     Route::get('payments', [AdminController::class, 'payments']);
     Route::get('reports', [AdminController::class, 'reports']);
+    Route::get('report-notifications', [AdminController::class, 'reportNotifications']);
     Route::patch('reports/{report}', [AdminController::class, 'updateReport']);
+    Route::patch('reports/{report}/notifications/read', [AdminController::class, 'markReportNotificationsRead']);
     Route::get('client-errors', [AdminController::class, 'clientErrors']);
 });

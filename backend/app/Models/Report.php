@@ -12,7 +12,8 @@ class Report extends Model
 
     public $incrementing = false;
     protected $keyType = 'string';
-    protected $fillable = ['id', 'user_id', 'description', 'screenshot_url', 'route', 'device_info', 'app_version', 'status'];
+    protected $fillable = ['id', 'user_id', 'description', 'screenshot_url', 'route', 'device_info', 'app_version', 'status', 'admin_read_at'];
+    protected $casts = ['admin_read_at' => 'datetime'];
 
     protected static function booted(): void
     {
@@ -21,6 +22,11 @@ class Report extends Model
 
     public function user() { return $this->belongsTo(User::class); }
     public function messages() { return $this->hasMany(ReportMessage::class); }
+
+    public function isVisibleTo(User $user): bool
+    {
+        return $user->is_admin || $this->user_id === $user->id;
+    }
 
     public function screenshotPath(): string
     {

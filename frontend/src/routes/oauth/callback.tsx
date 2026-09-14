@@ -32,7 +32,7 @@ function OauthCallbackPage() {
 
     setToken(token);
     void refresh().then(
-      () => navigate({ to: "/dashboard" }),
+      (user) => navigate({ to: user.isAdmin ? "/admin" : "/dashboard" }),
       () => setMessage("Sign-in could not be completed."),
     );
   }, [navigate, refresh]);

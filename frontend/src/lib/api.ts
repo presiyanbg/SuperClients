@@ -23,7 +23,10 @@ export class ApiError extends Error {
 
 function errorMessage(data: unknown, fallback: string): string {
   if (!data || typeof data !== "object") return fallback;
-  const response = data as { message?: unknown; errors?: Record<string, unknown> };
+  const response = data as {
+    message?: unknown;
+    errors?: Record<string, unknown>;
+  };
   if (typeof response.errors === "object" && response.errors) {
     const first = Object.values(response.errors)
       .flatMap((value) => (Array.isArray(value) ? value : [value]))
@@ -39,16 +42,22 @@ function notifyError(error: ApiError) {
 }
 
 function reportClientError(error: ApiError) {
-  if (typeof window === "undefined" || error.path === "/v1/client-errors") return;
+  if (typeof window === "undefined" || error.path === "/v1/client-errors")
+    return;
 
-  void request("POST", "/v1/client-errors", {
-    source: "api",
-    message: error.message,
-    status: error.status,
-    method: error.method,
-    api_path: error.path,
-    route: window.location.pathname,
-  }, false).catch(() => undefined);
+  void request(
+    "POST",
+    "/v1/client-errors",
+    {
+      source: "api",
+      message: error.message,
+      status: error.status,
+      method: error.method,
+      api_path: error.path,
+      route: window.location.pathname,
+    },
+    false,
+  ).catch(() => undefined);
 }
 
 export function captureRuntimeError(
@@ -57,15 +66,21 @@ export function captureRuntimeError(
   context: Record<string, unknown> = {},
 ) {
   if (typeof window === "undefined") return;
-  const runtimeError = error instanceof Error ? error : new Error(String(error));
+  const runtimeError =
+    error instanceof Error ? error : new Error(String(error));
 
-  void request("POST", "/v1/client-errors", {
-    source,
-    message: runtimeError.message || "An unexpected frontend error occurred.",
-    route: window.location.pathname,
-    stack: runtimeError.stack,
-    context,
-  }, false).catch(() => undefined);
+  void request(
+    "POST",
+    "/v1/client-errors",
+    {
+      source,
+      message: runtimeError.message || "An unexpected frontend error occurred.",
+      route: window.location.pathname,
+      stack: runtimeError.stack,
+      context,
+    },
+    false,
+  ).catch(() => undefined);
 }
 
 export function getToken(): string | null {
@@ -112,7 +127,10 @@ async function request(
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    const error = new ApiError("Couldn’t reach the server. Check your connection and try again.", { method, path });
+    const error = new ApiError(
+      "Couldn’t reach the server. Check your connection and try again.",
+      { method, path },
+    );
     if (reportFailures) {
       notifyError(error);
       reportClientError(error);
@@ -126,7 +144,10 @@ async function request(
     data = text ? JSON.parse(text) : null;
   } catch {
     if (text) {
-      const error = new ApiError("The server returned an invalid response. Please try again.", { status: res.status, method, path });
+      const error = new ApiError(
+        "The server returned an invalid response. Please try again.",
+        { status: res.status, method, path },
+      );
       if (reportFailures) {
         notifyError(error);
         reportClientError(error);
@@ -137,7 +158,10 @@ async function request(
 
   if (!res.ok) {
     const error = new ApiError(
-      errorMessage(data, res.statusText || "The request could not be completed."),
+      errorMessage(
+        data,
+        res.statusText || "The request could not be completed.",
+      ),
       { status: res.status, data, method, path },
     );
     if (reportFailures && !(res.status === 401 && path === "/v1/user")) {
@@ -315,6 +339,7 @@ export type Report = {
   deviceInfo: string | null;
   appVersion: string | null;
   status: "open" | "in_progress" | "resolved" | "answered";
+  adminUnread?: boolean;
   createdAt: string;
   user?: { id: number; name: string; email: string };
   messages: ReportMessage[];
@@ -382,6 +407,15 @@ export async function updateAdminReport(
 ) {
   const response = await api.patch(`/admin/reports/${id}`, payload);
   return response?.data || response;
+}
+
+export async function fetchAdminReportNotifications(): Promise<Report[]> {
+  const response = await api.get("/admin/report-notifications");
+  return response?.data || [];
+}
+
+export async function markAdminReportNotificationsRead(id: string) {
+  return await api.patch(`/admin/reports/${id}/notifications/read`);
 }
 
 export async function fetchAdminClientErrors() {
