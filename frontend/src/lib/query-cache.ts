@@ -22,6 +22,7 @@ export const cacheTtls = {
   archive: 1000 * 30,
   calendar: 1000 * 30,
   statistics: 1000 * 60 * 5,
+  balance: 1000 * 60,
 } as const;
 
 type CacheResource = keyof typeof cacheTtls;
@@ -67,6 +68,7 @@ export const queryKeys = {
     page: number;
   }) => ["archive", params] as const,
   statistics: (year: number) => ["statistics", { year }] as const,
+  balance: ["balance"] as const,
 } as const;
 
 export function cachedQueryOptions<T>(
@@ -185,6 +187,7 @@ export async function invalidateStatisticsQueries(queryClient: QueryClient) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ["statistics"] }),
     queryClient.invalidateQueries({ queryKey: ["finance", "dashboard"] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
   ]);
 }
 

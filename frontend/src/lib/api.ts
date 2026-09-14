@@ -232,6 +232,32 @@ export interface Statistics {
   monthly_breakdown: StatisticsMonth[];
 }
 
+export interface BalanceSummary {
+  week: {
+    from: string;
+    to: string;
+    task_hours: number;
+    moment_hours: number;
+    moments_count: number;
+  };
+  recap: {
+    month: string;
+    completed_tasks: number;
+    timed_tasks: number;
+    within_planned_percent: number | null;
+    over_or_under_percent: number | null;
+    moments_count: number;
+    time_dreamer_badges: number;
+  };
+  nudges: { no_moments: boolean; daily_limit_streak: boolean };
+  thresholds: { moment_days: number; daily_limit_streak_days: number };
+}
+
+export async function fetchBalance(): Promise<BalanceSummary> {
+  const res = await api.get("/v1/balance");
+  return res?.data || res;
+}
+
 export async function fetchStatistics(year: number): Promise<Statistics> {
   const res = await api.get(`/v1/statistics?year=${encodeURIComponent(year)}`);
   return res?.data || res;

@@ -90,6 +90,7 @@ export const Route = createFileRoute("/calendar")({
 });
 
 function TasksPage() {
+  const [openMomentFromHash, setOpenMomentFromHash] = useState(false);
   const { moveTask, resizeTask } = useTasks();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -123,6 +124,10 @@ function TasksPage() {
       { weekday: "short", day: "numeric" },
     ),
   };
+
+  useEffect(() => {
+    setOpenMomentFromHash(window.location.hash === "#new-moment");
+  }, []);
   const month = selectedWeekStart.slice(0, 7);
   const shortMonth = new Date(
     `${selectedWeekStart}T00:00:00`,
@@ -348,7 +353,12 @@ function TasksPage() {
       ),
     );
     void updateMoment(momentId, { scheduled_date: date, hour })
-      .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+      .then(() =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["moments"] }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
+        ]),
+      )
       .catch(() => {
         updateCalendarMoments(() => previousMoments);
         toast.error("Couldn’t move the moment. It has been restored.");
@@ -384,7 +394,12 @@ function TasksPage() {
       hour,
       duration,
     })
-      .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+      .then(() =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["moments"] }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
+        ]),
+      )
       .catch(() => {
         updateCalendarMoments(() => previousMoments);
         toast.error("Couldn’t resize the moment. It has been restored.");
@@ -407,7 +422,12 @@ function TasksPage() {
         current.map((item) => (item.id === moment.id ? nextMoment : item)),
       );
       return updateMoment(moment.id, payload)
-        .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+        .then(() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["moments"] }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
+          ]),
+        )
         .catch(() => {
           updateCalendarMoments(() => previousMoments);
           toast.error("Couldn’t save the moment. It has been restored.");
@@ -444,7 +464,10 @@ function TasksPage() {
             item.id === temporaryMoment.id ? savedMoment : item,
           ),
         );
-        void queryClient.invalidateQueries({ queryKey: ["moments"] });
+        void Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["moments"] }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
+        ]);
       })
       .catch(() => {
         updateCalendarMoments((current) =>
@@ -461,7 +484,12 @@ function TasksPage() {
       current.filter((item) => item.id !== moment.id),
     );
     return deleteMoment(moment.id)
-      .then(() => queryClient.invalidateQueries({ queryKey: ["moments"] }))
+      .then(() =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["moments"] }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
+        ]),
+      )
       .catch(() => {
         updateCalendarMoments(() => previousMoments);
         toast.error("Couldn’t delete the moment. It has been restored.");
@@ -535,6 +563,7 @@ function TasksPage() {
             />
             <AddMomentDialog
               compact={isExpanded}
+              initialOpen={openMomentFromHash}
               onMomentChange={saveMoment}
             />
           </div>

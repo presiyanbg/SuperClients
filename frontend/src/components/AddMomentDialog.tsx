@@ -47,6 +47,7 @@ export function AddMomentDialog({
   onMomentChange,
   onMomentRemove,
   compact = false,
+  initialOpen = false,
 }: {
   moment?: Moment;
   trigger?: React.ReactNode;
@@ -55,14 +56,19 @@ export function AddMomentDialog({
   onMomentChange?: MomentChangeHandler;
   onMomentRemove?: (moment: Moment) => void | Promise<void>;
   compact?: boolean;
+  initialOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(Boolean(moment));
+  const [open, setOpen] = useState(Boolean(moment) || initialOpen);
   const [title, setTitle] = useState("");
   const [info, setInfo] = useState("");
   const [scheduledDate, setScheduledDate] = useState(getToday);
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (initialOpen) setOpen(true);
+  }, [initialOpen]);
 
   useEffect(() => {
     if (!open) return;

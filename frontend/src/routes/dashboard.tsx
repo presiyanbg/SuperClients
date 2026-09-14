@@ -21,8 +21,17 @@ import { useTasks } from "@/context/tasks-context";
 import type { Client } from "@/data/clients";
 import type { Task } from "@/data/tasks";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchExpensesForMonth, fetchPaymentsForMonth } from "@/lib/api";
+import {
+  fetchBalance,
+  fetchExpensesForMonth,
+  fetchPaymentsForMonth,
+} from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+import {
+  BalanceNudges,
+  MonthlyBalanceRecap,
+  WeeklyBalanceIndicator,
+} from "@/components/WorkLifeBalance";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -69,6 +78,13 @@ function Dashboard() {
       enabled: hasMounted,
     }),
   );
+  const balanceQuery = useQuery(
+    cachedQueryOptions("balance", {
+      queryKey: queryKeys.balance,
+      queryFn: fetchBalance,
+      enabled: hasMounted,
+    }),
+  );
   const expenses = financeQuery.data?.expenses || [];
   const payments = financeQuery.data?.payments || [];
   const financeLoading =
@@ -104,8 +120,38 @@ function Dashboard() {
       title="Dashboard"
       subtitle="A quick look at your craft table today."
     >
-      {clientsLoading || tasksLoading || financeLoading ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section>
+        <h2 className="font-display text-lg font-bold tracking-wide">
+          Work-life balance
+        </h2>
+
+        {balanceQuery.data ? (
+          <>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <WeeklyBalanceIndicator balance={balanceQuery.data} />
+
+              <MonthlyBalanceRecap balance={balanceQuery.data} />
+            </div>
+
+            <div className="mt-4">
+              <BalanceNudges balance={balanceQuery.data} />
+            </div>
+          </>
+        ) : (
+          <Skeleton
+            variant="box"
+            className="mt-4 h-44 rounded-3xl"
+          />
+        )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-display text-lg font-bold tracking-wide">
+          Statistics
+        </h2>
+
+        {clientsLoading || tasksLoading || financeLoading ? (
+          <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 7 }).map((_, index) => (
             <Skeleton
               key={index}
@@ -115,7 +161,7 @@ function Dashboard() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
             label="Total clients"
             value={`${clients.length}`}
@@ -160,6 +206,7 @@ function Dashboard() {
           />
         </div>
       )}
+      </section>
 
       <section className="mt-10">
         <div className="flex items-center justify-between gap-4">

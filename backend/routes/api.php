@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\MomentController;
 use App\Http\Controllers\Api\V1\NoteController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\StatisticsController;
+use App\Http\Controllers\Api\V1\BalanceController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TaskPriorityController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
     Route::get('statistics', StatisticsController::class);
+    Route::get('balance', BalanceController::class);
     Route::get('archive/records', [ArchiveController::class, 'index']);
     Route::get('archive/records/{entityType}/{id}', [ArchiveController::class, 'show']);
     Route::post('archive/records', [ArchiveController::class, 'archive']);
@@ -74,6 +76,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
 // Backwards compatible routes (no version prefix)
 Route::middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
     Route::get('statistics', StatisticsController::class);
+    Route::get('balance', BalanceController::class);
     Route::get('archive/records', [ArchiveController::class, 'index']);
     Route::get('archive/records/{entityType}/{id}', [ArchiveController::class, 'show']);
     Route::post('archive/records', [ArchiveController::class, 'archive']);
