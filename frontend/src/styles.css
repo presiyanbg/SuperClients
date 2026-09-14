@@ -230,13 +230,14 @@ html {
   background: var(--accent);
 }
 
-/* Keep calendar scroll tracks discoverable and easy to grab on touch devices. */
-.calendar-scroll,
-.unassigned-tasks-scroll {
-  scrollbar-gutter: stable;
-}
-
 @media (max-width: 1024px) {
+  /* Keep calendar scroll tracks discoverable and easy to grab on touch devices. */
+  .calendar-scroll,
+  .unassigned-tasks-scroll {
+    scrollbar-gutter: stable;
+    scrollbar-width: auto;
+  }
+
   .calendar-scroll::-webkit-scrollbar {
     width: 18px;
     height: 18px;
@@ -250,6 +251,18 @@ html {
   .unassigned-tasks-scroll::-webkit-scrollbar-thumb {
     min-height: 52px;
     border-width: 4px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .calendar-scroll,
+  .unassigned-tasks-scroll {
+    scrollbar-width: none;
+  }
+
+  .calendar-scroll::-webkit-scrollbar,
+  .unassigned-tasks-scroll::-webkit-scrollbar {
+    display: none;
   }
 }
 

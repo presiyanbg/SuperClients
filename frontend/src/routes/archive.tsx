@@ -293,6 +293,18 @@ function ArchivePage() {
             Show active records
           </label>
 
+          <button
+            type="button"
+            onClick={resetFilters}
+            disabled={!hasFilters}
+            className="ml-auto inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold text-muted-foreground hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex items-center gap-2 text-sm font-semibold">
             Archived from
             <input
@@ -314,16 +326,6 @@ function ArchivePage() {
               className="h-9 rounded-full border-0 bg-card px-3 text-sm craft-shadow outline-none focus:ring-2 focus:ring-ring"
             />
           </label>
-
-          <button
-            type="button"
-            onClick={resetFilters}
-            disabled={!hasFilters}
-            className="ml-auto inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold text-muted-foreground hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-          >
-            <RotateCcw className="h-4 w-4" />
-            Reset
-          </button>
         </div>
       </div>
 

@@ -141,3 +141,7 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Playwright generated output
+/frontend/playwright-report/
+/frontend/test-results/

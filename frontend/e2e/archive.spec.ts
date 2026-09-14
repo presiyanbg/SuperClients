@@ -4,6 +4,30 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) =>
   resetDatabase(testInfo.project.use.baseURL as string),
 );
 
+test("archive date filters render below the record filters", async ({ page }) => {
+  await page.goto("/archive");
+
+  const showActive = page.getByLabel("Show active records");
+  const archivedFrom = page.getByLabel("Archived from");
+  const archivedTo = page.getByLabel("Archived to");
+
+  await expect(showActive).toBeVisible();
+  await expect(archivedFrom).toBeVisible();
+  await expect(archivedTo).toBeVisible();
+
+  const [showActiveBox, archivedFromBox, archivedToBox] = await Promise.all([
+    showActive.boundingBox(),
+    archivedFrom.boundingBox(),
+    archivedTo.boundingBox(),
+  ]);
+
+  expect(showActiveBox).not.toBeNull();
+  expect(archivedFromBox).not.toBeNull();
+  expect(archivedToBox).not.toBeNull();
+  expect(archivedFromBox!.y).toBeGreaterThan(showActiveBox!.y);
+  expect(archivedToBox!.y).toBe(archivedFromBox!.y);
+});
+
 test("archive lists, filters, archives, restores, and permanently deletes records", async ({
   page,
 }) => {

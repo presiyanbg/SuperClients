@@ -21,6 +21,27 @@ test("calendar renders seeded task and moment in the current work week", async (
   await expect(page.getByText("Seeded Medication")).toBeVisible();
 });
 
+test("calendar scrollbars are visible only on mobile and iPad layouts", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+
+  const expectedScrollbarWidth = await page.evaluate(() =>
+    window.matchMedia("(max-width: 1024px)").matches ? "auto" : "none",
+  );
+  const calendar = page.locator(".calendar-scroll");
+  const unassignedTasks = page.locator(".unassigned-tasks-scroll");
+
+  await expect(calendar).toHaveCSS("scrollbar-width", expectedScrollbarWidth);
+  await expect(unassignedTasks).toHaveCSS(
+    "scrollbar-width",
+    expectedScrollbarWidth,
+  );
+
+  await page.getByRole("tab", { name: "Month" }).click();
+  await expect(calendar).toHaveCSS("scrollbar-width", expectedScrollbarWidth);
+});
+
 test("Pencil long press enters and exits resize mode without console errors", async ({
   page,
 }) => {

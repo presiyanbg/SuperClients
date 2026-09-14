@@ -42,7 +42,7 @@ export function TasksMonthCalendar({
 
   return (
     <div
-      className="h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4"
+      className="calendar-scroll h-full overflow-auto rounded-3xl bg-card p-3 craft-shadow sm:p-4"
       onScroll={onScroll}
     >
       <div className="min-w-2xl">
