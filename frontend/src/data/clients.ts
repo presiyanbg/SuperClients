@@ -6,7 +6,17 @@ export type Payment = {
   label: string;
   amount: number;
   date: string;
-  paid: boolean;
+  paid?: boolean;
+  status?: "due" | "paid";
+};
+
+export type ClientExpense = {
+  id: string;
+  label: string;
+  amount: number;
+  date: string;
+  category?: string;
+  status?: "due" | "paid";
 };
 
 export type Client = {
@@ -20,6 +30,7 @@ export type Client = {
   project: string;
   about: string;
   payments: Payment[];
+  expenses?: ClientExpense[];
   timeDreamer?: boolean;
   archived?: boolean;
 };

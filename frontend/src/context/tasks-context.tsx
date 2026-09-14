@@ -299,6 +299,7 @@ export function TasksProvider({
       updateExpenses((prev) => [...prev, normalized]);
     }
     await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.clients(false) });
     await invalidateStatisticsQueries(queryClient);
   };
 
@@ -318,6 +319,7 @@ export function TasksProvider({
         status: patch.status,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.expenses });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.clients(false) });
       await invalidateStatisticsQueries(queryClient);
     } catch {
       // Ignore API error for optimistic update
@@ -330,6 +332,7 @@ export function TasksProvider({
       await deleteExpenseApi(id);
       await invalidateDeletedResourceQueries(queryClient, [
         queryKeys.expenses,
+        queryKeys.clients(false),
         ["finance"],
         ["statistics"],
       ]);
@@ -353,6 +356,7 @@ export function TasksProvider({
         normalizePayment({ ...created, ...paymentData }),
       ]);
     await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.clients(false) });
     await invalidateStatisticsQueries(queryClient);
   };
 
@@ -362,6 +366,7 @@ export function TasksProvider({
       await deletePaymentApi(id);
       await invalidateDeletedResourceQueries(queryClient, [
         queryKeys.payments,
+        queryKeys.clients(false),
         ["finance"],
         ["statistics"],
       ]);
@@ -387,6 +392,7 @@ export function TasksProvider({
           : { status: patch.paid ? "paid" : "due" }),
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.clients(false) });
       await invalidateStatisticsQueries(queryClient);
     } catch {
       // Ignore API error for optimistic update

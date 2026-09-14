@@ -15,6 +15,28 @@ test("client skeleton remains visible while client fetch is delayed", async ({
   await expect(page.getByTestId("client-list-loading")).toBeVisible();
 });
 
+test("client edit action sits below the status badge", async ({ page }) => {
+  await page.goto("/clients");
+  await page
+    .getByRole("button", { name: "Open details for Seeded Client" })
+    .click();
+
+  const sheet = page.getByRole("dialog");
+  const status = sheet.getByText("Active", { exact: true });
+  const edit = sheet.getByRole("button", { name: "Edit client" });
+  await expect(status).toBeVisible();
+  await expect(edit).toBeVisible();
+
+  const [statusBox, editBox] = await Promise.all([
+    status.boundingBox(),
+    edit.boundingBox(),
+  ]);
+  expect(statusBox).not.toBeNull();
+  expect(editBox).not.toBeNull();
+  expect(editBox!.y).toBeGreaterThan(statusBox!.y);
+  expect(editBox!.y).toBeLessThan(statusBox!.y + 80);
+});
+
 test("clients list searches, creates, edits, archives, and restores", async ({
   page,
 }) => {
@@ -52,6 +74,63 @@ test("clients list searches, creates, edits, archives, and restores", async ({
   await page.getByRole("button", { name: "Color 3", exact: true }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Updated Client")).toBeVisible();
+});
+
+test("client details show the latest three payments and expenses", async ({
+  page,
+}) => {
+  const clientId = "10000000-0000-4000-8000-000000000001";
+  await page.goto("/clients");
+  const token = await page.evaluate(() => localStorage.getItem("api_token"));
+
+  for (const number of [1, 2, 3, 4]) {
+    const payment = await page.request.post("/api/v1/payments", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        client_id: clientId,
+        label: `Recent payment ${number}`,
+        amount: number * 10,
+        date: `2026-09-0${number}`,
+        status: number === 4 ? "paid" : "due",
+      },
+    });
+    expect(payment.ok()).toBeTruthy();
+
+    const expense = await page.request.post("/api/v1/expenses", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        client_id: clientId,
+        label: `Recent expense ${number}`,
+        amount: number * 5,
+        date: `2026-09-0${number}`,
+        category: "other",
+        status: "due",
+      },
+    });
+    expect(expense.ok()).toBeTruthy();
+  }
+
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith("stickly-query-cache:")) {
+        localStorage.removeItem(key);
+      }
+    }
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Open details for Seeded Client" }).click();
+
+  await expect(page.getByText("Recent payment 4")).toBeVisible();
+  await expect(page.getByText("Recent payment 3")).toBeVisible();
+  await expect(page.getByText("Recent payment 2")).toBeVisible();
+  await expect(page.getByText("Recent payment 1")).toHaveCount(0);
+  await expect(page.getByText("Recent expense 4")).toBeVisible();
+  await expect(page.getByText("Recent expense 3")).toBeVisible();
+  await expect(page.getByText("Recent expense 2")).toBeVisible();
+  await expect(page.getByText("Recent expense 1")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Check all finances" }).click();
+  await expect(page).toHaveURL(/\/finances$/);
 });
 
 test("other tenant cannot list or access owner client", async ({ page }) => {

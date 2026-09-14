@@ -680,12 +680,12 @@ function TasksPage() {
             </span>
           </div>
           {unassignedLoading ? (
-            <div className="mt-2 flex h-32 gap-2 overflow-hidden pb-1">
+            <div className="mt-2 flex h-40 gap-3 overflow-hidden pb-1">
               {Array.from({ length: 4 }).map((_, index) => (
                 <Skeleton
                   key={index}
                   variant="box"
-                  className="h-full w-28 shrink-0"
+                  className="h-full w-44 shrink-0"
                 />
               ))}
             </div>
@@ -694,10 +694,11 @@ function TasksPage() {
               No unassigned tasks.
             </p>
           ) : (
-            <div className="unassigned-tasks-scroll mt-2 flex h-32 gap-2 overflow-x-scroll overflow-y-hidden pb-3">
+            <div className="unassigned-tasks-scroll mt-2 flex h-40 gap-3 overflow-x-scroll overflow-y-hidden pb-3">
               {unassignedTasks.map((task) => (
                 <div
                   key={task.id}
+                  data-testid="unassigned-task-card"
                   onPointerDown={(event) => {
                     event.currentTarget.setPointerCapture(event.pointerId);
                     window.dispatchEvent(

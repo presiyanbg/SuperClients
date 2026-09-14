@@ -13,11 +13,11 @@ class ClientController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Client::with('status')->withTimeDreamerStats();
+        $query = Client::withClientDetails()->withTimeDreamerStats();
 
         if ($request->boolean('archived')) {
             $query = Client::withTrashed()
-                ->with('status')
+                ->withClientDetails()
                 ->withTimeDreamerStats()
                 ->whereNotNull('deleted_at');
         }
@@ -31,14 +31,14 @@ class ClientController extends Controller
         $data = $request->validated();
         $data['user_id'] = auth()->id();
         $client = Client::create($data);
-        $client->load('status')->loadTimeDreamerStats();
+        $client->loadClientDetails()->loadTimeDreamerStats();
         return new ClientResource($client);
     }
 
     public function show(Client $client)
     {
         $this->authorize('view', $client);
-        $client->load('status')->loadTimeDreamerStats();
+        $client->loadClientDetails()->loadTimeDreamerStats();
         return new ClientResource($client);
     }
 
@@ -46,7 +46,7 @@ class ClientController extends Controller
     {
         $this->authorize('update', $client);
         $client->update($request->validated());
-        $client->load('status')->loadTimeDreamerStats();
+        $client->loadClientDetails()->loadTimeDreamerStats();
         return new ClientResource($client);
     }
 
@@ -62,7 +62,7 @@ class ClientController extends Controller
         $client = Client::withTrashed()->findOrFail($client);
         $this->authorize('update', $client);
         $client->restore();
-        $client->load('status')->loadTimeDreamerStats();
+        $client->loadClientDetails()->loadTimeDreamerStats();
 
         return new ClientResource($client);
     }

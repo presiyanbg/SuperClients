@@ -202,7 +202,7 @@ function ArchivePage() {
       setSelectedKeys([]);
       setPreviewRecord((current) =>
         current &&
-        sourceRecords.some((record) => recordKey(record) === recordKey(current))
+          sourceRecords.some((record) => recordKey(record) === recordKey(current))
           ? null
           : current,
       );

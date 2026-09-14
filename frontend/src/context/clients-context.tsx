@@ -6,7 +6,12 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Client, type ClientStatus } from "@/data/clients";
+import {
+  type Client,
+  type ClientExpense,
+  type ClientStatus,
+  type Payment,
+} from "@/data/clients";
 import {
   archiveRecords,
   fetchClientStatuses,
@@ -30,7 +35,8 @@ type ApiClient = {
   status?: ClientStatus | { id?: string; name?: ClientStatus };
   project?: string;
   about?: string;
-  payments?: Client["payments"];
+  payments?: Array<Payment & { amount?: number | string }>;
+  expenses?: Array<ClientExpense & { amount?: number | string }>;
   timeDreamer?: boolean;
   color?: number;
 };
@@ -59,7 +65,14 @@ function normalizeClient(c: ApiClient): Client {
       (typeof c.status === "string" ? c.status : c.status?.name) || "Lead",
     project: c.project || "General Work",
     about: c.about || "",
-    payments: c.payments || [],
+    payments: (c.payments || []).map((payment) => ({
+      ...payment,
+      amount: Number(payment.amount) || 0,
+    })),
+    expenses: (c.expenses || []).map((expense) => ({
+      ...expense,
+      amount: Number(expense.amount) || 0,
+    })),
     timeDreamer: c.timeDreamer ?? false,
     color: c.color ?? 0,
     archived: false,

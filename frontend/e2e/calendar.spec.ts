@@ -95,6 +95,21 @@ test("an adjacent task does not cover the active task bottom resize handle", asy
   expect(targetLabel).toBe("Resize task duration");
 });
 
+test("unassigned task cards have room for legible details", async ({ page }) => {
+  await page.goto("/calendar");
+  await page.getByRole("tab", { name: "Week" }).click();
+
+  const tray = page.getByLabel("Unassigned weekly tasks");
+  const card = tray.getByTestId("unassigned-task-card");
+  const taskTitle = card.getByText("Seeded Unassigned Task");
+  const cardBox = await card.boundingBox();
+
+  expect(cardBox).not.toBeNull();
+  expect(cardBox!.width).toBeGreaterThanOrEqual(176);
+  expect(cardBox!.height).toBeGreaterThanOrEqual(148);
+  await expect(taskTitle).toHaveCSS("font-size", "11px");
+});
+
 test("unassigned tasks can be dropped into the calendar", async ({ page }) => {
   await page.goto("/calendar");
   await page.getByRole("tab", { name: "Week" }).click();

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Enums\TaskStatus;
 use Illuminate\Support\Str;
 
@@ -108,6 +109,36 @@ class Client extends Model
         ]);
     }
 
+    public function scopeWithClientDetails(Builder $query): Builder
+    {
+        return $query->with([
+            'status',
+            'payments' => fn (HasMany $payments) => $payments
+                ->orderByDesc('date')
+                ->orderByDesc('created_at')
+                ->limit(3),
+            'expenses' => fn (HasMany $expenses) => $expenses
+                ->orderByDesc('date')
+                ->orderByDesc('created_at')
+                ->limit(3),
+        ]);
+    }
+
+    public function loadClientDetails(): self
+    {
+        return $this->load([
+            'status',
+            'payments' => fn (HasMany $payments) => $payments
+                ->orderByDesc('date')
+                ->orderByDesc('created_at')
+                ->limit(3),
+            'expenses' => fn (HasMany $expenses) => $expenses
+                ->orderByDesc('date')
+                ->orderByDesc('created_at')
+                ->limit(3),
+        ]);
+    }
+
     public function payments()
     {
         return $this->hasMany(Payment::class);
@@ -115,7 +146,7 @@ class Client extends Model
 
     public function expenses()
     {
-        return $this->hasManyThrough(Expense::class, Task::class);
+        return $this->hasMany(Expense::class);
     }
 
     public function status()

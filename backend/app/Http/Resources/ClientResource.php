@@ -23,6 +23,8 @@ class ClientResource extends JsonResource
             }),
             'about' => $this->about,
             'color' => $this->color,
+            'payments' => PaymentResource::collection($this->whenLoaded('payments')),
+            'expenses' => ExpenseResource::collection($this->whenLoaded('expenses')),
             'timeDreamer' => $timedCompletedTasks > 0
                 && (($this->overrun_timed_completed_tasks_count ?? 0) / $timedCompletedTasks) > 0.5,
             'createdAt' => $this->created_at?->toIso8601String(),

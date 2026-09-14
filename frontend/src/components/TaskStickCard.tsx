@@ -57,9 +57,9 @@ export function TaskStickCard({
       aria-label={`Task number ${task.number} for ${client?.name ?? "client"}`}
       className={cn(
         "group relative flex h-full shrink-0 snap-start flex-col items-center overflow-hidden",
-        compact ? "w-36" : showPriorityAndDueDate ? "w-52" : "w-40",
+        compact ? "w-44" : showPriorityAndDueDate ? "w-52" : "w-40",
         compact
-          ? "rounded-2xl px-2 py-2 text-center"
+          ? "rounded-2xl px-3 py-3 text-center"
           : "rounded-t-[1.75rem] rounded-b-[4.5rem] px-3 pt-4 pb-6 text-center",
         "craft-shadow transition-all duration-300 ease-out",
         "hover:-translate-y-1.5 hover:craft-shadow-lift",
@@ -72,7 +72,7 @@ export function TaskStickCard({
       <h3
         className={cn(
           "font-display leading-tight font-bold tracking-wide",
-          compact ? "line-clamp-2 text-[11px]" : "mt-2.5 text-sm",
+          compact ? "line-clamp-2 text-sm" : "mt-2.5 text-sm",
         )}
       >
         {client?.name ?? "Client"}
@@ -80,7 +80,7 @@ export function TaskStickCard({
       <p
         className={cn(
           "font-display font-bold opacity-80",
-          compact ? "mt-0.5 text-[10px]" : "mt-0.5 text-xs",
+          "mt-0.5 text-xs",
         )}
       >
         #{task.number}
@@ -88,7 +88,7 @@ export function TaskStickCard({
       <p
         className={cn(
           "font-medium opacity-75",
-          compact ? "mt-1 line-clamp-2 text-[9px]" : "mt-1 text-[11px]",
+          compact ? "mt-1 line-clamp-2 text-[11px]" : "mt-1 text-[11px]",
         )}
       >
         {task.taskGroup?.title ?? task.title}
@@ -100,7 +100,7 @@ export function TaskStickCard({
       )}
       <div
         className={cn(
-          compact ? "mt-2 flex flex-col items-center gap-1" : "mt-2 flex justify-center gap-1.5",
+          compact ? "mt-3 flex flex-col items-center gap-1.5" : "mt-2 flex justify-center gap-1.5",
           showPriorityAndDueDate ? "flex-col items-center" : "flex-wrap",
         )}
       >
@@ -115,7 +115,7 @@ export function TaskStickCard({
           <span
             className={cn(
               "inline-flex items-center rounded-full bg-card/85 font-semibold tracking-wide text-foreground",
-              compact ? "max-w-full px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[11px]",
+              compact ? "max-w-full px-3 py-0.5 text-[11px]" : "px-3 py-1 text-[11px]",
             )}
           >
             {task.taskPriority.name}
@@ -126,7 +126,7 @@ export function TaskStickCard({
           <span
             className={cn(
               "inline-flex items-center rounded-full bg-card/85 font-semibold tracking-wide text-foreground",
-              compact ? "max-w-full px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[11px]",
+              compact ? "max-w-full px-3 py-0.5 text-[11px]" : "px-3 py-1 text-[11px]",
             )}
           >
             Due {dueDate}
