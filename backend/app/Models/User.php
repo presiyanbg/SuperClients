@@ -31,6 +31,7 @@ class User extends Authenticatable
         'calendar_start_time',
         'calendar_end_time',
         'max_daily_work_hours',
+        'theme',
     ];
 
     /**

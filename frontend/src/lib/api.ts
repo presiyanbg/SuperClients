@@ -117,6 +117,22 @@ async function request(
     Accept: "application/json",
   };
   const token = getToken();
+  const publicPaths = new Set([
+    "/v1/login",
+    "/v1/register",
+    "/v1/client-errors",
+  ]);
+  if (
+    !token &&
+    !publicPaths.has(path) &&
+    (path.startsWith("/v1/") || path.startsWith("/admin/"))
+  ) {
+    throw new ApiError("You have been signed out.", {
+      status: 401,
+      method,
+      path,
+    });
+  }
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   let res: Response;
@@ -164,7 +180,8 @@ async function request(
       ),
       { status: res.status, data, method, path },
     );
-    if (reportFailures && !(res.status === 401 && path === "/v1/user")) {
+    const loggedOut = res.status === 401 && !getToken();
+    if (reportFailures && !loggedOut && !(res.status === 401 && path === "/v1/user")) {
       notifyError(error);
       reportClientError(error);
     }
@@ -845,6 +862,7 @@ export async function updateUser(payload: {
   calendar_start_time?: string;
   calendar_end_time?: string;
   max_daily_work_hours?: number;
+  theme?: string;
   current_password?: string;
   new_password?: string;
   new_password_confirmation?: string;

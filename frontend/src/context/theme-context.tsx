@@ -2,12 +2,17 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { defaultTheme, type ThemeName } from "@/data/themes";
+import { useAuth, type User } from "@/context/auth-context";
+import { updateUser } from "@/lib/api";
+import { queryKeys } from "@/lib/query-cache";
 
 export const THEME_STORAGE_KEY = "stickly-theme";
 const themeNames: ThemeName[] = [
@@ -35,24 +40,55 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const queryClient = useQueryClient();
   const [theme, setThemeState] = useState<ThemeName>(defaultTheme);
   useLayoutEffect(() => {
     const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
     setThemeState(
       isThemeName(storedTheme)
         ? storedTheme
-        : window.matchMedia("(prefers-contrast: more)").matches
-          ? "high-contrast"
-          : defaultTheme,
+        : defaultTheme,
     );
+  }, []);
+  useLayoutEffect(() => {
+    if (loading) return;
+
+    const userTheme = user?.theme ?? null;
+    const nextTheme = isThemeName(userTheme)
+      ? userTheme
+      : defaultTheme;
+    setThemeState(nextTheme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  }, [loading, user?.id, user?.theme]);
+  useEffect(() => {
+    const resetTheme = () => {
+      setThemeState(defaultTheme);
+      window.localStorage.setItem(THEME_STORAGE_KEY, defaultTheme);
+    };
+    window.addEventListener("stickly-theme-reset", resetTheme);
+    return () => window.removeEventListener("stickly-theme-reset", resetTheme);
   }, []);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
   const setTheme = useCallback((next: ThemeName) => {
+    const previousTheme = theme;
     setThemeState(next);
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
-  }, []);
+    if (!user) return;
+
+    queryClient.setQueryData<User | null>(queryKeys.user, (current) =>
+      current ? { ...current, theme: next } : current,
+    );
+    void updateUser({ theme: next }).catch(() => {
+      setThemeState(previousTheme);
+      window.localStorage.setItem(THEME_STORAGE_KEY, previousTheme);
+      queryClient.setQueryData<User | null>(queryKeys.user, (current) =>
+        current ? { ...current, theme: previousTheme } : current,
+      );
+    });
+  }, [queryClient, theme, user]);
   const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

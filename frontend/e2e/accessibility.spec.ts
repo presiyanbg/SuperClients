@@ -121,6 +121,30 @@ for (const [label, name, primary] of colorThemes) {
   });
 }
 
+test("color theme is saved to the user and logout restores pink", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  const saveTheme = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/user") &&
+      response.request().method() === "PUT",
+  );
+
+  await page
+    .getByRole("radiogroup", { name: "Color theme" })
+    .getByRole("radio", { name: "Blue" })
+    .click();
+  await saveTheme;
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
+
+  await page.getByRole("button", { name: "Sign out" }).last().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "pink");
+});
+
 test("Black theme keeps the new moment action readable", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("stickly-theme", "black");

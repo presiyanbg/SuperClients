@@ -25,6 +25,7 @@ export type User = {
   isAdmin: boolean;
   isActive: boolean;
   subscriptionStatus: string;
+  theme: string;
 };
 
 interface AuthContextValue {
@@ -73,7 +74,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!clearedUnauthenticatedState.current) {
       clearPersistedQueryCache();
-      queryClient.clear();
+      void queryClient.cancelQueries();
+      queryClient.removeQueries({ type: "inactive" });
       clearedUnauthenticatedState.current = true;
     }
 
@@ -115,6 +117,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // A local logout still succeeds when the server session has expired.
     } finally {
+      window.dispatchEvent(new Event("stickly-theme-reset"));
+      queryClient.setQueryData(queryKeys.user, null);
+      await router.navigate({ to: "/", replace: true });
       clearPersistedQueryCache();
       queryClient.clear();
     }

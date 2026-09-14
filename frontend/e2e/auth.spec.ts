@@ -20,6 +20,23 @@ test("login, logout, and invalid credentials", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("logging out from settings does not request protected settings data", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+
+  const unauthorizedPaths: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 401) unauthorizedPaths.push(response.url());
+  });
+
+  await page.getByRole("button", { name: "Sign out" }).last().click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.waitForLoadState("networkidle");
+  expect(unauthorizedPaths).toEqual([]);
+});
+
 test("an expired session clears cached data and returns protected pages to the index", async ({
   page,
 }) => {

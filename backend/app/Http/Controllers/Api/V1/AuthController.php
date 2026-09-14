@@ -88,6 +88,7 @@ class AuthController extends Controller
             'calendar_start_time' => ['sometimes', 'required', 'date_format:H:i'],
             'calendar_end_time' => ['sometimes', 'required', 'date_format:H:i', 'after:calendar_start_time'],
             'max_daily_work_hours' => ['sometimes', 'required', 'numeric', 'min:0.5', 'max:24', 'multiple_of:0.5'],
+            'theme' => ['sometimes', 'required', 'in:pink,blue,brown,black,white,green,purple,orange,teal,yellow,default,high-contrast,large-text'],
             'current_password' => ['nullable', 'string'],
             'new_password' => ['sometimes', 'required', 'confirmed', Password::defaults()],
         ]);
@@ -108,6 +109,7 @@ class AuthController extends Controller
             'calendar_start_time',
             'calendar_end_time',
             'max_daily_work_hours',
+            'theme',
         ])->all());
 
         return response()->json((new UserResource($user))->resolve());

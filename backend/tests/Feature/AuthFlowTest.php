@@ -37,7 +37,15 @@ class AuthFlowTest extends TestCase
 
         $this->withToken($loginToken)->putJson('/api/v1/user', [
             'name' => 'Updated User',
-        ])->assertOk()->assertJsonPath('name', 'Updated User');
+            'theme' => 'blue',
+        ])->assertOk()
+            ->assertJsonPath('name', 'Updated User')
+            ->assertJsonPath('theme', 'blue');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'auth@example.test',
+            'theme' => 'blue',
+        ]);
 
         $this->assertDatabaseHas('personal_access_tokens', ['id' => $loginTokenId]);
         $this->withToken($loginToken)->postJson('/api/v1/logout')->assertNoContent();

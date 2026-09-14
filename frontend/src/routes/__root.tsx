@@ -28,7 +28,7 @@ import { Toaster } from "@/components/ui/sonner";
 const themeInitializationScript = `
   try {
     const theme = localStorage.getItem("stickly-theme");
-    document.documentElement.dataset.theme = ["pink", "blue", "brown", "black", "white", "green", "purple", "orange", "teal", "yellow", "default", "high-contrast", "large-text"].includes(theme) ? theme : matchMedia("(prefers-contrast: more)").matches ? "high-contrast" : "pink";
+    document.documentElement.dataset.theme = ["pink", "blue", "brown", "black", "white", "green", "purple", "orange", "teal", "yellow", "default", "high-contrast", "large-text"].includes(theme) ? theme : "pink";
   } catch {}
 `;
 
@@ -189,16 +189,16 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <RuntimeErrorReporter />
 
-      <ThemeProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <ThemeProvider>
           <AuthenticatedDataProviders>
             <AppContent
               showAppShell={showAppShell}
               isNavigating={isNavigating}
             />
           </AuthenticatedDataProviders>
-        </AuthProvider>
-      </ThemeProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
