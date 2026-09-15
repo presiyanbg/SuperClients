@@ -110,7 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         {
           name: "description",
           content:
-            "Stickly helps freelancers manage clients, jobs, notes, and finances in one place — while keeping work-life balance a priority.",
+            "Stickly helps freelancers manage clients, tasks, notes, and finances in one place — with work-life balance built in.",
         },
         {
           property: "og:title",
@@ -119,7 +119,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         {
           property: "og:description",
           content:
-            "Stickly helps freelancers manage clients, jobs, notes, and finances in one place — while keeping work-life balance a priority.",
+            "Stickly helps freelancers manage clients, tasks, notes, and finances in one place — with work-life balance built in.",
         },
         { property: "og:type", content: "website" },
         { property: "og:image", content: "/favicon.ico" },
@@ -130,7 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         {
           name: "twitter:description",
           content:
-            "Stickly helps freelancers manage clients, jobs, notes, and finances in one place — while keeping work-life balance a priority.",
+            "Stickly helps freelancers manage clients, tasks, notes, and finances in one place — with work-life balance built in.",
         },
         { name: "twitter:image", content: "/favicon.ico" },
         { name: "twitter:card", content: "summary_large_image" },

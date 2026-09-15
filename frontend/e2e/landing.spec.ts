@@ -6,16 +6,29 @@ test("landing page communicates the product and links to registration", async ({
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Stickly", level: 1 }),
+    page.getByRole("heading", {
+      name: "Client management built for freelancers",
+      level: 1,
+    }),
   ).toBeVisible();
   await expect(page.getByTestId("landing-nav-slogan")).toHaveText(
     "Stick to your schedule",
   );
   await expect(
     page.getByRole("heading", {
-      name: "Protect time that is not for clients.",
+      name: "Most client tools stop at your to-do list. Stickly also makes sure you actually take a break.",
     }),
   ).toBeVisible();
+  await expect(page.locator("article h3")).toHaveText([
+    "Clients at a glance",
+    "Tasks that fit your workflow",
+    "Notes in one place",
+    "Client-connected finances",
+    "Yearly clarity",
+    "A setup that works for you",
+    "Smarter scheduling",
+    "Estimates with perspective",
+  ]);
   await expect(page.getByRole("link", { name: "Get started" })).toHaveAttribute(
     "href",
     "/auth",

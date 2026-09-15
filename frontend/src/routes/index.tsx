@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Stickly helps freelancers manage clients, jobs, notes, and finances in one place - while keeping work-life balance a priority.",
+          "Stickly helps freelancers manage clients, tasks, notes, and finances in one place — with work-life balance built in.",
       },
       {
         property: "og:title",
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Stickly helps freelancers manage clients, jobs, notes, and finances in one place - while keeping work-life balance a priority.",
+          "Stickly helps freelancers manage clients, tasks, notes, and finances in one place — with work-life balance built in.",
       },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "/favicon.ico" },
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/")({
       {
         name: "twitter:description",
         content:
-          "Stickly helps freelancers manage clients, jobs, notes, and finances in one place - while keeping work-life balance a priority.",
+          "Stickly helps freelancers manage clients, tasks, notes, and finances in one place — with work-life balance built in.",
       },
       { name: "twitter:image", content: "/favicon.ico" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -104,7 +104,7 @@ function LandingPage() {
           </div>
 
           <h1 className="font-display text-5xl font-bold tracking-[0.04em] text-foreground sm:text-6xl">
-            Stickly
+            Client management built for freelancers
           </h1>
 
           <p className="mt-3 text-lg font-medium text-muted-foreground">
@@ -112,9 +112,7 @@ function LandingPage() {
           </p>
 
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Stickly helps freelancers manage clients, jobs, and finances in one
-            place, <br />
-            without losing sight of work-life balance.
+            Manage clients, tasks, notes, and finances from one focused place.
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -188,7 +186,8 @@ function LandingPage() {
                 id="balance-heading"
                 className="mt-4 font-display text-3xl font-bold text-foreground"
               >
-                Protect time that is not for clients.
+                Most client tools stop at your to-do list. Stickly also makes
+                sure you actually take a break.
               </h2>
 
               <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
@@ -250,18 +249,6 @@ const features = [
     icon: ClipboardList,
   },
   {
-    title: "Smarter scheduling",
-    description:
-      "Use calendar planning and time suggestions informed by each client's task history.",
-    icon: CalendarHeart,
-  },
-  {
-    title: "Estimates with perspective",
-    description:
-      "Time Dreamer badges and lightweight stats show how estimates compare with reality.",
-    icon: ChartNoAxesCombined,
-  },
-  {
     title: "Notes in one place",
     description:
       "Keep client context, decisions, and follow-ups close to the work they support.",
@@ -284,5 +271,17 @@ const features = [
     description:
       "Choose light or dark colors, high contrast, and larger text without losing the craft feel.",
     icon: Palette,
+  },
+  {
+    title: "Smarter scheduling",
+    description:
+      "Use calendar planning and time suggestions informed by each client's task history.",
+    icon: CalendarHeart,
+  },
+  {
+    title: "Estimates with perspective",
+    description:
+      "Time Dreamer badges and lightweight stats show how estimates compare with reality.",
+    icon: ChartNoAxesCombined,
   },
 ] as const;
