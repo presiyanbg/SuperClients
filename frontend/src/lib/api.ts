@@ -311,6 +311,18 @@ export async function fetchCurrentUser() {
   }
 }
 
+export async function completeOnboarding() {
+  await api.post("/v1/user/onboarding/complete");
+}
+
+function notifyOnboardingAction(kind: string, payload: unknown) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("stickly:onboarding-action", { detail: { kind, payload } }),
+    );
+  }
+}
+
 export type AdminUser = {
   id: number;
   name: string;
@@ -617,7 +629,9 @@ export async function createPayment(payload: {
   recurring_payment_id?: string | null;
 }) {
   const res = await api.post("/v1/payments", payload);
-  return res?.data || res;
+  const created = res?.data || res;
+  notifyOnboardingAction("payment", created);
+  return created;
 }
 
 export async function updatePaymentApi(
@@ -650,7 +664,9 @@ export async function createClient(payload: {
   color?: number;
 }) {
   const res = await api.post("/v1/clients", payload);
-  return res?.data || res;
+  const created = res?.data || res;
+  notifyOnboardingAction("client", created);
+  return created;
 }
 
 export async function updateClient(
@@ -738,7 +754,9 @@ export async function createTask(payload: {
   duration?: number;
 }) {
   const res = await api.post("/v1/tasks", payload);
-  return res?.data || res;
+  const created = res?.data || res;
+  notifyOnboardingAction("task", created);
+  return created;
 }
 
 export async function createTaskGroup(payload: {
@@ -755,7 +773,12 @@ export async function createTaskGroup(payload: {
   duration?: number;
 }) {
   const res = await api.post("/v1/tasks/group", payload);
-  return res?.data || res;
+  const created = res?.data || res;
+  notifyOnboardingAction(
+    "task",
+    Array.isArray(created) ? created[0] : created,
+  );
+  return created;
 }
 
 export async function updateTaskApi(
@@ -798,7 +821,9 @@ export async function createNote(payload: {
   note_text?: string;
 }) {
   const res = await api.post("/v1/notes", payload);
-  return res?.data || res;
+  const created = res?.data || res;
+  notifyOnboardingAction("note", created);
+  return created;
 }
 
 export type MomentPayload = {
@@ -822,7 +847,9 @@ export async function getMomentsRange(from: string, to: string) {
 
 export async function createMoment(payload: MomentPayload) {
   const res = await api.post("/v1/moments", payload);
-  return res?.data || res;
+  const created = res?.data || res;
+  notifyOnboardingAction("moment", created);
+  return created;
 }
 
 export async function updateMoment(
@@ -870,7 +897,9 @@ export async function createExpense(payload: {
   status?: "due" | "paid";
 }) {
   const res = await api.post("/v1/expenses", payload);
-  return res?.data || res;
+  const created = res?.data || res;
+  notifyOnboardingAction("expense", created);
+  return created;
 }
 
 export async function updateExpenseApi(
@@ -1008,5 +1037,7 @@ export async function patchTaskScheduleApi(
     ...(duration === undefined ? {} : { duration }),
     ...(fromUnassigned ? { from_unassigned: true } : {}),
   });
-  return res?.data || res;
+  const updated = res?.data || res;
+  notifyOnboardingAction("task-scheduled", updated);
+  return updated;
 }

@@ -57,6 +57,9 @@ export async function resetDatabase(
   const response = await api.post("/api/v1/login", { data: owner });
   expect(response.ok()).toBeTruthy();
   const { token } = await response.json();
+  await api.post("/api/v1/user/onboarding/complete", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   await api.dispose();
   mkdirSync(join(import.meta.dirname, ".auth"), { recursive: true });
   writeFileSync(

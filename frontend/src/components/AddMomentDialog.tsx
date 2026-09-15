@@ -128,6 +128,7 @@ export function AddMomentDialog({
         {trigger || (
           <button
             type="button"
+            data-onboarding="add-moment"
             data-testid="moment-create-button"
             className={cn(
               "inline-flex items-center rounded-full bg-primary font-bold text-primary-foreground craft-shadow transition-all duration-500 ease-in-out hover:-translate-y-0.5",

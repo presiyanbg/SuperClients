@@ -21,6 +21,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  CircleHelp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/sheet";
 import { useAuth } from "@/context/auth-context";
 import { ReportControls } from "@/components/ReportControls";
+import { useOnboarding } from "@/components/OnboardingProvider";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
@@ -88,6 +90,7 @@ function NavList({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { logout, user } = useAuth();
+  const { restart } = useOnboarding();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -130,7 +133,19 @@ function NavList({
 
       <div className="mt-auto pt-4 border-t border-sidebar-border">
         <div className={cn("mb-2", collapsed ? "flex justify-center" : "px-3")}>
-          <ReportControls collapsed={collapsed} />
+          <div className={collapsed ? "flex flex-col items-center gap-1" : "flex gap-1"}>
+            <button
+              type="button"
+              onClick={restart}
+              aria-label="Restart onboarding tour"
+              title="Restart onboarding tour"
+              className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            >
+              <CircleHelp className="h-4 w-4" />
+            </button>
+
+            <ReportControls collapsed={collapsed} />
+          </div>
         </div>
 
         {user && !collapsed && (

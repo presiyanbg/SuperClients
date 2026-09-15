@@ -26,6 +26,7 @@ export type User = {
   isActive: boolean;
   subscriptionStatus: string;
   theme: string;
+  onboardingCompletedAt: string | null;
 };
 
 interface AuthContextValue {

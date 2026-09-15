@@ -120,7 +120,7 @@ function Dashboard() {
       title="Dashboard"
       subtitle="A quick look at your craft table today."
     >
-      <section>
+      <section data-onboarding="balance">
         <h2 className="font-display text-lg font-bold tracking-wide">
           Work-life balance
         </h2>
@@ -145,7 +145,10 @@ function Dashboard() {
         )}
       </section>
 
-      <section className="mt-10">
+      <section
+        data-onboarding="statistics"
+        className="mt-10"
+      >
         <h2 className="font-display text-lg font-bold tracking-wide">
           Statistics
         </h2>

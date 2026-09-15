@@ -64,6 +64,23 @@ class AuthFlowTest extends TestCase
         ])->assertUnauthorized();
     }
 
+    public function test_authenticated_user_can_complete_onboarding(): void
+    {
+        $user = User::factory()->create(['onboarding_completed_at' => null]);
+        $token = $user->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/v1/user/onboarding/complete')
+            ->assertNoContent();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+        ]);
+        $this->assertNotNull($user->fresh()->onboarding_completed_at);
+        $this->withToken($token)->getJson('/api/v1/user')
+            ->assertOk()
+            ->assertJsonPath('onboardingCompletedAt', fn ($value) => is_string($value));
+    }
+
     public function test_login_attempts_are_rate_limited(): void
     {
         $credentials = [

@@ -114,4 +114,13 @@ class AuthController extends Controller
 
         return response()->json((new UserResource($user))->resolve());
     }
+
+    public function completeOnboarding(Request $request)
+    {
+        $request->user()->forceFill([
+            'onboarding_completed_at' => now(),
+        ])->save();
+
+        return response()->noContent();
+    }
 }

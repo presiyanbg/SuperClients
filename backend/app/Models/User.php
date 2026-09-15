@@ -58,6 +58,7 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'is_active' => 'boolean',
             'max_daily_work_hours' => 'float',
+            'onboarding_completed_at' => 'datetime',
         ];
     }
 

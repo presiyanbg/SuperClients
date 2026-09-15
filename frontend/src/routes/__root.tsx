@@ -25,6 +25,7 @@ import { ThemeProvider } from "@/context/theme-context";
 import { TasksProvider } from "@/context/tasks-context";
 import { Toaster } from "@/components/ui/sonner";
 import { PointerActivationBridge } from "@/components/PointerActivationBridge";
+import { OnboardingProvider } from "@/components/OnboardingProvider";
 
 const themeInitializationScript = `
   try {
@@ -236,7 +237,9 @@ function AuthenticatedDataProviders({ children }: { children: ReactNode }) {
 
   return (
     <ClientsProvider enabled={enabled}>
-      <TasksProvider enabled={enabled}>{children}</TasksProvider>
+      <TasksProvider enabled={enabled}>
+        <OnboardingProvider>{children}</OnboardingProvider>
+      </TasksProvider>
     </ClientsProvider>
   );
 }

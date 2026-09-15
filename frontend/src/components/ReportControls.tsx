@@ -188,6 +188,7 @@ export function ReportControls({ collapsed = false }: { collapsed?: boolean }) {
       >
         <button
           type="button"
+          data-onboarding="report-problem"
           onClick={() => setReportOpen(true)}
           aria-label="Report a problem"
           title="Report a problem"

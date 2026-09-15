@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { type Task } from "@/data/tasks";
 import { formatHours } from "@/data/notes";
 import { createNote } from "@/lib/api";
+import { useOnboarding } from "@/components/OnboardingProvider";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,7 @@ export function TaskCompletionDialog({
   const [actualTime, setActualTime] = useState(String(planned));
   const [noteText, setNoteText] = useState("");
   const queryClient = useQueryClient();
+  const { activeStep } = useOnboarding();
 
   useEffect(() => {
     if (task) {
@@ -72,6 +74,13 @@ export function TaskCompletionDialog({
             {task?.title} was planned for {formatHours(planned)}. A quick
             reflection helps make future estimates better.
           </DialogDescription>
+
+          {activeStep === "completion" && (
+            <p className="text-sm text-muted-foreground">
+              These notes will surface later on this client’s detail page and in
+              Notebook, so future work starts with the useful context.
+            </p>
+          )}
         </DialogHeader>
 
         <div className="space-y-4">

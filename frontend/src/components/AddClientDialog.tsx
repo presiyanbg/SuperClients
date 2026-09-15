@@ -142,6 +142,7 @@ export function AddClientDialog({
         {trigger || (
           <button
             type="button"
+            data-onboarding="add-client"
             data-testid="client-create-button"
             className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground craft-shadow transition-transform hover:-translate-y-0.5"
           >

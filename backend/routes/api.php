@@ -69,6 +69,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('user', [AuthController::class, 'user']);
     Route::put('user', [AuthController::class, 'update']);
+    Route::post('user/onboarding/complete', [AuthController::class, 'completeOnboarding']);
     Route::get('oauth-providers', [OauthController::class, 'index']);
     Route::post('oauth-providers/{provider}/link', [OauthController::class, 'link']);
     Route::delete('oauth-providers/{oauthProvider}', [OauthController::class, 'destroy']);

@@ -436,7 +436,10 @@ function FinancesPage() {
           ))}
         </select>
       </div>
-      <div className="space-y-8">
+      <div
+        data-onboarding="finances-actions"
+        className="space-y-8"
+      >
         <LedgerTable
           title="Payments"
           rows={paymentRows}

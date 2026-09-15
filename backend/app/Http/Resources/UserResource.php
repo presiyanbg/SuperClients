@@ -21,6 +21,7 @@ class UserResource extends JsonResource
             'isAdmin' => (bool) $this->is_admin,
             'isActive' => $this->is_active !== false,
             'subscriptionStatus' => $this->subscription_status,
+            'onboardingCompletedAt' => $this->onboarding_completed_at?->toISOString(),
         ];
     }
 }
