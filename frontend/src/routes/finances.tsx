@@ -85,6 +85,9 @@ type ApiFinanceRow = {
   date?: string;
   category?: Expense["category"];
   status?: "due" | "paid";
+  isRecurring?: boolean;
+  recurrenceFrequency?: "weekly" | "biweekly" | "monthly" | null;
+  recurrenceEndsAt?: string | null;
 };
 
 function FinancesPage() {
@@ -154,6 +157,9 @@ function FinancesPage() {
       date: payment.date || "",
       status: payment.status || "due",
       paid: payment.status === "paid",
+      isRecurring: payment.isRecurring,
+      recurrenceFrequency: payment.recurrenceFrequency,
+      recurrenceEndsAt: payment.recurrenceEndsAt,
     },
   }));
 
