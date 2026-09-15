@@ -221,6 +221,8 @@ export function TasksCalendar({
       longPressTimerRef.current = null;
     }, 450);
   };
+  const isTouchPointer = (pointerType: string) =>
+    pointerType === "touch" || pointerType === "pen";
   const calendarHours = Array.from(
     { length: Math.max(1, Math.ceil(endHour) - Math.floor(startHour)) },
     (_, index) => Math.floor(startHour) + index,
@@ -252,16 +254,19 @@ export function TasksCalendar({
           0,
           Math.min(
             lastHour + 1 - firstHour,
-            hourAtPointer(event.clientY, resize.gridTop, rowHeights, firstHour, lastHour) -
+            hourAtPointer(
+              event.clientY,
+              resize.gridTop,
+              rowHeights,
               firstHour,
+              lastHour,
+            ) - firstHour,
           ),
         );
       const minHour =
         resize.edge === "bottom" ? resize.startHour + 0.5 : firstHour;
       const maxHour =
-        resize.edge === "bottom"
-          ? lastHour + 1
-          : resize.endHour - 0.5;
+        resize.edge === "bottom" ? lastHour + 1 : resize.endHour - 0.5;
       let snappedHour = resize.snappedHour;
       const threshold = SNAP_STICKINESS * 0.5;
       while (pointerHour - snappedHour >= threshold && snappedHour < maxHour) {
@@ -344,7 +349,15 @@ export function TasksCalendar({
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
     };
-  }, [firstHour, tasks, lastHour, moments, onResize, onResizeMoment, rowHeights]);
+  }, [
+    firstHour,
+    tasks,
+    lastHour,
+    moments,
+    onResize,
+    onResizeMoment,
+    rowHeights,
+  ]);
 
   useEffect(() => {
     const columnAtPointer = (clientX: number, clientY: number) => {
@@ -423,7 +436,14 @@ export function TasksCalendar({
           if (
             moment &&
             (moment.scheduledDate !== date || moment.hour !== hour) &&
-            !overlapsMoment(moments, tasks, moment.id, date, hour, moment.duration)
+            !overlapsMoment(
+              moments,
+              tasks,
+              moment.id,
+              date,
+              hour,
+              moment.duration,
+            )
           ) {
             onMoveMoment?.(moment.id, date, hour);
           }
@@ -508,7 +528,12 @@ export function TasksCalendar({
 
   return (
     <div
-      className="calendar-scroll h-full overflow-scroll rounded-3xl bg-card p-3 craft-shadow sm:p-4"
+      className={cn(
+        "calendar-scroll h-full rounded-3xl bg-card p-3 craft-shadow sm:p-4",
+        weekDays.length === 1
+          ? "overflow-x-hidden overflow-y-scroll"
+          : "overflow-scroll",
+      )}
       onScroll={onScroll}
       onPointerDown={(event) => {
         if (!resizeHandlesId) return;
@@ -522,7 +547,9 @@ export function TasksCalendar({
         setResizeHandlesId(null);
       }}
     >
-      <div className="min-w-2xl">
+      <div
+        className={cn(weekDays.length === 1 ? "min-w-0 w-full" : "min-w-2xl")}
+      >
         <div
           className="grid gap-2"
           style={{
@@ -606,7 +633,9 @@ export function TasksCalendar({
                   const kind = draggedId ? dragKind : "task";
                   const id = draggedId || dragKind;
                   const task =
-                    kind === "task" ? tasks.find((item) => item.id === id) : null;
+                    kind === "task"
+                      ? tasks.find((item) => item.id === id)
+                      : null;
                   const moment =
                     kind === "moment"
                       ? moments.find((item) => item.id === id)
@@ -620,7 +649,8 @@ export function TasksCalendar({
                   );
                   if (
                     task &&
-                    (task.scheduledDate !== day.date || task.hour !== dropHour) &&
+                    (task.scheduledDate !== day.date ||
+                      task.hour !== dropHour) &&
                     !overlapsTask(
                       tasks,
                       moments,
@@ -716,11 +746,14 @@ export function TasksCalendar({
                       ? resizePreview.duration
                       : task.duration;
                   const span = Math.min(
-                    taskEnd({
-                      ...task,
-                      hour: displayHour,
-                      duration: displayDuration,
-                    }, lastHour) - displayHour,
+                    taskEnd(
+                      {
+                        ...task,
+                        hour: displayHour,
+                        duration: displayDuration,
+                      },
+                      lastHour,
+                    ) - displayHour,
                     lastHour + 1 - displayHour,
                   );
                   return (
@@ -738,6 +771,15 @@ export function TasksCalendar({
                         if (resizeHandlesId) {
                           return;
                         }
+                        // On touch layouts, scheduled cards deliberately need a
+                        // long press before they become movable or resizable.
+                        if (isTouchPointer(event.pointerType)) {
+                          showResizeHandles(event, `task:${task.id}`);
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          return;
+                        }
                         pointerDragRef.current = {
                           kind: "task",
                           id: task.id,
@@ -746,7 +788,6 @@ export function TasksCalendar({
                           startX: event.clientX,
                           startY: event.clientY,
                         };
-                        showResizeHandles(event, `task:${task.id}`);
                         event.currentTarget.setPointerCapture(event.pointerId);
                       }}
                       onClick={(event) => {
@@ -794,8 +835,11 @@ export function TasksCalendar({
                         ...paint,
                         top: hourOffset(displayHour, rowHeights, firstHour),
                         height:
-                          hourOffset(displayHour + span, rowHeights, firstHour) -
-                          hourOffset(displayHour, rowHeights, firstHour),
+                          hourOffset(
+                            displayHour + span,
+                            rowHeights,
+                            firstHour,
+                          ) - hourOffset(displayHour, rowHeights, firstHour),
                       }}
                     >
                       <span
@@ -962,7 +1006,8 @@ export function TasksCalendar({
                       ? resizePreview.duration
                       : moment.duration;
                   const span = Math.min(
-                    calendarEnd(displayHour, displayDuration, lastHour) - displayHour,
+                    calendarEnd(displayHour, displayDuration, lastHour) -
+                      displayHour,
                     lastHour + 1 - displayHour,
                   );
                   return (
@@ -973,6 +1018,13 @@ export function TasksCalendar({
                         if (resizeHandlesId) {
                           return;
                         }
+                        if (isTouchPointer(event.pointerType)) {
+                          showResizeHandles(event, `moment:${moment.id}`);
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          return;
+                        }
                         pointerDragRef.current = {
                           kind: "moment",
                           id: moment.id,
@@ -981,7 +1033,6 @@ export function TasksCalendar({
                           startX: event.clientX,
                           startY: event.clientY,
                         };
-                        showResizeHandles(event, `moment:${moment.id}`);
                         event.currentTarget.setPointerCapture(event.pointerId);
                       }}
                       onClick={() => {
@@ -991,6 +1042,20 @@ export function TasksCalendar({
                           return;
                         }
                         setResizeHandlesId(null);
+                        onSelectMoment(moment);
+                      }}
+                      onPointerUp={(event) => {
+                        // Pointer capture on iOS can suppress the synthetic click
+                        // for a short touch. Preserve tap-to-edit until move mode
+                        // is entered by the long press.
+                        if (
+                          !isTouchPointer(event.pointerType) ||
+                          resizeHandlesId === `moment:${moment.id}`
+                        ) {
+                          return;
+                        }
+                        clearLongPress();
+                        resizeClickRef.current = true;
                         onSelectMoment(moment);
                       }}
                       aria-pressed={activeMomentId === moment.id}
@@ -1006,8 +1071,11 @@ export function TasksCalendar({
                       style={{
                         top: hourOffset(displayHour, rowHeights, firstHour),
                         height:
-                          hourOffset(displayHour + span, rowHeights, firstHour) -
-                          hourOffset(displayHour, rowHeights, firstHour),
+                          hourOffset(
+                            displayHour + span,
+                            rowHeights,
+                            firstHour,
+                          ) - hourOffset(displayHour, rowHeights, firstHour),
                       }}
                     >
                       <span

@@ -68,13 +68,13 @@ test("Pencil long press enters and exits resize mode without console errors", as
   const resizeStart = task.getByLabel("Resize task start");
   await expect(resizeStart).toHaveClass(/opacity-100/);
 
-  await page.locator("[data-calendar-column]").first().dispatchEvent(
-    "pointerdown",
-    {
+  await page
+    .locator("[data-calendar-column]")
+    .first()
+    .dispatchEvent("pointerdown", {
       pointerId: 2,
       pointerType: "pen",
-    },
-  );
+    });
   await expect(resizeStart).toHaveClass(/opacity-0/);
   page.off("console", captureConsoleError);
 
@@ -116,7 +116,9 @@ test("an adjacent task does not cover the active task bottom resize handle", asy
   expect(targetLabel).toBe("Resize task duration");
 });
 
-test("unassigned task cards have room for legible details", async ({ page }) => {
+test("unassigned task cards have room for legible details", async ({
+  page,
+}) => {
   await page.goto("/calendar");
   await page.getByRole("tab", { name: "Week" }).click();
 
@@ -137,7 +139,10 @@ test("unassigned tasks can be dropped into the calendar", async ({ page }) => {
 
   const unassignedTask = page.getByText("Seeded Unassigned Task");
   const source = await unassignedTask.boundingBox();
-  const column = await page.locator("[data-calendar-column]").first().boundingBox();
+  const column = await page
+    .locator("[data-calendar-column]")
+    .first()
+    .boundingBox();
   expect(source).not.toBeNull();
   expect(column).not.toBeNull();
 
@@ -175,5 +180,45 @@ test("unassigned tasks can be dropped into the calendar", async ({ page }) => {
   await expect(
     page.getByLabel("Task calendar").getByText("Seeded Unassigned Task"),
   ).toBeVisible();
-  await expect(page.getByLabel("Unassigned weekly tasks").getByText("Seeded Unassigned Task")).toHaveCount(0);
+  await expect(
+    page
+      .getByLabel("Unassigned weekly tasks")
+      .getByText("Seeded Unassigned Task"),
+  ).toHaveCount(0);
+});
+
+test("mobile day view stays within its calendar container", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/calendar");
+  await page.getByRole("tab", { name: "Day" }).click();
+
+  const widths = await page
+    .locator(".calendar-scroll")
+    .evaluate((calendar) => ({
+      clientWidth: calendar.clientWidth,
+      scrollWidth: calendar.scrollWidth,
+    }));
+  expect(widths.scrollWidth).toBeLessThanOrEqual(widths.clientWidth);
+});
+
+test("touch requires long press before a placed task exposes resize controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/calendar");
+  await page.getByRole("tab", { name: "Week" }).click();
+  const task = page
+    .getByText("Seeded Calendar Task")
+    .locator("xpath=ancestor::*[@role='button']");
+  const resizeStart = task.getByLabel("Resize task start");
+
+  await task.dispatchEvent("pointerdown", {
+    pointerId: 1,
+    pointerType: "touch",
+  });
+  await expect(resizeStart).toHaveClass(/opacity-0/);
+  await page.waitForTimeout(500);
+  await expect(resizeStart).toHaveClass(/opacity-100/);
 });

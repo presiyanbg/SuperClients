@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Moment } from "@/data/moments";
+import { TimeWheelPicker } from "@/components/TimeWheelPicker";
 
 type MomentChangeHandler = (
   payload: MomentPayload,
@@ -186,27 +187,12 @@ export function AddMomentDialog({
             </Field>
 
             <Field label="Start time">
-              <select
+              <TimeWheelPicker
                 className={fieldClass}
                 value={hour}
-                onChange={(event) => setHour(event.target.value)}
-                required
-              >
-                <option
-                  value=""
-                  disabled
-                >
-                  Select a start time
-                </option>
-                {hours.map((value) => (
-                  <option
-                    key={value}
-                    value={value}
-                  >
-                    {formatTime(value)}
-                  </option>
-                ))}
-              </select>
+                onChange={setHour}
+                options={hours}
+              />
             </Field>
 
             <Field label="Duration (hours)">

@@ -87,4 +87,30 @@ class BalanceTest extends TestCase
             ->assertJsonPath('data.nudges.no_moments', true)
             ->assertJsonPath('data.nudges.daily_limit_streak', true);
     }
+
+    public function test_it_excludes_tasks_archived_with_a_client_from_balance(): void
+    {
+        CarbonImmutable::setTestNow('2026-09-14 12:00:00');
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $activeClient = Client::factory()->create(['user_id' => $user->id]);
+        $archivedClient = Client::factory()->create(['user_id' => $user->id]);
+        Task::factory()->create([
+            'client_id' => $activeClient->id,
+            'scheduled_date' => '2026-09-14',
+            'hour' => 8,
+            'duration' => 1,
+        ]);
+        Task::factory()->create([
+            'client_id' => $archivedClient->id,
+            'scheduled_date' => '2026-09-14',
+            'hour' => 9,
+            'duration' => 4,
+        ]);
+        $archivedClient->forceFill(['archived_at' => now()])->save();
+
+        $this->getJson('/api/v1/balance')
+            ->assertOk()
+            ->assertJsonPath('data.week.task_hours', 1);
+    }
 }

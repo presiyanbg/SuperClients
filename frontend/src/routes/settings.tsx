@@ -14,6 +14,7 @@ import { StatusManager } from "@/components/StatusManager";
 import { TaskPriorityManager } from "@/components/TaskPriorityManager";
 import { ExpenseCategoryManager } from "@/components/ExpenseCategoryManager";
 import { queryKeys } from "@/lib/query-cache";
+import { TimeWheelPicker } from "@/components/TimeWheelPicker";
 import {
   beginOauthLink,
   fetchOauthProviders,
@@ -433,12 +434,15 @@ function SettingsPage() {
                   Calendar starts
                 </span>
 
-                <input
-                  data-testid="calendar-start-time"
-                  type="time"
-                  step="3600"
+                <TimeWheelPicker
+                  testId="calendar-start-time"
                   value={calendarStartTime}
-                  onChange={(event) => setCalendarStartTime(event.target.value)}
+                  onChange={setCalendarStartTime}
+                  options={Array.from({ length: 24 }, (_, hour) => hour).map(
+                    (hour) => hour,
+                  )}
+                  optionValue={(hour) => `${String(hour).padStart(2, "0")}:00`}
+                  desktopVariant="time"
                   className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </label>
@@ -448,12 +452,15 @@ function SettingsPage() {
                   Calendar ends
                 </span>
 
-                <input
-                  data-testid="calendar-end-time"
-                  type="time"
-                  step="3600"
+                <TimeWheelPicker
+                  testId="calendar-end-time"
                   value={calendarEndTime}
-                  onChange={(event) => setCalendarEndTime(event.target.value)}
+                  onChange={setCalendarEndTime}
+                  options={Array.from({ length: 24 }, (_, hour) => hour).map(
+                    (hour) => hour,
+                  )}
+                  optionValue={(hour) => `${String(hour).padStart(2, "0")}:00`}
+                  desktopVariant="time"
                   className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </label>

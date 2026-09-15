@@ -32,6 +32,8 @@ class UserBalanceService
             ->count();
 
         $completed = Task::query()
+            // A client archive is a group archive, so balance reports active work only.
+            ->whereHas('client')
             ->where('status', TaskStatus::Done->value)
             ->whereBetween('completed_at', [$monthStart, $monthEnd])
             ->get(['id']);
@@ -80,6 +82,7 @@ class UserBalanceService
     private function scheduledTaskHours(CarbonImmutable $from, CarbonImmutable $to): float
     {
         $query = Task::query()
+            ->whereHas('client')
             ->whereNotNull('hour')
             ->when(
                 $from->isSameDay($to),

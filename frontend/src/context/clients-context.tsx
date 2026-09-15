@@ -185,6 +185,7 @@ export function ClientsProvider({
       queryKeys.payments,
       ["finance"],
       ["statistics"],
+      queryKeys.balance,
     ]);
   };
 

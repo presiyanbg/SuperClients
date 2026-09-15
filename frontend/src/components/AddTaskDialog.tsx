@@ -17,6 +17,7 @@ import { type ClientNote, formatHours, normalizedTaskName } from "@/data/notes";
 import { cn } from "@/lib/utils";
 import { fetchNotes, fetchTaskPriorities, type ApiStatus } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
+import { TimeWheelPicker } from "@/components/TimeWheelPicker";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -336,21 +337,13 @@ export function AddTaskDialog({
               />
             </Field>
             <Field label="Start time">
-              <select
+              <TimeWheelPicker
                 className={fieldClass}
                 value={hour}
-                onChange={(event) => setHour(event.target.value)}
-              >
-                <option value="">Unassigned</option>
-                {hours.map((value) => (
-                  <option
-                    key={value}
-                    value={value}
-                  >
-                    {formatTime(value)}
-                  </option>
-                ))}
-              </select>
+                onChange={setHour}
+                options={hours}
+                allowUnassigned
+              />
             </Field>
             <Field label="Duration (hours)">
               <input
