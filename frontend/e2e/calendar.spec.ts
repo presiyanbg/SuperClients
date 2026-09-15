@@ -222,3 +222,50 @@ test("touch requires long press before a placed task exposes resize controls", a
   await page.waitForTimeout(500);
   await expect(resizeStart).toHaveClass(/opacity-100/);
 });
+
+test("touch move mode allows a second press to move a placed task", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/calendar");
+  await page.getByRole("tab", { name: "Week" }).click();
+  const task = page
+    .getByText("Seeded Calendar Task")
+    .locator("xpath=ancestor::*[@role='button']");
+  const source = await task.boundingBox();
+  const target = await page
+    .locator("[data-calendar-column]")
+    .nth(1)
+    .boundingBox();
+  expect(source).not.toBeNull();
+  expect(target).not.toBeNull();
+
+  await task.dispatchEvent("pointerdown", {
+    pointerId: 1,
+    pointerType: "touch",
+    clientX: source!.x + 10,
+    clientY: source!.y + 10,
+  });
+  await page.waitForTimeout(500);
+
+  await task.dispatchEvent("pointerdown", {
+    pointerId: 2,
+    pointerType: "touch",
+    clientX: source!.x + 10,
+    clientY: source!.y + 10,
+  });
+  await page.dispatchEvent("body", "pointermove", {
+    pointerId: 2,
+    pointerType: "touch",
+    clientX: target!.x + 10,
+    clientY: target!.y + 10,
+  });
+  await page.dispatchEvent("body", "pointerup", {
+    pointerId: 2,
+    pointerType: "touch",
+    clientX: target!.x + 10,
+    clientY: target!.y + 10,
+  });
+
+  await expect(task.getByLabel("Resize task start")).toHaveClass(/opacity-0/);
+});

@@ -452,6 +452,9 @@ export function TasksCalendar({
       setDraggingId(null);
       setDragPreview(null);
       setOver(null);
+      if (drag.kind !== "unassigned-task") {
+        setResizeHandlesId(null);
+      }
     };
     const handlePointerMove = (event: PointerEvent) => {
       if (pointerDragRef.current?.pointerId === event.pointerId) {
@@ -539,7 +542,7 @@ export function TasksCalendar({
         if (!resizeHandlesId) return;
         if (
           event.target instanceof Element &&
-          event.target.closest("[data-resize-handle]")
+          event.target.closest("[data-resize-handle], [data-calendar-item]")
         ) {
           return;
         }
@@ -759,6 +762,7 @@ export function TasksCalendar({
                   return (
                     <div
                       key={task.id}
+                      data-calendar-item
                       role="button"
                       tabIndex={0}
                       onPointerDown={(event) => {
@@ -768,7 +772,28 @@ export function TasksCalendar({
                         ) {
                           return;
                         }
-                        if (resizeHandlesId) {
+                        const itemResizeId = `task:${task.id}`;
+                        if (
+                          resizeHandlesId &&
+                          resizeHandlesId !== itemResizeId
+                        ) {
+                          return;
+                        }
+                        if (
+                          isTouchPointer(event.pointerType) &&
+                          resizeHandlesId === itemResizeId
+                        ) {
+                          pointerDragRef.current = {
+                            kind: "task",
+                            id: task.id,
+                            pointerId: event.pointerId,
+                            started: false,
+                            startX: event.clientX,
+                            startY: event.clientY,
+                          };
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
                           return;
                         }
                         // On touch layouts, scheduled cards deliberately need a
@@ -1014,8 +1039,30 @@ export function TasksCalendar({
                     <button
                       key={moment.id}
                       type="button"
+                      data-calendar-item
                       onPointerDown={(event) => {
-                        if (resizeHandlesId) {
+                        const itemResizeId = `moment:${moment.id}`;
+                        if (
+                          resizeHandlesId &&
+                          resizeHandlesId !== itemResizeId
+                        ) {
+                          return;
+                        }
+                        if (
+                          isTouchPointer(event.pointerType) &&
+                          resizeHandlesId === itemResizeId
+                        ) {
+                          pointerDragRef.current = {
+                            kind: "moment",
+                            id: moment.id,
+                            pointerId: event.pointerId,
+                            started: false,
+                            startX: event.clientX,
+                            startY: event.clientY,
+                          };
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
                           return;
                         }
                         if (isTouchPointer(event.pointerType)) {
