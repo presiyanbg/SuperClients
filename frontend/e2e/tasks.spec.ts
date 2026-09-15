@@ -14,11 +14,14 @@ test("tasks list, filters, detail, create, edit, delete, and empty state", async
   await page.getByRole("button", { name: "Reset" }).click();
   await page.getByRole("button", { name: "Check Seeded Calendar Task" }).click();
   await expect(page.getByText("A deterministic scheduled task")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Archive task" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Seeded Calendar Task")).toHaveCount(0);
 
   await page.getByRole("button", { name: "New task" }).click();
-  await page.getByLabel("Client").selectOption({ label: "Seeded Client" });
-  await page.getByLabel("Title").fill("Created Task");
+  const taskDialog = page.getByRole("dialog", { name: "New task" });
+  await taskDialog.getByLabel("Client").selectOption({ label: "Seeded Client" });
+  await taskDialog.getByLabel("Title").fill("Created Task");
   await page.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByText("Created Task")).toBeVisible();
   await page.getByRole("button", { name: "Edit Created Task" }).click();

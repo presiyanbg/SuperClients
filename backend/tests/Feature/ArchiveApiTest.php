@@ -21,7 +21,11 @@ class ArchiveApiTest extends TestCase
         Sanctum::actingAs($user);
 
         $client = Client::factory()->create(['user_id' => $user->id, 'name' => 'Archive Client']);
-        $task = Task::factory()->create(['client_id' => $client->id, 'title' => 'Archive Task']);
+        $task = Task::factory()->create([
+            'client_id' => $client->id,
+            'title' => 'Archive Task',
+            'hour' => 9,
+        ]);
         $expense = Expense::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'label' => 'Archive Expense']);
         $payment = Payment::create([
             'user_id' => $user->id,
@@ -93,6 +97,12 @@ class ArchiveApiTest extends TestCase
             'entity_type' => 'task',
             'ids' => [$task->id],
         ])->assertOk()->assertJsonPath('affected', 1);
+
+        $this->assertDatabaseHas('tasks_main', [
+            'id' => $task->id,
+            'archived_at' => null,
+            'hour' => null,
+        ]);
 
         $this->deleteJson('/api/v1/archive/records', [
             'entity_type' => 'expense',

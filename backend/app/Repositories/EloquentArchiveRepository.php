@@ -93,7 +93,11 @@ class EloquentArchiveRepository implements ArchiveRepositoryInterface
                     );
                 }
 
-                $record->forceFill(['archived_at' => null])->save();
+                $record->forceFill([
+                    'archived_at' => null,
+                    // Restored tasks return to the calendar's unassigned tray.
+                    ...($entityType === 'task' ? ['hour' => null] : []),
+                ])->save();
             });
 
             return $records->count();

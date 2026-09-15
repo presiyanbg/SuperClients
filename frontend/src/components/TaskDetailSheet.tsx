@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   CalendarCheck,
   CalendarClock,
+  Archive,
   Pencil,
   Plus,
   Trash2,
@@ -49,7 +50,7 @@ export function TaskDetailSheet({
 }) {
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
-  const { expensesForTask, totalsForTaskId, payments } = useTasks();
+  const { archiveTask, expensesForTask, totalsForTaskId, payments } = useTasks();
   const client = task ? clients.find((c) => c.id === task.clientId) : null;
   const paint = task ? paintForIndex(paintIndex(task.clientId), theme) : null;
   const rows = task ? expensesForTask(task.id) : [];
@@ -72,6 +73,13 @@ export function TaskDetailSheet({
         month: "long",
       })
     : "";
+
+  const handleArchive = async () => {
+    if (!task) return;
+
+    await archiveTask(task.id);
+    onOpenChange(false);
+  };
 
   return (
     <Sheet
@@ -224,6 +232,15 @@ export function TaskDetailSheet({
                 </div>
               )}
             </section>
+
+            <button
+              type="button"
+              onClick={() => void handleArchive()}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-semibold text-muted-foreground craft-shadow hover:bg-accent"
+            >
+              <Archive className="h-4 w-4" />
+              Archive task
+            </button>
           </div>
         )}
       </SheetContent>

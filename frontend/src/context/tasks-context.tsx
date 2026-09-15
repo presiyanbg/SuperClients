@@ -26,6 +26,7 @@ import {
   createPayment,
   updatePaymentApi,
   deletePaymentApi,
+  archiveRecords,
 } from "@/lib/api";
 import {
   cachedQueryOptions,
@@ -113,6 +114,7 @@ type TasksContextValue = {
   ) => Promise<void>;
   updateTask: (task: Task) => Promise<void>;
   removeTask: (id: string) => Promise<void>;
+  archiveTask: (id: string) => Promise<void>;
 
   expensesForTask: (taskId: string) => Expense[];
   totalsForTaskId: (taskId: string) => TaskExpenseTotals;
@@ -339,6 +341,19 @@ export function TasksProvider({
     } catch {
       // Ignore API error
     }
+  };
+
+  const archiveTask = async (id: string) => {
+    await archiveRecords("task", [id]);
+    updateTasks((current) => current.filter((task) => task.id !== id));
+    await invalidateDeletedResourceQueries(queryClient, [
+      ["archive"],
+      ["tasks"],
+      ["clients"],
+      ["finance"],
+      ["statistics"],
+      queryKeys.balance,
+    ]);
   };
 
   const addPayment = async (paymentData: Omit<TaskPayment, "id">) => {
@@ -575,6 +590,7 @@ export function TasksProvider({
       addTaskGroup,
       updateTask,
       removeTask,
+      archiveTask,
       expensesForTask: (taskId) => expenses.filter((e) => e.taskId === taskId),
       totalsForTaskId: (taskId) => totalsForTask(expenses, taskId),
       tasksForClient: (clientId) => tasks.filter((j) => j.clientId === clientId),
