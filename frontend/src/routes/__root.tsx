@@ -24,6 +24,7 @@ import { AuthProvider, useAuth } from "@/context/auth-context";
 import { ThemeProvider } from "@/context/theme-context";
 import { TasksProvider } from "@/context/tasks-context";
 import { Toaster } from "@/components/ui/sonner";
+import { PointerActivationBridge } from "@/components/PointerActivationBridge";
 
 const themeInitializationScript = `
   try {
@@ -191,12 +192,14 @@ function RootComponent() {
 
       <AuthProvider>
         <ThemeProvider>
-          <AuthenticatedDataProviders>
-            <AppContent
-              showAppShell={showAppShell}
-              isNavigating={isNavigating}
-            />
-          </AuthenticatedDataProviders>
+          <PointerActivationBridge>
+            <AuthenticatedDataProviders>
+              <AppContent
+                showAppShell={showAppShell}
+                isNavigating={isNavigating}
+              />
+            </AuthenticatedDataProviders>
+          </PointerActivationBridge>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
