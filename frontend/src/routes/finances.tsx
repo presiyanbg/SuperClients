@@ -209,7 +209,7 @@ function FinancesPage() {
     setExpensePage(1);
   };
 
-  const exportCsv = async (all = false) => {
+  const exportCsv = async (type: "payment" | "expense", all = false) => {
     const [year, month] = selectedMonth.split("-").map(Number);
     const start = all ? "all" : `${selectedMonth}-01`;
     const end = all ? "all" : new Date(year, month, 0).toISOString().slice(0, 10);
@@ -217,6 +217,7 @@ function FinancesPage() {
     if (!all) { params.set("from", start); params.set("to", end); }
     if (clientFilter) params.set("client_id", clientFilter);
     if (categoryFilter) params.set("category", categoryFilter);
+    params.set("type", type);
     const token = localStorage.getItem("api_token");
     const response = await fetch(`/api/v1/payments/export?${params}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     if (!response.ok) throw new Error("Could not export finances.");
@@ -245,18 +246,6 @@ function FinancesPage() {
             {row.clientName} · {row.taskLabel} · {row.date}
           </span>
         </span>
-      </div>
-      <div className="mb-6 grid gap-3 sm:grid-cols-4">
-        <select aria-label="Filter client" className="rounded-2xl bg-secondary px-3 py-2 text-sm" value={clientFilter} onChange={(event) => { setClientFilter(event.target.value); setPaymentPage(1); setExpensePage(1); }}>
-          <option value="">All clients</option>
-          {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
-        </select>
-        <select aria-label="Filter category" className="rounded-2xl bg-secondary px-3 py-2 text-sm" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setExpensePage(1); }}>
-          <option value="">All categories</option>
-          {["materials", "travel", "printing", "software", "other"].map((category) => <option key={category} value={category}>{category}</option>)}
-        </select>
-        <button type="button" onClick={() => void exportCsv(false)} className="inline-flex items-center justify-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-bold"><Download className="h-4 w-4" />Export CSV</button>
-        <button type="button" onClick={() => void exportCsv(true)} className="rounded-full bg-secondary px-4 py-2 text-sm font-bold">Export all</button>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <span className="font-display text-sm font-bold">
@@ -405,6 +394,42 @@ function FinancesPage() {
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
+      <div className="mb-6 grid gap-3 sm:grid-cols-2">
+        <select
+          aria-label="Filter client"
+          className="rounded-2xl bg-secondary px-3 py-2 text-sm"
+          value={clientFilter}
+          onChange={(event) => {
+            setClientFilter(event.target.value);
+            setPaymentPage(1);
+            setExpensePage(1);
+          }}
+        >
+          <option value="">All clients</option>
+          {clients.map((client) => (
+            <option key={client.id} value={client.id}>
+              {client.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter category"
+          className="rounded-2xl bg-secondary px-3 py-2 text-sm"
+          value={categoryFilter}
+          onChange={(event) => {
+            setCategoryFilter(event.target.value);
+            setExpensePage(1);
+          }}
+        >
+          <option value="">All categories</option>
+          {["materials", "travel", "printing", "software", "other"].map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="space-y-8">
         <LedgerTable
           title="Payments"
@@ -413,12 +438,24 @@ function FinancesPage() {
           emptyMessage="No payments recorded this month."
           renderRow={renderRow}
           action={
-            <AddPaymentDialog
-              recurringPaymentId={search.recurringPaymentId}
-              dueDate={search.dueDate}
-              prefill={{ clientId: search.clientId, taskId: search.taskId, label: search.label, amount: search.amount }}
-              trigger={<NewLedgerButton label="New Payment" />}
-            />
+            <>
+              <button
+                type="button"
+                onClick={() => void exportCsv("payment")}
+                className="inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-bold"
+              >
+                <Download className="h-4 w-4" />
+                Export payments
+              </button>
+
+              <AddPaymentDialog
+                recurringPaymentId={search.recurringPaymentId}
+                dueDate={search.dueDate}
+                prefill={{ clientId: search.clientId, taskId: search.taskId, label: search.label, amount: search.amount }}
+                onSaved={() => void paymentsQuery.refetch()}
+                trigger={<NewLedgerButton label="New Payment" />}
+              />
+            </>
           }
           pagination={{
             page: paymentsQuery.data?.currentPage || paymentPage,
@@ -435,9 +472,21 @@ function FinancesPage() {
           emptyMessage="No expenses recorded this month."
           renderRow={renderRow}
           action={
-            <AddExpenseDialog
-              trigger={<NewLedgerButton label="New Expense" />}
-            />
+            <>
+              <button
+                type="button"
+                onClick={() => void exportCsv("expense")}
+                className="inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-bold"
+              >
+                <Download className="h-4 w-4" />
+                Export expenses
+              </button>
+
+              <AddExpenseDialog
+                onSaved={() => void expensesQuery.refetch()}
+                trigger={<NewLedgerButton label="New Expense" />}
+              />
+            </>
           }
           pagination={{
             page: expensesQuery.data?.currentPage || expensePage,
@@ -538,7 +587,9 @@ function LedgerTable({
       <div className="mb-3 flex items-center justify-between gap-4">
         <h2 className="font-display text-lg font-bold">{title}</h2>
 
-        {action}
+        <div className="flex items-center gap-2">
+          {action}
+        </div>
       </div>
 
       {loading ? (

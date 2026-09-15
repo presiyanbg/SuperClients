@@ -10,6 +10,8 @@ test("payments and expenses render, create, update status, and delete", async ({
   await page.goto("/finances");
   await expect(page.getByText("Seeded Payment")).toBeVisible();
   await expect(page.getByText("Seeded Expense")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export payments" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export expenses" })).toBeVisible();
   await page.getByRole("button", { name: "Add payment" }).click();
   await page.getByLabel("Client").selectOption({ label: "Seeded Client" });
   await page.getByLabel("Label").fill("Created Payment");

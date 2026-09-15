@@ -34,6 +34,8 @@ class PaymentController extends Controller
         $this->applyFilters($payments, $request);
         $this->applyFilters($expenses, $request, true);
         if ($request->filled('category')) $payments->whereRaw('1 = 0');
+        if ($request->query('type') === 'payment') $expenses->whereRaw('1 = 0');
+        if ($request->query('type') === 'expense') $payments->whereRaw('1 = 0');
 
         return response()->streamDownload(function () use ($payments, $expenses) {
             $out = fopen('php://output', 'w');

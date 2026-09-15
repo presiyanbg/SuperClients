@@ -29,10 +29,12 @@ export function AddExpenseDialog({
   expense,
   taskTitle,
   trigger,
+  onSaved,
 }: {
   expense?: Expense;
   taskTitle?: string;
   trigger?: React.ReactNode;
+  onSaved?: () => void;
 }) {
   const { clients } = useClients();
   const { tasks, addExpense, updateExpense } = useTasks();
@@ -98,6 +100,7 @@ export function AddExpenseDialog({
       } else {
         await addExpense({ clientId, taskId: taskId || null, ...data });
       }
+      onSaved?.();
       setOpen(false);
     } finally {
       setIsSubmitting(false);

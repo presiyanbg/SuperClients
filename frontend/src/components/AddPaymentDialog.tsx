@@ -22,12 +22,14 @@ export function AddPaymentDialog({
   recurringPaymentId,
   dueDate,
   prefill,
+  onSaved,
 }: {
   payment?: TaskPayment;
   trigger?: React.ReactNode;
   recurringPaymentId?: string;
   dueDate?: string;
   prefill?: { clientId?: string; taskId?: string; label?: string; amount?: string };
+  onSaved?: () => void;
 }) {
   const { clients } = useClients();
   const { tasks, addPayment, updatePayment, removePayment } = useTasks();
@@ -120,6 +122,7 @@ export function AddPaymentDialog({
           recurrenceEndsAt: data.recurrenceEndsAt,
         });
       else await addPayment(data);
+      onSaved?.();
       reset();
       setOpen(false);
     } finally {
