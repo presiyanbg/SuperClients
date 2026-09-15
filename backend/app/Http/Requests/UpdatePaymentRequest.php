@@ -20,6 +20,9 @@ class UpdatePaymentRequest extends FormRequest
             'date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::enum(PaymentStatus::class)],
             'notes' => ['sometimes', 'nullable', 'string'],
+            'is_recurring' => ['sometimes', 'boolean'],
+            'recurrence_frequency' => ['nullable', 'required_if:is_recurring,true', 'in:weekly,biweekly,monthly'],
+            'recurrence_ends_at' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date'],
         ];
     }
 }

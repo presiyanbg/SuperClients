@@ -18,6 +18,10 @@ class PaymentResource extends JsonResource
             'status' => $this->status?->value,
             'paidAt' => $this->paid_at?->toIso8601String(),
             'notes' => $this->notes,
+            'isRecurring' => $this->is_recurring,
+            'recurrenceFrequency' => $this->recurrence_frequency,
+            'recurrenceEndsAt' => $this->recurrence_ends_at?->toDateString(),
+            'recurringPaymentId' => $this->recurring_payment_id,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

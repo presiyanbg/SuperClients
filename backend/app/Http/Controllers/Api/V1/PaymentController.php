@@ -8,6 +8,7 @@ use App\Http\Requests\UpdatePaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Models\Task;
 use App\Models\Payment;
+use App\Models\Expense;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -16,9 +17,42 @@ class PaymentController extends Controller
     public function index(Request $request)
     {
         $query = Payment::whereHas('client')->orderByDesc('date')->orderByDesc('created_at');
-        if ($request->filled('status')) {
-            $query->where('status', $request->query('status'));
-        }
+        $this->applyFilters($query, $request);
+
+        $totalAmount = (float) (clone $query)->sum('amount');
+        $payments = $request->filled('page') ? $query->paginate(10) : $query->get();
+
+        return PaymentResource::collection($payments)->additional([
+            'summary' => ['total_amount' => $totalAmount],
+        ]);
+    }
+
+    public function export(Request $request)
+    {
+        $payments = Payment::whereHas('client')->with(['client', 'task'])->orderBy('date');
+        $expenses = Expense::whereHas('client')->with(['client', 'task'])->orderBy('date');
+        $this->applyFilters($payments, $request);
+        $this->applyFilters($expenses, $request, true);
+        if ($request->filled('category')) $payments->whereRaw('1 = 0');
+
+        return response()->streamDownload(function () use ($payments, $expenses) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['date', 'type', 'client', 'task', 'category', 'amount', 'note']);
+            $rows = collect();
+            foreach ($payments->get() as $payment) $rows->push([$payment->date?->toDateString(), 'payment', $payment->client?->name, $payment->task?->title, '', $payment->amount, $payment->notes]);
+            foreach ($expenses->get() as $expense) $rows->push([$expense->date?->toDateString(), 'expense', $expense->client?->name, $expense->task?->title, $expense->category, $expense->amount, $expense->notes]);
+            $rows->sortBy(fn ($row) => $row[0])->each(fn ($row) => fputcsv($out, $row));
+            fclose($out);
+        }, 'stickly-finances.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function applyFilters($query, Request $request, bool $supportsCategory = false): void
+    {
+        if ($request->filled('status')) $query->where('status', $request->query('status'));
+        if ($request->filled('client_id')) $query->where('client_id', $request->query('client_id'));
+        if ($supportsCategory && $request->filled('category')) $query->where('category', $request->query('category'));
+        if ($request->filled('from')) $query->whereDate('date', '>=', $request->query('from'));
+        if ($request->filled('to')) $query->whereDate('date', '<=', $request->query('to'));
         if ($request->filled('month')) {
             $month = (string) $request->query('month');
             $start = CarbonImmutable::createFromFormat('!Y-m', $month);
@@ -32,15 +66,6 @@ class PaymentController extends Controller
                 $start->endOfMonth()->toDateString(),
             ]);
         }
-
-        $totalAmount = (float) (clone $query)->sum('amount');
-        $payments = $request->filled('page')
-            ? $query->paginate(10)
-            : $query->get();
-
-        return PaymentResource::collection($payments)->additional([
-            'summary' => ['total_amount' => $totalAmount],
-        ]);
     }
 
     public function store(StorePaymentRequest $request)

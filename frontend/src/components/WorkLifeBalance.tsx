@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Coffee, Heart, Sparkles, X } from "lucide-react";
+import { Coffee, Heart, Receipt, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { BalanceSummary } from "@/lib/api";
 
@@ -145,7 +145,38 @@ export function BalanceNudges({ balance }: { balance: BalanceSummary }) {
           message={`You've hit your daily task limit ${balance.thresholds.daily_limit_streak_days} days running — want to schedule some downtime?`}
         />
       )}
+
+      {balance.nudges.recurring_payments.map((payment) => (
+        <RecurringPaymentNudge
+          key={`${payment.payment_id}-${payment.due_date}`}
+          payment={payment}
+        />
+      ))}
     </div>
+  );
+}
+
+function RecurringPaymentNudge({
+  payment,
+}: {
+  payment: BalanceSummary["nudges"]["recurring_payments"][number];
+}) {
+  return (
+    <aside className="flex items-start gap-3 rounded-3xl bg-amber-soft/55 px-5 py-4 craft-shadow">
+      <Receipt className="mt-0.5 h-5 w-5 shrink-0" />
+
+      <p className="min-w-0 flex-1 text-sm font-medium">
+        {payment.label} is due on {payment.due_date} — log this payment cycle.
+      </p>
+
+      <Link
+        to="/finances"
+        search={{ recurringPaymentId: payment.payment_id, dueDate: payment.due_date, clientId: payment.client_id, taskId: payment.task_id || undefined, label: payment.label, amount: String(payment.amount) }}
+        className="shrink-0 rounded-full bg-card px-3 py-1.5 text-xs font-bold"
+      >
+        Add payment
+      </Link>
+    </aside>
   );
 }
 

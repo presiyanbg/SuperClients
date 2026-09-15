@@ -40,6 +40,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
     Route::patch('tasks/{task}/schedule', [TaskController::class, 'patchSchedule']);
     Route::apiResource('expenses', ExpenseController::class);
     Route::apiResource('expense-categories', ExpenseCategoryController::class);
+    Route::get('payments/export', [PaymentController::class, 'export']);
     Route::apiResource('payments', PaymentController::class);
     Route::post('reports', [ReportController::class, 'store']);
     Route::get('report-notifications', [ReportController::class, 'notifications']);
@@ -96,6 +97,7 @@ Route::middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->
     Route::patch('tasks/{task}/schedule', [TaskController::class, 'patchSchedule']);
     Route::apiResource('expenses', ExpenseController::class);
     Route::apiResource('expense-categories', ExpenseCategoryController::class);
+    Route::get('payments/export', [PaymentController::class, 'export']);
     Route::apiResource('payments', PaymentController::class);
 });
 

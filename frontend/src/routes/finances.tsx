@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   forwardRef,
   type ComponentPropsWithoutRef,
@@ -33,6 +33,14 @@ import { fetchExpensesPage, fetchPaymentsPage } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/finances")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    recurringPaymentId: typeof search.recurringPaymentId === "string" ? search.recurringPaymentId : undefined,
+    dueDate: typeof search.dueDate === "string" ? search.dueDate : undefined,
+    clientId: typeof search.clientId === "string" ? search.clientId : undefined,
+    taskId: typeof search.taskId === "string" ? search.taskId : undefined,
+    label: typeof search.label === "string" ? search.label : undefined,
+    amount: typeof search.amount === "string" ? search.amount : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Finances — Stickly Client Manager" },
@@ -80,6 +88,7 @@ type ApiFinanceRow = {
 };
 
 function FinancesPage() {
+  const search = Route.useSearch();
   const { clients, paintIndex } = useClients();
   const { tasks, updateExpense, updatePayment, removeExpense, removePayment } =
     useTasks();
@@ -90,6 +99,8 @@ function FinancesPage() {
   const [paymentPage, setPaymentPage] = useState(1);
   const [expensePage, setExpensePage] = useState(1);
   const [hasMounted, setHasMounted] = useState(false);
+  const [clientFilter, setClientFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
 
   useEffect(() => {
     setHasMounted(true);
@@ -97,15 +108,15 @@ function FinancesPage() {
 
   const paymentsQuery = useQuery(
     cachedQueryOptions("finance", {
-      queryKey: queryKeys.finance.payments(selectedMonth, paymentPage),
-      queryFn: () => fetchPaymentsPage(selectedMonth, paymentPage),
+      queryKey: ["finance", "payments", selectedMonth, paymentPage, clientFilter],
+      queryFn: () => fetchPaymentsPage(selectedMonth, paymentPage, clientFilter),
       enabled: hasMounted,
     }),
   );
   const expensesQuery = useQuery(
     cachedQueryOptions("finance", {
-      queryKey: queryKeys.finance.expenses(selectedMonth, expensePage),
-      queryFn: () => fetchExpensesPage(selectedMonth, expensePage),
+      queryKey: ["finance", "expenses", selectedMonth, expensePage, clientFilter, categoryFilter],
+      queryFn: () => fetchExpensesPage(selectedMonth, expensePage, clientFilter, categoryFilter),
       enabled: hasMounted,
     }),
   );
@@ -198,6 +209,25 @@ function FinancesPage() {
     setExpensePage(1);
   };
 
+  const exportCsv = async (all = false) => {
+    const [year, month] = selectedMonth.split("-").map(Number);
+    const start = all ? "all" : `${selectedMonth}-01`;
+    const end = all ? "all" : new Date(year, month, 0).toISOString().slice(0, 10);
+    const params = new URLSearchParams();
+    if (!all) { params.set("from", start); params.set("to", end); }
+    if (clientFilter) params.set("client_id", clientFilter);
+    if (categoryFilter) params.set("category", categoryFilter);
+    const token = localStorage.getItem("api_token");
+    const response = await fetch(`/api/v1/payments/export?${params}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!response.ok) throw new Error("Could not export finances.");
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `stickly-finances-${start}-to-${end}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const renderRow = (row: LedgerRow) => (
     <li
       key={row.id}
@@ -215,6 +245,18 @@ function FinancesPage() {
             {row.clientName} · {row.taskLabel} · {row.date}
           </span>
         </span>
+      </div>
+      <div className="mb-6 grid gap-3 sm:grid-cols-4">
+        <select aria-label="Filter client" className="rounded-2xl bg-secondary px-3 py-2 text-sm" value={clientFilter} onChange={(event) => { setClientFilter(event.target.value); setPaymentPage(1); setExpensePage(1); }}>
+          <option value="">All clients</option>
+          {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+        </select>
+        <select aria-label="Filter category" className="rounded-2xl bg-secondary px-3 py-2 text-sm" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setExpensePage(1); }}>
+          <option value="">All categories</option>
+          {["materials", "travel", "printing", "software", "other"].map((category) => <option key={category} value={category}>{category}</option>)}
+        </select>
+        <button type="button" onClick={() => void exportCsv(false)} className="inline-flex items-center justify-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-bold"><Download className="h-4 w-4" />Export CSV</button>
+        <button type="button" onClick={() => void exportCsv(true)} className="rounded-full bg-secondary px-4 py-2 text-sm font-bold">Export all</button>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <span className="font-display text-sm font-bold">
@@ -372,6 +414,9 @@ function FinancesPage() {
           renderRow={renderRow}
           action={
             <AddPaymentDialog
+              recurringPaymentId={search.recurringPaymentId}
+              dueDate={search.dueDate}
+              prefill={{ clientId: search.clientId, taskId: search.taskId, label: search.label, amount: search.amount }}
               trigger={<NewLedgerButton label="New Payment" />}
             />
           }

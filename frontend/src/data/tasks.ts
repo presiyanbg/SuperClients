@@ -44,6 +44,10 @@ export type TaskPayment = {
   date: string;
   status?: "due" | "paid";
   paid: boolean;
+  isRecurring?: boolean;
+  recurrenceFrequency?: "weekly" | "biweekly" | "monthly" | null;
+  recurrenceEndsAt?: string | null;
+  recurringPaymentId?: string | null;
 };
 
 export function formatHour(hour: number) {

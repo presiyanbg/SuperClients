@@ -18,6 +18,18 @@ class ExpenseController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }
+        if ($request->filled('client_id')) {
+            $query->where('client_id', $request->query('client_id'));
+        }
+        if ($request->filled('category')) {
+            $query->where('category', $request->query('category'));
+        }
+        if ($request->filled('from')) {
+            $query->whereDate('date', '>=', $request->query('from'));
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('date', '<=', $request->query('to'));
+        }
         if ($request->filled('month')) {
             $month = (string) $request->query('month');
             $start = CarbonImmutable::createFromFormat('!Y-m', $month);

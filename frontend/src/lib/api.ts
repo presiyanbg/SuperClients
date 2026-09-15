@@ -249,8 +249,8 @@ export interface BalanceSummary {
     moments_count: number;
     time_dreamer_badges: number;
   };
-  nudges: { no_moments: boolean; daily_limit_streak: boolean };
-  thresholds: { moment_days: number; daily_limit_streak_days: number };
+  nudges: { no_moments: boolean; daily_limit_streak: boolean; recurring_payments: Array<{ payment_id: string; client_id: string; task_id: string | null; label: string; amount: number; due_date: string }> };
+  thresholds: { moment_days: number; daily_limit_streak_days: number; recurring_payment_days: number };
 }
 
 export async function fetchBalance(): Promise<BalanceSummary> {
@@ -586,10 +586,10 @@ export async function fetchPayments() {
   return res?.data || res || [];
 }
 
-export async function fetchPaymentsPage(month: string, page: number) {
-  const res = await api.get(
-    `/v1/payments?month=${encodeURIComponent(month)}&page=${page}`,
-  );
+export async function fetchPaymentsPage(month: string, page: number, clientId?: string) {
+  const params = new URLSearchParams({ month, page: String(page) });
+  if (clientId) params.set("client_id", clientId);
+  const res = await api.get(`/v1/payments?${params.toString()}`);
   return {
     payments: res?.data || [],
     currentPage: res?.meta?.current_page || page,
@@ -611,6 +611,10 @@ export async function createPayment(payload: {
   date?: string;
   status?: "due" | "paid";
   notes?: string;
+  is_recurring?: boolean;
+  recurrence_frequency?: "weekly" | "biweekly" | "monthly" | null;
+  recurrence_ends_at?: string | null;
+  recurring_payment_id?: string | null;
 }) {
   const res = await api.post("/v1/payments", payload);
   return res?.data || res;
@@ -624,6 +628,9 @@ export async function updatePaymentApi(
     date: string;
     status: "due" | "paid";
     notes: string;
+    is_recurring: boolean;
+    recurrence_frequency: "weekly" | "biweekly" | "monthly" | null;
+    recurrence_ends_at: string | null;
   }>,
 ) {
   const res = await api.patch(`/v1/payments/${id}`, payload);
@@ -835,10 +842,11 @@ export async function fetchExpenses() {
   return res?.data || res || [];
 }
 
-export async function fetchExpensesPage(month: string, page: number) {
-  const res = await api.get(
-    `/v1/expenses?month=${encodeURIComponent(month)}&page=${page}`,
-  );
+export async function fetchExpensesPage(month: string, page: number, clientId?: string, category?: string) {
+  const params = new URLSearchParams({ month, page: String(page) });
+  if (clientId) params.set("client_id", clientId);
+  if (category) params.set("category", category);
+  const res = await api.get(`/v1/expenses?${params.toString()}`);
   return {
     expenses: res?.data || [],
     currentPage: res?.meta?.current_page || page,

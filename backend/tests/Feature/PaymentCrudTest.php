@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -42,5 +43,19 @@ class PaymentCrudTest extends TestCase
 
         $this->deleteJson('/api/v1/payments/' . $paymentId)->assertNoContent();
         $this->assertSoftDeleted('payments', ['id' => $paymentId]);
+    }
+
+    public function test_csv_export_respects_tenant_and_date_filters(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id, 'name' => 'Export Client']);
+        Payment::withoutGlobalScopes()->create(['user_id' => $user->id, 'client_id' => $client->id, 'label' => 'Included', 'amount' => 10, 'date' => '2026-09-02', 'status' => 'paid']);
+        Payment::withoutGlobalScopes()->create(['user_id' => $user->id, 'client_id' => $client->id, 'label' => 'Excluded', 'amount' => 20, 'date' => '2026-10-02', 'status' => 'paid']);
+
+        $response = $this->get('/api/v1/payments/export?from=2026-09-01&to=2026-09-30')
+            ->assertOk();
+        $this->assertStringContainsString('2026-09-02', $response->streamedContent());
+        $this->assertStringNotContainsString('2026-10-02', $response->streamedContent());
     }
 }

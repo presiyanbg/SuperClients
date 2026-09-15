@@ -19,19 +19,28 @@ const fieldClass =
 export function AddPaymentDialog({
   payment,
   trigger,
+  recurringPaymentId,
+  dueDate,
+  prefill,
 }: {
   payment?: TaskPayment;
   trigger?: React.ReactNode;
+  recurringPaymentId?: string;
+  dueDate?: string;
+  prefill?: { clientId?: string; taskId?: string; label?: string; amount?: string };
 }) {
   const { clients } = useClients();
   const { tasks, addPayment, updatePayment, removePayment } = useTasks();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!recurringPaymentId);
   const [clientId, setClientId] = useState("");
   const [taskId, setTaskId] = useState("");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
   const [paid, setPaid] = useState(false);
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurrenceFrequency, setRecurrenceFrequency] = useState("monthly");
+  const [recurrenceEndsAt, setRecurrenceEndsAt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -43,12 +52,18 @@ export function AddPaymentDialog({
       setAmount(String(payment.amount));
       setDate(payment.date);
       setPaid(payment.paid);
+      setIsRecurring(!!payment.isRecurring);
+      setRecurrenceFrequency(payment.recurrenceFrequency || "monthly");
+      setRecurrenceEndsAt(payment.recurrenceEndsAt || "");
       return;
     }
-    setClientId("");
-    setTaskId("");
+    setClientId(prefill?.clientId || "");
+    setTaskId(prefill?.taskId || "");
+    setLabel(prefill?.label || "");
+    setAmount(prefill?.amount || "");
     setDate((current) => current || new Date().toISOString().slice(0, 10));
-  }, [open, payment, clients]);
+    setDate(dueDate || new Date().toISOString().slice(0, 10));
+  }, [open, payment, clients, dueDate, prefill]);
 
   const clientTasks = tasks.filter((task) => task.clientId === clientId);
 
@@ -64,6 +79,9 @@ export function AddPaymentDialog({
     setAmount("");
     setDate("");
     setPaid(false);
+    setIsRecurring(false);
+    setRecurrenceFrequency("monthly");
+    setRecurrenceEndsAt("");
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -84,6 +102,10 @@ export function AddPaymentDialog({
       amount: Math.round(value * 100) / 100,
       date,
       paid,
+      isRecurring,
+      recurrenceFrequency: isRecurring ? recurrenceFrequency : null,
+      recurrenceEndsAt: recurrenceEndsAt || null,
+      recurringPaymentId: recurringPaymentId || null,
     };
     setIsSubmitting(true);
     try {
@@ -93,6 +115,9 @@ export function AddPaymentDialog({
           amount: data.amount,
           date: data.date,
           paid: data.paid,
+          isRecurring: data.isRecurring,
+          recurrenceFrequency: data.recurrenceFrequency,
+          recurrenceEndsAt: data.recurrenceEndsAt,
         });
       else await addPayment(data);
       reset();
@@ -225,6 +250,43 @@ export function AddPaymentDialog({
               <option value="paid">Paid</option>
             </select>
           </Field>
+          {!recurringPaymentId && (
+            <>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={isRecurring}
+                  onChange={(event) => setIsRecurring(event.target.checked)}
+                />
+                Recurring payment
+              </label>
+
+              {isRecurring && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Frequency">
+                    <select
+                      className={fieldClass}
+                      value={recurrenceFrequency}
+                      onChange={(event) => setRecurrenceFrequency(event.target.value)}
+                    >
+                      <option value="weekly">Weekly</option>
+                      <option value="biweekly">Every two weeks</option>
+                      <option value="monthly">Monthly</option>
+                    </select>
+                  </Field>
+
+                  <Field label="End date (optional)">
+                    <input
+                      type="date"
+                      className={fieldClass}
+                      value={recurrenceEndsAt}
+                      onChange={(event) => setRecurrenceEndsAt(event.target.value)}
+                    />
+                  </Field>
+                </div>
+              )}
+            </>
+          )}
           <div className="flex gap-3">
             {payment && (
               <button

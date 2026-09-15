@@ -71,10 +71,12 @@ class UserBalanceService
             'nudges' => [
                 'no_moments' => $this->hasNoRecentMoment($user, $today),
                 'daily_limit_streak' => $this->hasDailyLimitStreak($user, $today),
+                'recurring_payments' => app(RecurringPaymentReminderService::class)->dueForUser($user, $today)->all(),
             ],
             'thresholds' => [
                 'moment_days' => self::MOMENT_NUDGE_DAYS,
                 'daily_limit_streak_days' => self::DAILY_LIMIT_STREAK_DAYS,
+                'recurring_payment_days' => config('finance.recurring_reminder_days'),
             ],
         ];
     }

@@ -84,6 +84,10 @@ type ApiPayment = {
   amount?: number | string;
   date?: string;
   status?: "due" | "paid";
+  isRecurring?: boolean;
+  recurrenceFrequency?: "weekly" | "biweekly" | "monthly" | null;
+  recurrenceEndsAt?: string | null;
+  recurringPaymentId?: string | null;
 };
 
 type TasksContextValue = {
@@ -198,6 +202,10 @@ function normalizePayment(p: ApiPayment): TaskPayment {
     date: p.date || "",
     status: p.status || "due",
     paid: p.status === "paid",
+    isRecurring: p.isRecurring,
+    recurrenceFrequency: p.recurrenceFrequency,
+    recurrenceEndsAt: p.recurrenceEndsAt,
+    recurringPaymentId: p.recurringPaymentId,
   };
 }
 
@@ -364,6 +372,10 @@ export function TasksProvider({
       amount: paymentData.amount,
       date: paymentData.date,
       status: paymentData.paid ? "paid" : "due",
+      is_recurring: paymentData.isRecurring,
+      recurrence_frequency: paymentData.recurrenceFrequency,
+      recurrence_ends_at: paymentData.recurrenceEndsAt,
+      recurring_payment_id: paymentData.recurringPaymentId,
     });
     if (created?.id)
       updatePayments((prev) => [
@@ -405,6 +417,9 @@ export function TasksProvider({
         ...(patch.paid === undefined
           ? {}
           : { status: patch.paid ? "paid" : "due" }),
+        is_recurring: patch.isRecurring,
+        recurrence_frequency: patch.recurrenceFrequency,
+        recurrence_ends_at: patch.recurrenceEndsAt,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.payments });
       await queryClient.invalidateQueries({ queryKey: queryKeys.clients(false) });

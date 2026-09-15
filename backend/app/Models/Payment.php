@@ -28,6 +28,10 @@ class Payment extends Model
         'paid_at',
         'notes',
         'paid',
+        'is_recurring',
+        'recurrence_frequency',
+        'recurrence_ends_at',
+        'recurring_payment_id',
     ];
 
     protected $casts = [
@@ -36,6 +40,8 @@ class Payment extends Model
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',
         'archived_at' => 'datetime',
+        'is_recurring' => 'boolean',
+        'recurrence_ends_at' => 'date',
     ];
 
     protected static function booted(): void
@@ -74,5 +80,10 @@ class Payment extends Model
     public function task()
     {
         return $this->belongsTo(Task::class);
+    }
+
+    public function recurringPayment()
+    {
+        return $this->belongsTo(self::class, 'recurring_payment_id');
     }
 }
