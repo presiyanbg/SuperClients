@@ -8,10 +8,22 @@ test("workday settings persist and block calendar work beyond the daily alert", 
   page,
 }) => {
   await page.goto("/settings");
-  await page.getByTestId("calendar-start-time").fill("09:00");
-  await page.getByTestId("calendar-end-time").fill("18:00");
+  const calendarStartTime = page.getByTestId("calendar-start-time");
+  const calendarEndTime = page.getByTestId("calendar-end-time");
+  await expect(calendarStartTime).toHaveValue("08:00");
+  await expect(calendarEndTime).toHaveValue("17:00");
+  await calendarStartTime.selectOption("09:00");
+  await calendarEndTime.selectOption("18:00");
+  await expect(calendarStartTime).toHaveValue("09:00");
+  await expect(calendarEndTime).toHaveValue("18:00");
   await page.getByTestId("max-daily-work-hours").fill("3");
+  const save = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" &&
+      response.url().endsWith("/api/v1/user"),
+  );
   await page.getByTestId("save-workday-settings").click();
+  await expect((await save).ok()).toBe(true);
   await expect(page.getByTestId("save-workday-settings")).toHaveText(
     "Save workday",
   );

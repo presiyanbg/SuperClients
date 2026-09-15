@@ -84,7 +84,11 @@ function SettingsPage() {
     setCalendarStartTime(user.calendarStartTime);
     setCalendarEndTime(user.calendarEndTime);
     setMaxDailyWorkHours(String(user.maxDailyWorkHours));
-  }, [user]);
+  }, [
+    user?.calendarStartTime,
+    user?.calendarEndTime,
+    user?.maxDailyWorkHours,
+  ]);
 
   useEffect(() => {
     setPaymentNudges(localStorage.getItem("payment_nudges") !== "false");
@@ -442,7 +446,6 @@ function SettingsPage() {
                     (hour) => hour,
                   )}
                   optionValue={(hour) => `${String(hour).padStart(2, "0")}:00`}
-                  desktopVariant="time"
                   className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </label>
@@ -460,7 +463,6 @@ function SettingsPage() {
                     (hour) => hour,
                   )}
                   optionValue={(hour) => `${String(hour).padStart(2, "0")}:00`}
-                  desktopVariant="time"
                   className="w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </label>
