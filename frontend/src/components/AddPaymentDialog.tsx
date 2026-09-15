@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { CircleHelp, Plus, Trash2 } from "lucide-react";
 import { DialogLoader } from "@/components/DialogLoader";
 import {
   Dialog,
@@ -12,6 +12,12 @@ import {
 import { useClients } from "@/context/clients-context";
 import { useTasks } from "@/context/tasks-context";
 import { type TaskPayment } from "@/data/tasks";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
@@ -255,14 +261,34 @@ export function AddPaymentDialog({
           </Field>
           {!recurringPaymentId && (
             <>
-              <label className="flex items-center gap-2 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  checked={isRecurring}
-                  onChange={(event) => setIsRecurring(event.target.checked)}
-                />
-                Recurring payment
-              </label>
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isRecurring}
+                    onChange={(event) => setIsRecurring(event.target.checked)}
+                  />
+                  Recurring payment
+                </label>
+
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="How recurring payments work"
+                        className="text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <CircleHelp className="h-4 w-4" />
+                      </button>
+                    </TooltipTrigger>
+
+                    <TooltipContent className="max-w-64 text-center">
+                      Stickly will remind you in the Dashboard when the next cycle is due. Use Add payment from the reminder to log that cycle; no payment is created automatically.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
 
               {isRecurring && (
                 <div className="grid gap-4 sm:grid-cols-2">
