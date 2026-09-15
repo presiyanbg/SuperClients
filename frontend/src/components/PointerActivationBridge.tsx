@@ -14,6 +14,13 @@ const ACTIVATION_TARGET = [
 const CALENDAR_INTERACTION =
   "[data-calendar-column], [data-resize-handle], [data-calendar-interaction]";
 
+const EDITABLE_TARGET = [
+  'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([disabled]):not([readonly])',
+  "textarea:not([disabled]):not([readonly])",
+  "select:not([disabled])",
+  '[contenteditable="true"]',
+].join(",");
+
 type PendingActivation = {
   target: HTMLElement;
   clientX: number;
@@ -38,6 +45,12 @@ function activationTarget(target: EventTarget | null) {
   return control;
 }
 
+function editableTarget(target: EventTarget | null) {
+  if (!(target instanceof Element)) return null;
+  const editable = target.closest(EDITABLE_TARGET);
+  return editable instanceof HTMLElement ? editable : null;
+}
+
 /**
  * iPadOS normally turns touch and Pencil pointer events into clicks. When it
  * does not, activate the same semantic control after its pointer interaction.
@@ -49,6 +62,7 @@ export function PointerActivationBridge({ children }: { children: ReactNode }) {
     <div
       onPointerDownCapture={(event) => {
         if (!isTouchOrPen(event) || event.button !== 0) return;
+        editableTarget(event.target)?.focus({ preventScroll: true });
         const target = activationTarget(event.target);
         if (!target) return;
 

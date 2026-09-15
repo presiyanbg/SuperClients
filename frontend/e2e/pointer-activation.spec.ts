@@ -71,3 +71,30 @@ test("touch and Pencil activate shared dialog triggers and overlays", async ({
   });
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("touch and Pencil focus editable client fields", async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.use.hasTouch, "Touch-only interaction coverage.");
+
+  await page.goto("/clients");
+  await activateWithPen(
+    page.getByRole("button", { name: "Open details for Seeded Client" }),
+    5,
+  );
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await activateWithPen(page.getByRole("button", { name: "Edit client" }), 6);
+
+  const email = page.getByLabel("Email");
+  await expect(email).toBeVisible();
+  await email.tap();
+  await expect(email).toBeFocused();
+
+  await page.getByLabel("Name").tap();
+  await email.dispatchEvent("pointerdown", {
+    pointerId: 7,
+    pointerType: "pen",
+    button: 0,
+  });
+  await expect(email).toBeFocused();
+});
