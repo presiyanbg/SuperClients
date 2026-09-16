@@ -63,6 +63,20 @@ class TaskCalendarWeekTest extends TestCase
         $this->assertCount(1, $response->json('data'));
     }
 
+    public function test_calendar_range_rejects_invalid_and_inverted_dates(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/tasks/calendar?from=not-a-date&to=2026-09-16')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('from');
+
+        $this->getJson('/api/v1/tasks/calendar?from=2026-09-17&to=2026-09-16')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['from', 'to']);
+    }
+
     public function test_unassigned_endpoint_returns_ten_tasks_per_page(): void
     {
         $this->seed(StatusLookupSeeder::class);
@@ -106,5 +120,19 @@ class TaskCalendarWeekTest extends TestCase
             [$client->id],
             collect($response->json('data'))->pluck('clientId')->unique()->values()->all(),
         );
+    }
+
+    public function test_tasks_endpoint_bounds_unpaged_reads(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        Task::factory()->count(101)->create(['client_id' => $client->id]);
+
+        $this->getJson('/api/v1/tasks')
+            ->assertOk()
+            ->assertJsonPath('meta.per_page', 100)
+            ->assertJsonPath('meta.total', 101)
+            ->assertJsonCount(100, 'data');
     }
 }

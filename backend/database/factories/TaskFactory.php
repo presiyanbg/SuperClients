@@ -18,7 +18,6 @@ class TaskFactory extends Factory
             'number' => $this->faker->numberBetween(1, 100),
             'title' => $this->faker->sentence(3),
             'info' => $this->faker->paragraph,
-            'work_status_id' => null,
             'scheduled_date' => now()->toDateString(),
             'hour' => $this->faker->numberBetween(8, 17),
             'duration' => $this->faker->numberBetween(30, 240),

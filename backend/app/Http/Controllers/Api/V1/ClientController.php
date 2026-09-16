@@ -22,7 +22,9 @@ class ClientController extends Controller
                 ->whereNotNull('deleted_at');
         }
 
-        $clients = $query->orderBy('name')->get();
+        $perPage = min(100, max(1, $request->integer('per_page', $request->filled('page') ? 10 : 100)));
+        $clients = $query->orderBy('name')->paginate($perPage);
+
         return ClientResource::collection($clients);
     }
 

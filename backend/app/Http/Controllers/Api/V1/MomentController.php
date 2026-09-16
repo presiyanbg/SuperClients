@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CalendarRangeRequest;
 use App\Http\Requests\StoreMomentRequest;
 use App\Http\Requests\UpdateMomentRequest;
 use App\Http\Resources\MomentResource;
@@ -12,7 +13,7 @@ use Illuminate\Http\Request;
 
 class MomentController extends Controller
 {
-    public function index(Request $request)
+    public function index(CalendarRangeRequest $request)
     {
         $query = Moment::query();
 

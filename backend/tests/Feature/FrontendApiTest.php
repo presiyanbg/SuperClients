@@ -24,7 +24,10 @@ class FrontendApiTest extends TestCase
         ]);
         $response = $this->getJson('/api/clients');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertHeader('Deprecation', 'true')
+            ->assertHeader('Sunset', 'Wed, 16 Sep 2027 00:00:00 GMT')
+            ->assertHeader('Link', '</api/v1>; rel="successor-version"');
         $response->assertJsonStructure([
             'data' => [
                 '*' => [
@@ -46,7 +49,7 @@ class FrontendApiTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->getJson('/api/tasks');
 
-        $response->assertOk();
+        $response->assertOk()->assertHeader('Deprecation', 'true');
         $response->assertJsonStructure([
             'data' => [
                 '*' => [
@@ -69,7 +72,7 @@ class FrontendApiTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->getJson('/api/expenses');
 
-        $response->assertOk();
+        $response->assertOk()->assertHeader('Deprecation', 'true');
         $response->assertJsonStructure([
             'data' => [
                 '*' => [

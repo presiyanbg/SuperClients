@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\ClientErrorController;
 use App\Http\Controllers\Api\V1\ArchiveController;
 use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Middleware\AllowFrontendCors;
+use App\Http\Middleware\AddApiDeprecationHeaders;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
@@ -77,7 +78,7 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
 });
 
 // Backwards compatible routes (no version prefix)
-Route::middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
+Route::middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class, AddApiDeprecationHeaders::class])->group(function () {
     Route::get('statistics', StatisticsController::class);
     Route::get('balance', BalanceController::class);
     Route::get('archive/records', [ArchiveController::class, 'index']);

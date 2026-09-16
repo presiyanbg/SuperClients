@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CalendarRangeRequest;
 use App\Http\Requests\PatchTaskDateRequest;
 use App\Http\Requests\PatchTaskScheduleRequest;
 use App\Http\Requests\StoreTaskGroupRequest;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 class TaskController extends Controller
 {
-    public function calendar(Request $request)
+    public function calendar(CalendarRangeRequest $request)
     {
         if ($request->filled('from') && $request->filled('to')) {
             $start = CarbonImmutable::parse((string) $request->query('from'))->startOfDay();
@@ -139,26 +140,17 @@ class TaskController extends Controller
             ]);
         }
 
-        if ($request->filled('page')) {
-            return TaskResource::collection(
-                $query->leftJoin('task_priorities', 'tasks_main.task_priority_id', '=', 'task_priorities.id')
-                    ->select('tasks_main.*')
-                    ->orderBy('tasks_main.due_date')
-                    ->orderByDesc('task_priorities.sort_order')
-                    ->orderBy('tasks_main.title')
-                    ->paginate(10),
-            );
-        }
+        $perPage = min(100, max(1, $request->integer('per_page', $request->filled('page') ? 10 : 100)));
 
-        $tasks = $query
+        return TaskResource::collection(
+            $query
             ->leftJoin('task_priorities', 'tasks_main.task_priority_id', '=', 'task_priorities.id')
             ->select('tasks_main.*')
             ->orderBy('tasks_main.due_date')
             ->orderByDesc('task_priorities.sort_order')
             ->orderBy('tasks_main.title')
-            ->get();
-
-        return TaskResource::collection($tasks);
+            ->paginate($perPage),
+        );
     }
 
     public function store(StoreTaskRequest $request)

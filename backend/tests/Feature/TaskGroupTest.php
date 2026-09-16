@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
-use App\Models\TaskWorkStatus;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,13 +16,11 @@ class TaskGroupTest extends TestCase
     {
         $user = User::factory()->create();
         $client = Client::factory()->create(['user_id' => $user->id]);
-        $workStatus = TaskWorkStatus::create(['key' => 'pending-work', 'label' => 'Pending work']);
 
         $response = $this->actingAs($user)->postJson('/api/v1/tasks/group', [
             'client_id' => $client->id,
             'title' => 'Short video',
             'quantity' => 3,
-            'work_status_id' => $workStatus->id,
             'date' => now()->toDateString(),
             'duration' => 1,
         ]);
@@ -40,13 +37,11 @@ class TaskGroupTest extends TestCase
         CarbonImmutable::setTestNow('2026-09-09');
         $user = User::factory()->create();
         $client = Client::factory()->create(['user_id' => $user->id]);
-        $workStatus = TaskWorkStatus::create(['key' => 'pending-work', 'label' => 'Pending work']);
 
         $this->actingAs($user)->postJson('/api/v1/tasks/group', [
             'client_id' => $client->id,
             'title' => 'Monthly report',
             'quantity' => 3,
-            'work_status_id' => $workStatus->id,
             'scheduled_date' => '2026-09-01',
             'due_date' => '2026-09-30',
             'distribute_due_dates' => true,

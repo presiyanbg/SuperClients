@@ -505,7 +505,9 @@ export async function unlinkOauthProvider(id: string) {
 }
 
 export async function fetchClients(archived = false) {
-  const res = await api.get(`/v1/clients${archived ? "?archived=true" : ""}`);
+  const params = new URLSearchParams({ per_page: "100" });
+  if (archived) params.set("archived", "true");
+  const res = await api.get(`/v1/clients?${params.toString()}`);
   return res?.data || res || [];
 }
 
@@ -701,7 +703,7 @@ export async function restoreClient(id: string) {
 }
 
 export async function fetchTasks() {
-  const res = await api.get("/v1/tasks");
+  const res = await api.get("/v1/tasks?per_page=100");
   return res?.data || res || [];
 }
 

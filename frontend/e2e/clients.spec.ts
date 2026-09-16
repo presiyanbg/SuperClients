@@ -7,7 +7,7 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) =>
 test("client skeleton remains visible while client fetch is delayed", async ({
   page,
 }) => {
-  await page.route("**/api/v1/clients", async (route) => {
+  await page.route("**/api/v1/clients?*", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 500));
     await route.continue();
   });

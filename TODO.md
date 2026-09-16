@@ -12,19 +12,19 @@ Review and approve items individually before implementation. This list reflects 
 
 ## Medium
 
-- [ ] Remove or finish orphaned status implementations
+- [x] Remove or finish orphaned status implementations
   `ExpenseStatusController` and `TaskWorkStatusController`, their requests, models, and migrations exist, but neither resource is registered in `backend/routes/api.php` and neither is consumed by the frontend. Decide whether to expose and wire them or remove the unused persistence/API code.
 
-- [ ] Consolidate the duplicated API surface
+- [x] Consolidate the duplicated API surface
   `backend/routes/api.php` registers most protected resources twice: under `/api/v1/*` and as unversioned compatibility routes. This doubles the route surface and test/security-review burden; define a deprecation plan or document and test the legacy contract explicitly.
 
-- [ ] Paginate high-cardinality client and task reads
+- [x] Paginate high-cardinality client and task reads
   `ClientController::index()` and the default `TaskController::index()` load every tenant record, while the UI contexts fetch them at application scope. Add pagination or bounded query paths before large accounts make dashboard, client, and task navigation slow.
 
-- [ ] Make recurring-reminder delivery match its scheduling claim
+- [x] Make recurring-reminder delivery match its scheduling claim
   The scheduled `payments:check-recurring-reminders` command only counts due reminders; it does not persist, notify, or deliver them. Either make the feature explicitly dashboard-only or implement a delivery channel in `backend/app/Console/Commands/CheckRecurringPaymentReminders.php` and `RecurringPaymentReminderService.php`.
 
-- [ ] Add request validation for calendar list ranges
+- [x] Add request validation for calendar list ranges
   `TaskController::calendar()` and `MomentController::index()` parse or use `from`/`to` query parameters without FormRequest validation. Invalid or inverted ranges can produce inconsistent errors; centralize date/range validation and test the invalid cases.
 
 ## Low
