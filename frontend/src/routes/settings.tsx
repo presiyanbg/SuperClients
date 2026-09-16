@@ -57,8 +57,12 @@ function SettingsPage() {
     String(user?.maxDailyWorkHours || 8),
   );
   const [calendarSaving, setCalendarSaving] = useState(false);
-  const [paymentNudges, setPaymentNudges] = useState(true);
-  const [weeklyDigest, setWeeklyDigest] = useState(false);
+  const [paymentNudges, setPaymentNudges] = useState(
+    user?.paymentNudgesEnabled ?? true,
+  );
+  const [weeklyDigest, setWeeklyDigest] = useState(
+    user?.weeklyDigestEnabled ?? false,
+  );
   const [oauthProviders, setOauthProviders] = useState<OauthProvider[]>([]);
   const [oauthSaving, setOauthSaving] = useState<string | null>(null);
   const [oauthError, setOauthError] = useState<string | null>(null);
@@ -91,9 +95,9 @@ function SettingsPage() {
   ]);
 
   useEffect(() => {
-    setPaymentNudges(localStorage.getItem("payment_nudges") !== "false");
-    setWeeklyDigest(localStorage.getItem("weekly_digest") === "true");
-  }, []);
+    setPaymentNudges(user?.paymentNudgesEnabled ?? true);
+    setWeeklyDigest(user?.weeklyDigestEnabled ?? false);
+  }, [user?.paymentNudgesEnabled, user?.weeklyDigestEnabled]);
 
   const saveDisplayName = () => {
     if (!displayName.trim() || displayName === user?.name) return;
@@ -116,14 +120,18 @@ function SettingsPage() {
 
   const togglePaymentNudges = (v: boolean) => {
     setPaymentNudges(v);
-    if (typeof window !== "undefined")
-      localStorage.setItem("payment_nudges", String(v));
+    void updateUser({ payment_nudges_enabled: v }).then(
+      () => void refresh(),
+      () => setPaymentNudges(!v),
+    );
   };
 
   const toggleWeeklyDigest = (v: boolean) => {
     setWeeklyDigest(v);
-    if (typeof window !== "undefined")
-      localStorage.setItem("weekly_digest", String(v));
+    void updateUser({ weekly_digest_enabled: v }).then(
+      () => void refresh(),
+      () => setWeeklyDigest(!v),
+    );
   };
 
   const saveCalendarSettings = () => {

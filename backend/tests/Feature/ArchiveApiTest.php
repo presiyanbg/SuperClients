@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Task;
+use App\Models\Note;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -156,5 +157,43 @@ class ArchiveApiTest extends TestCase
 
         $this->assertDatabaseHas('clients', ['id' => $ownerClient->id, 'archived_at' => null]);
         $this->assertDatabaseHas('clients', ['id' => $otherClient->id, 'archived_at' => null]);
+    }
+
+    public function test_permanently_deleting_a_client_removes_all_of_its_archived_data(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $task = Task::factory()->create(['client_id' => $client->id]);
+        $expense = Expense::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'task_id' => $task->id]);
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'client_id' => $client->id,
+            'task_id' => $task->id,
+            'label' => 'Delete payment',
+            'amount' => 100,
+        ]);
+        $note = Note::create(['client_id' => $client->id, 'task_id' => $task->id, 'note_text' => 'Remove me']);
+
+        $this->postJson('/api/v1/archive/records', [
+            'entity_type' => 'client',
+            'ids' => [$client->id],
+        ])->assertOk();
+
+        $this->deleteJson('/api/v1/archive/records', [
+            'entity_type' => 'client',
+            'ids' => [$client->id],
+            'confirmed' => true,
+        ])->assertOk()->assertJsonPath('affected', 1);
+
+        foreach ([
+            ['clients', $client->id],
+            ['tasks_main', $task->id],
+            ['expenses', $expense->id],
+            ['payments', $payment->id],
+            ['notes', $note->id],
+        ] as [$table, $id]) {
+            $this->assertDatabaseMissing($table, ['id' => $id]);
+        }
     }
 }

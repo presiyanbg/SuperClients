@@ -17,6 +17,8 @@ class UserResource extends JsonResource
             'calendarEndTime' => substr((string) $this->calendar_end_time, 0, 5),
             'maxDailyWorkHours' => (float) $this->max_daily_work_hours,
             'theme' => $this->theme ?? 'pink',
+            'paymentNudgesEnabled' => $this->payment_nudges_enabled !== false,
+            'weeklyDigestEnabled' => $this->weekly_digest_enabled === true,
             'passwordLoginEnabled' => $this->password_login_enabled !== false,
             'isAdmin' => (bool) $this->is_admin,
             'isActive' => $this->is_active !== false,

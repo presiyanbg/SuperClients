@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\TaskStatus;
 use App\Models\Moment;
 use App\Models\Note;
+use App\Models\Payment;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -48,6 +49,10 @@ class UserBalanceService
             ->filter(fn (Note $note) => $note->actual_time_choice <= $note->planned_time)
             ->pluck('task_id')->unique()->count();
 
+        $overduePayments = $user->payment_nudges_enabled !== false
+            ? $this->overduePayments($user, $today)
+            : [];
+
         return [
             'week' => [
                 'from' => $weekStart->toDateString(),
@@ -71,13 +76,51 @@ class UserBalanceService
             'nudges' => [
                 'no_moments' => $this->hasNoRecentMoment($user, $today),
                 'daily_limit_streak' => $this->hasDailyLimitStreak($user, $today),
-                'recurring_payments' => app(RecurringPaymentReminderService::class)->dueForUser($user, $today)->all(),
+                'recurring_payments' => $user->payment_nudges_enabled !== false
+                    ? app(RecurringPaymentReminderService::class)->dueForUser($user, $today)->all()
+                    : [],
+                'overdue_payments' => $overduePayments,
+                'weekly_digest' => $this->weeklyDigest($user, $today, $overduePayments),
             ],
             'thresholds' => [
                 'moment_days' => self::MOMENT_NUDGE_DAYS,
                 'daily_limit_streak_days' => self::DAILY_LIMIT_STREAK_DAYS,
                 'recurring_payment_days' => config('finance.recurring_reminder_days'),
             ],
+        ];
+    }
+
+    private function overduePayments(User $user, CarbonImmutable $today): array
+    {
+        return Payment::query()
+            ->where('status', 'due')
+            ->whereNotNull('date')
+            ->whereDate('date', '<=', $today->subWeek()->toDateString())
+            ->orderBy('date')
+            ->limit(5)
+            ->get(['id', 'client_id', 'label', 'amount', 'date'])
+            ->map(fn (Payment $payment) => [
+                'payment_id' => $payment->id,
+                'client_id' => $payment->client_id,
+                'label' => $payment->label,
+                'amount' => (float) $payment->amount,
+                'due_date' => $payment->date->toDateString(),
+            ])
+            ->all();
+    }
+
+    private function weeklyDigest(User $user, CarbonImmutable $today, array $overduePayments): ?array
+    {
+        if ($user->weekly_digest_enabled !== true || ! $today->isMonday()) {
+            return null;
+        }
+
+        return [
+            'pending_tasks' => Task::query()
+                ->whereHas('client')
+                ->where('status', '!=', TaskStatus::Done->value)
+                ->count(),
+            'overdue_payments' => count($overduePayments),
         ];
     }
 

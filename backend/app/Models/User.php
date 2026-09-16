@@ -32,6 +32,8 @@ class User extends Authenticatable
         'calendar_end_time',
         'max_daily_work_hours',
         'theme',
+        'payment_nudges_enabled',
+        'weekly_digest_enabled',
     ];
 
     /**
@@ -59,6 +61,8 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'max_daily_work_hours' => 'float',
             'onboarding_completed_at' => 'datetime',
+            'payment_nudges_enabled' => 'boolean',
+            'weekly_digest_enabled' => 'boolean',
         ];
     }
 

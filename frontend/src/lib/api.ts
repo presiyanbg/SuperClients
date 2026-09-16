@@ -249,7 +249,13 @@ export interface BalanceSummary {
     moments_count: number;
     time_dreamer_badges: number;
   };
-  nudges: { no_moments: boolean; daily_limit_streak: boolean; recurring_payments: Array<{ payment_id: string; client_id: string; task_id: string | null; label: string; amount: number; due_date: string }> };
+  nudges: {
+    no_moments: boolean;
+    daily_limit_streak: boolean;
+    recurring_payments: Array<{ payment_id: string; client_id: string; task_id: string | null; label: string; amount: number; due_date: string }>;
+    overdue_payments: Array<{ payment_id: string; client_id: string; label: string; amount: number; due_date: string }>;
+    weekly_digest: { pending_tasks: number; overdue_payments: number } | null;
+  };
   thresholds: { moment_days: number; daily_limit_streak_days: number; recurring_payment_days: number };
 }
 
@@ -1010,6 +1016,8 @@ export async function updateUser(payload: {
   calendar_end_time?: string;
   max_daily_work_hours?: number;
   theme?: string;
+  payment_nudges_enabled?: boolean;
+  weekly_digest_enabled?: boolean;
   current_password?: string;
   new_password?: string;
   new_password_confirmation?: string;

@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -63,5 +64,40 @@ class AdminPanelTest extends TestCase
 
         $this->postJson('/api/v1/login', ['email' => $user->email, 'password' => 'password-123'])->assertUnauthorized();
         $this->withToken($token)->getJson('/api/v1/user')->assertForbidden();
+    }
+
+    public function test_admin_reset_link_can_reset_the_recipient_password(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $account = User::factory()->create(['password' => 'OldPassword!123']);
+        $token = $admin->createToken('test')->plainTextToken;
+        $resetToken = null;
+
+        $this->withToken($token)
+            ->postJson('/api/admin/users/'.$account->id.'/reset-password')
+            ->assertStatus(202);
+
+        Notification::assertSentTo(
+            $account,
+            ResetPassword::class,
+            function (ResetPassword $notification) use (&$resetToken): bool {
+                $resetToken = $notification->token;
+
+                return true;
+            },
+        );
+
+        $this->postJson('/api/v1/reset-password', [
+            'email' => $account->email,
+            'token' => $resetToken,
+            'password' => 'NewPassword!123',
+            'password_confirmation' => 'NewPassword!123',
+        ])->assertOk();
+
+        $this->postJson('/api/v1/login', [
+            'email' => $account->email,
+            'password' => 'NewPassword!123',
+        ])->assertOk();
     }
 }

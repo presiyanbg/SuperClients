@@ -132,6 +132,12 @@ function NavList({
       })}
 
       <div className="mt-auto pt-4 border-t border-sidebar-border">
+        {user && !collapsed && (
+          <div className="mb-2 px-4 py-1 text-xs text-muted-foreground truncate">
+            {user.name}
+          </div>
+        )}
+
         <div className={cn("mb-2", collapsed ? "flex justify-center" : "px-3")}>
           <div className={collapsed ? "flex flex-col items-center gap-1" : "flex gap-1"}>
             <button
@@ -148,11 +154,6 @@ function NavList({
           </div>
         </div>
 
-        {user && !collapsed && (
-          <div className="mb-2 px-4 py-1 text-xs text-muted-foreground truncate">
-            {user.name}
-          </div>
-        )}
         <button
           type="button"
           onClick={handleLogout}

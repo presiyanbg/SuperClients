@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Enums\TaskStatus;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class Client extends Model
 {
@@ -57,6 +58,16 @@ class Client extends Model
             if (auth()->check()) {
                 $builder->where('user_id', auth()->id());
             }
+        });
+
+        static::forceDeleting(function (self $client) {
+            // Soft-deleting children leaves their foreign keys in place. Clear
+            // every client-owned record before removing the client row so an
+            // archived client can be permanently deleted on every database.
+            DB::table('notes')->where('client_id', $client->id)->delete();
+            DB::table('tasks_main')->where('client_id', $client->id)->delete();
+            DB::table('expenses')->where('client_id', $client->id)->delete();
+            DB::table('payments')->where('client_id', $client->id)->delete();
         });
 
         static::deleting(function ($client) {

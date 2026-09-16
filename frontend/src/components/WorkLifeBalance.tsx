@@ -152,6 +152,36 @@ export function BalanceNudges({ balance }: { balance: BalanceSummary }) {
           payment={payment}
         />
       ))}
+
+      {balance.nudges.overdue_payments.map((payment) => (
+        <OverduePaymentNudge
+          key={payment.payment_id}
+          payment={payment}
+        />
+      ))}
+
+      {balance.nudges.weekly_digest && (
+        <aside className="flex items-start gap-3 rounded-3xl bg-amber-soft/55 px-5 py-4 craft-shadow">
+          <Receipt className="mt-0.5 h-5 w-5 shrink-0" />
+
+          <p className="min-w-0 flex-1 text-sm font-medium">
+            Monday check-in: {balance.nudges.weekly_digest.pending_tasks} pending{" "}
+            {balance.nudges.weekly_digest.pending_tasks === 1
+              ? "task"
+              : "tasks"}{" "}
+            and {balance.nudges.weekly_digest.overdue_payments} payment
+            {balance.nudges.weekly_digest.overdue_payments === 1 ? "" : "s"}{" "}
+            overdue.
+          </p>
+
+          <Link
+            to="/tasks"
+            className="shrink-0 rounded-full bg-card px-3 py-1.5 text-xs font-bold"
+          >
+            Review work
+          </Link>
+        </aside>
+      )}
     </div>
   );
 }
@@ -175,6 +205,30 @@ function RecurringPaymentNudge({
         className="shrink-0 rounded-full bg-card px-3 py-1.5 text-xs font-bold"
       >
         Add payment
+      </Link>
+    </aside>
+  );
+}
+
+function OverduePaymentNudge({
+  payment,
+}: {
+  payment: BalanceSummary["nudges"]["overdue_payments"][number];
+}) {
+  return (
+    <aside className="flex items-start gap-3 rounded-3xl bg-amber-soft/55 px-5 py-4 craft-shadow">
+      <Receipt className="mt-0.5 h-5 w-5 shrink-0" />
+
+      <p className="min-w-0 flex-1 text-sm font-medium">
+        {payment.label} has been due for a week — follow up or log the payment.
+      </p>
+
+      <Link
+        to="/finances"
+        search={{ clientId: payment.client_id }}
+        className="shrink-0 rounded-full bg-card px-3 py-1.5 text-xs font-bold"
+      >
+        View payment
       </Link>
     </aside>
   );

@@ -228,7 +228,9 @@ function AdminPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => reset.mutate(account.id)}
-                        disabled={reset.isPending}
+                        disabled={
+                          reset.isPending && reset.variables === account.id
+                        }
                       >
                         Reset password
                       </Button>

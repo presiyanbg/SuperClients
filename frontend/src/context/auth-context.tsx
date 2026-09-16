@@ -26,6 +26,8 @@ export type User = {
   isActive: boolean;
   subscriptionStatus: string;
   theme: string;
+  paymentNudgesEnabled: boolean;
+  weeklyDigestEnabled: boolean;
   onboardingCompletedAt: string | null;
 };
 

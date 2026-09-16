@@ -6,6 +6,7 @@ use App\Enums\TaskStatus;
 use App\Models\Client;
 use App\Models\Moment;
 use App\Models\Note;
+use App\Models\Payment;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -112,5 +113,43 @@ class BalanceTest extends TestCase
         $this->getJson('/api/v1/balance')
             ->assertOk()
             ->assertJsonPath('data.week.task_hours', 1);
+    }
+
+    public function test_gentle_reminder_preferences_control_overdue_payment_nudges_and_the_monday_digest(): void
+    {
+        CarbonImmutable::setTestNow('2026-09-14 12:00:00'); // Monday
+        $user = User::factory()->create([
+            'payment_nudges_enabled' => true,
+            'weekly_digest_enabled' => true,
+        ]);
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        Task::factory()->create(['client_id' => $client->id, 'status' => TaskStatus::InProgress]);
+        Payment::create([
+            'user_id' => $user->id,
+            'client_id' => $client->id,
+            'label' => 'Overdue invoice',
+            'amount' => 100,
+            'date' => '2026-09-07',
+            'status' => 'due',
+        ]);
+
+        $this->getJson('/api/v1/balance')
+            ->assertOk()
+            ->assertJsonPath('data.nudges.overdue_payments.0.label', 'Overdue invoice')
+            ->assertJsonPath('data.nudges.weekly_digest.pending_tasks', 1)
+            ->assertJsonPath('data.nudges.weekly_digest.overdue_payments', 1);
+
+        $this->putJson('/api/v1/user', [
+            'payment_nudges_enabled' => false,
+            'weekly_digest_enabled' => false,
+        ])->assertOk()
+            ->assertJsonPath('paymentNudgesEnabled', false)
+            ->assertJsonPath('weeklyDigestEnabled', false);
+
+        $this->getJson('/api/v1/balance')
+            ->assertOk()
+            ->assertJsonPath('data.nudges.overdue_payments', [])
+            ->assertJsonPath('data.nudges.weekly_digest', null);
     }
 }
