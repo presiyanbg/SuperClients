@@ -75,6 +75,19 @@ class AuthController extends Controller
         return response()->json(['message' => __($status)]);
     }
 
+    public function requestPasswordReset(Request $request)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        PasswordBroker::sendResetLink($data);
+
+        return response()->json([
+            'message' => 'If an account exists for that email address, we sent a password reset link.',
+        ], 202);
+    }
+
     public function user(Request $request)
     {
         return response()->json((new UserResource($request->user()))->resolve());

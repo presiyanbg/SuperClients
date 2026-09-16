@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { useAuth } from "@/context/auth-context";
+import { api } from "@/lib/api";
 import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +41,7 @@ function AuthPage() {
   const [mode, setMode] = useState<"login" | "register">(initialMode);
 
   const [loading, setLoading] = useState(false);
+  const [requestingReset, setRequestingReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
@@ -63,6 +66,32 @@ function AuthPage() {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const requestPasswordReset = async () => {
+    if (!email) {
+      setError("Enter your email address first.");
+      return;
+    }
+
+    setError(null);
+    setRequestingReset(true);
+
+    try {
+      const response = await api.post<{ message: string }>(
+        "/v1/forgot-password",
+        {
+          email,
+        },
+      );
+      toast.success(response.message);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Unable to request a reset link.",
+      );
+    } finally {
+      setRequestingReset(false);
     }
   };
 
@@ -173,6 +202,17 @@ function AuthPage() {
                 >
                   {loading ? "Signing in…" : "Sign in"}
                 </Button>
+
+                <button
+                  type="button"
+                  disabled={requestingReset}
+                  onClick={requestPasswordReset}
+                  className="w-full text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {requestingReset
+                    ? "Sending reset link…"
+                    : "Forgot your password?"}
+                </button>
 
                 <OauthButtons />
               </form>

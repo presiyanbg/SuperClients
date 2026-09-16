@@ -56,6 +56,29 @@ test("password reset rejects invalid credentials and does not submit without its
   await expect(page.getByText("The reset token is invalid.").first()).toBeVisible();
 });
 
+test("sign-in can request a password reset link", async ({ page }) => {
+  await page.goto("/auth");
+  await page.evaluate(() => localStorage.removeItem("api_token"));
+  await page.route("**/api/v1/forgot-password", (route) =>
+    route.fulfill({
+      status: 202,
+      contentType: "application/json",
+      body: JSON.stringify({
+        message:
+          "If an account exists for that email address, we sent a password reset link.",
+      }),
+    }),
+  );
+
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByRole("button", { name: "Forgot your password?" }).click();
+  await expect(
+    page.getByText(
+      "If an account exists for that email address, we sent a password reset link.",
+    ),
+  ).toBeVisible();
+});
+
 test("dashboard exposes seeded summaries, due work, and detail navigation", async ({
   page,
 }) => {

@@ -120,6 +120,7 @@ async function request(
   const publicPaths = new Set([
     "/v1/login",
     "/v1/register",
+    "/v1/forgot-password",
     "/v1/client-errors",
   ]);
   if (

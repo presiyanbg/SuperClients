@@ -61,6 +61,7 @@ Route::get('report-screenshots/{report}', [ReportController::class, 'screenshot'
 Route::prefix('v1')->middleware(['api', AllowFrontendCors::class])->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:3,1');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+    Route::post('forgot-password', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:3,1');
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1');
     Route::post('client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:30,1');
 });

@@ -100,4 +100,20 @@ class AdminPanelTest extends TestCase
             'password' => 'NewPassword!123',
         ])->assertOk();
     }
+
+    public function test_user_can_request_their_own_password_reset_link(): void
+    {
+        Notification::fake();
+        $account = User::factory()->create(['email' => 'reset@example.test']);
+
+        $this->postJson('/api/v1/forgot-password', ['email' => $account->email])
+            ->assertStatus(202)
+            ->assertJsonPath('message', 'If an account exists for that email address, we sent a password reset link.');
+
+        Notification::assertSentTo($account, ResetPassword::class);
+
+        $this->postJson('/api/v1/forgot-password', ['email' => 'missing@example.test'])
+            ->assertStatus(202)
+            ->assertJsonPath('message', 'If an account exists for that email address, we sent a password reset link.');
+    }
 }

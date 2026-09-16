@@ -4,10 +4,10 @@ Review and approve items individually before implementation. This list reflects 
 
 ## High
 
-- [ ] Fix updates for expenses that have no task
+- [x] Fix updates for expenses that have no task
   `UpdateExpenseRequest::authorize()` dereferences `$expense->task->client`, even though `task_id` is nullable in the expense schema and store request. Updating a client-only expense can fail before validation; authorize against `Expense::user_id` (and add coverage) in `backend/app/Http/Requests/UpdateExpenseRequest.php`.
 
-- [ ] Add a self-service password-reset request flow
+- [x] Add a self-service password-reset request flow
   The public API and `/reset-password` page only complete a reset with an existing token. Reset-link dispatch exists only in the admin controller, so non-admin users have no implemented way to obtain the token; add a throttled public request endpoint and sign-in UI in `backend/routes/api.php`, `AuthController`, and `frontend/src/routes/auth.tsx`.
 
 ## Medium

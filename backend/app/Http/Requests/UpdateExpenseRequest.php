@@ -11,7 +11,8 @@ class UpdateExpenseRequest extends FormRequest
     public function authorize(): bool
     {
         $expense = $this->route('expense');
-        return $this->user() && $expense && $this->user()->id === optional($expense->task->client)->user_id;
+
+        return $this->user() && $expense && $this->user()->id === $expense->user_id;
     }
 
     public function rules(): array

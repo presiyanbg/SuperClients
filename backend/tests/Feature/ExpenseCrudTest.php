@@ -46,4 +46,25 @@ class ExpenseCrudTest extends TestCase
         $this->deleteJson('/api/v1/expenses/' . $expenseId)->assertNoContent();
         $this->assertSoftDeleted('expenses', ['id' => $expenseId]);
     }
+
+    public function test_owner_can_update_an_expense_without_a_task(): void
+    {
+        $this->seed(StatusLookupSeeder::class);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+
+        $expense = $this->postJson('/api/v1/expenses', [
+            'client_id' => $client->id,
+            'label' => 'Subscription',
+            'amount' => 12.50,
+            'date' => '2026-09-08',
+            'category' => 'materials',
+        ])->assertCreated();
+
+        $this->patchJson('/api/v1/expenses/'.$expense->json('data.id'), [
+            'label' => 'Updated subscription',
+        ])->assertOk()->assertJsonPath('data.label', 'Updated subscription');
+    }
 }
