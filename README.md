@@ -7,31 +7,69 @@ part of planning through its Moments calendar.
 
 ## Features
 
+### Authentication & Accounts
+
+- Password registration, sign-in, token logout, and token-based password-reset completion.
+- Google, Apple, and Yahoo OAuth sign-in, plus linked-provider management for signed-in users.
+- Account profile, password, workday, theme, reminder, and onboarding-completion settings.
+
 ### Client Management
 
-- Custom client statuses with a 50-color picker and a distinct color per client.
-- Centralized notes and client context.
+- Tenant-scoped client CRUD with name, contact details, about text, status, and a persisted client color.
+- User-defined client statuses and client detail views with recent payments and expenses.
+- Client-level Time Dreamer indicators derived from completed-task time reflections.
 
 ### Task Management
 
-- Custom task priorities and bulk creation with spread-out due dates.
-- Smart time suggestions based on a client's task history.
-- Time Dreamer badges and lightweight estimated-versus-actual time statistics.
+- Tenant-scoped task CRUD with client, priority, status, description, scheduled date, due date, time, and duration.
+- User-defined task priorities and bulk task groups with optional weekday-spread due dates.
+- Unassigned-task queue, scheduled-task updates, completion timestamps, and daily overwork warnings.
+- Server-side prevention of overlapping scheduled tasks and Moments.
 
 ### Calendar & Work-Life Balance
 
-- Calendar scheduling for client work.
-- Moments for rest, meditation, exercise, and other personal time, with time-limit awareness.
+- Week and month calendar views for scheduled tasks, unassigned tasks, and personal Moments.
+- Pointer, touch, and pen interactions for moving and resizing calendar items.
+- Personal Moment CRUD for protected non-work time.
+- Weekly workload and Moment totals, monthly time-reflection recap, and in-app balance nudges.
 
-### Finances & Statistics
+### Notebook & Reflections
 
-- Client-linked payment and expense tracking.
-- Simple yearly statistics covering clients, tasks, income, expenses, and net revenue.
+- Paginated Notebook of immutable client and task notes.
+- Task-completion time reflections with planned versus actual time and under/on/over classification.
 
-### Settings, Accessibility & Support
+### Finances
 
-- Light/dark color themes plus high-contrast and large-text accessibility modes.
-- Built-in bug reporting with optional screenshots and report updates.
+- Client- and optionally task-linked payment and expense CRUD with due/paid state tracking.
+- User-defined expense categories, monthly/category/client filters, pagination, and finance totals.
+- Payment and expense CSV exports.
+- Recurring payment definitions with weekly, biweekly, or monthly reminder calculations.
+
+### Archive
+
+- Reversible archive for clients, tasks, expenses, and payments, with archived-record filtering and detail previews.
+- Client archive and restore cascades to its active tasks, expenses, and payments.
+- Permanent deletion of archived records.
+
+### Dashboards & Statistics
+
+- Dashboard cards for current client, task, payment, expense, and revenue figures.
+- Yearly tenant-scoped client, task, payment, expense, revenue, and monthly financial statistics.
+
+### Settings & Accessibility
+
+- Persisted color themes, device-local high-contrast and large-text modes, and quick theme switching.
+- Configurable calendar start/end hours, maximum daily work-hours alert, payment nudges, and weekly digest preference.
+
+### Support, Observability & Administration
+
+- Problem reports with optional PNG/JPEG screenshots, user/admin replies, unread notifications, and Reverb updates.
+- Browser/API/runtime error capture with an admin error log.
+- Admin user search and pagination, per-user statistics, password-reset email dispatch, suspension/reactivation, finance summaries, and report management.
+
+### Onboarding
+
+- Restartable, persisted onboarding tour that advances from successful client, task, calendar, Moment, reflection, payment, and expense actions.
 
 Tech stack
 - Backend: PHP (Laravel)

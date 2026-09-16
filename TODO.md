@@ -1,50 +1,39 @@
-# TODO - SuperClients Platform
+# TODO — Audit Findings
 
-## Phase 1: Backend Implementation
+Review and approve items individually before implementation. This list reflects the codebase audit on 2026-09-16.
 
-### Authentication & User Scoping
-- [x] Verify Sanctum authentication for login, registration, and session/token management.
-- [ ] Ensure strict user scoping across all models and resources (Clients, Tasks, Payments, Expenses, Statuses).
+## High
 
-### Status Management (CRUD for all Status Entities)
-- [x] **Client Statuses**: Create CRUD API endpoints (`/api/v1/client-statuses`) with validation and user-scoping/defaults.
-- [x] **Task Work Statuses**: Create CRUD API endpoints (`/api/v1/task-work-statuses`).
-- [x] **Task Payment Statuses**: Create CRUD API endpoints (`/api/v1/task-payment-statuses`).
-- [x] **Expense Statuses**: Create CRUD API endpoints (`/api/v1/expense-statuses`).
-- [ ] **Payment Statuses**: Create CRUD API endpoints (`/api/v1/payment-statuses`).
+- [ ] Fix updates for expenses that have no task
+  `UpdateExpenseRequest::authorize()` dereferences `$expense->task->client`, even though `task_id` is nullable in the expense schema and store request. Updating a client-only expense can fail before validation; authorize against `Expense::user_id` (and add coverage) in `backend/app/Http/Requests/UpdateExpenseRequest.php`.
 
-### Client Management & Archiving
-- [x] **Client CRUD**: Implement full CRUD (`/api/v1/clients`).
-- [x] **Archiving / Soft Deletes**: Ensure client soft deletion archives clients and their sub-resources, with filter support (`?archived=true`) and restore capabilities.
+- [ ] Add a self-service password-reset request flow
+  The public API and `/reset-password` page only complete a reset with an existing token. Reset-link dispatch exists only in the admin controller, so non-admin users have no implemented way to obtain the token; add a throttled public request endpoint and sign-in UI in `backend/routes/api.php`, `AuthController`, and `frontend/src/routes/auth.tsx`.
 
-### Payments Management
-- [x] **Payment Database & Model**: Create `Payment` migration, `Payment` Eloquent model, and relationship bindings with `Client` and `Task`.
-- [x] **Payment CRUD**: Create `PaymentController`, `StorePaymentRequest`, `UpdatePaymentRequest`, and `PaymentResource` (`/api/v1/payments`).
+## Medium
 
-### Expenses Management
-- [x] **Expense CRUD**: Verify and complete full CRUD (`/api/v1/expenses`) linked to `Client`, `Task`, and `ExpenseStatus`.
+- [ ] Remove or finish orphaned status implementations
+  `ExpenseStatusController` and `TaskWorkStatusController`, their requests, models, and migrations exist, but neither resource is registered in `backend/routes/api.php` and neither is consumed by the frontend. Decide whether to expose and wire them or remove the unused persistence/API code.
 
-### Tasks & Weekly Calendar Backend API
-- [x] **Task Schema & Model Updates**: Update `Task` model and migration to store date, `start_time`, `end_time` (or time slot), and unassigned status for week planning.
-- [x] **Task CRUD**: Implement/complete full CRUD (`/api/v1/tasks`).
-- [x] **Weekly Calendar Query API**: Support fetching tasks by selected week date range (`/api/v1/tasks?week={YYYY-WW}` or `start_date`/`end_date` query params), returning:
-  - **Timed/Scheduled tasks (Row 1)**: Tasks allocated to specific time slots (e.g., Mon 08:00 - 10:00).
-  - **Unassigned weekly tasks (Row 2)**: Tasks assigned to the selected week but not yet allocated to specific time slots.
+- [ ] Consolidate the duplicated API surface
+  `backend/routes/api.php` registers most protected resources twice: under `/api/v1/*` and as unversioned compatibility routes. This doubles the route surface and test/security-review burden; define a deprecation plan or document and test the legacy contract explicitly.
 
----
+- [ ] Paginate high-cardinality client and task reads
+  `ClientController::index()` and the default `TaskController::index()` load every tenant record, while the UI contexts fetch them at application scope. Add pagination or bounded query paths before large accounts make dashboard, client, and task navigation slow.
 
-## Phase 2: Frontend Implementation (Upcoming)
-- [x] Authentication UI & login/register flows.
-- [x] Client list & management views (active and archived views).
-- [x] Payments & Expenses management views.
-- [x] Statuses management views (create, update, delete statuses for all entities).
-- [x] Weekly Calendar View for Tasks:
-  - **Row 1**: Weekly time grid showing scheduled task blocks (e.g. 08:00 - 10:00).
-  - **Row 2**: Unassigned weekly tasks tray for tasks due in the selected week.
+- [ ] Make recurring-reminder delivery match its scheduling claim
+  The scheduled `payments:check-recurring-reminders` command only counts due reminders; it does not persist, notify, or deliver them. Either make the feature explicitly dashboard-only or implement a delivery channel in `backend/app/Console/Commands/CheckRecurringPaymentReminders.php` and `RecurringPaymentReminderService.php`.
 
----
+- [ ] Add request validation for calendar list ranges
+  `TaskController::calendar()` and `MomentController::index()` parse or use `from`/`to` query parameters without FormRequest validation. Invalid or inverted ranges can produce inconsistent errors; centralize date/range validation and test the invalid cases.
 
-## Phase 3: Frontend & Backend Wiring (Upcoming)
-- [x] Connect client CRUD & archive workflows to API.
-- [x] Connect tasks & weekly calendar drag/reschedule to backend endpoints.
-- [x] Connect payments, expenses, and custom statuses to API.
+## Low
+
+- [ ] Add test coverage for inactive OAuth accounts
+  Password login rejects suspended users, but OAuth callback issuance does not check `is_active` before creating a token in `OauthController::callback()`. Protected requests are subsequently blocked by middleware, but rejecting the callback earlier gives a clearer and more consistent account state.
+
+- [ ] Remove or complete legacy authentication pages
+  `/auth` is the current tabbed sign-in/register UI, while separate `/login` and `/register` pages remain routed and used by tests. Choose one supported flow and redirect or remove the other routes to avoid duplicated authentication UI and coverage.
+
+- [ ] Add a frontend error-reporting test for finance exports
+  `frontend/src/routes/finances.tsx` uses direct `fetch()` for CSV export instead of the shared API client, so its failures bypass shared telemetry and notification behavior. Route exports through the common error path or add explicit equivalent reporting and coverage.
