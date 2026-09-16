@@ -50,3 +50,22 @@ test("second user cannot see owner financial records", async ({ page }) => {
   );
   expect([403, 404]).toContain(response.status());
 });
+
+test("finance export failures are reported through the shared API client", async ({
+  page,
+}) => {
+  await page.goto("/finances");
+  await page.route("**/api/v1/payments/export?*", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Could not export finances." }),
+    }),
+  );
+  const reported = page.waitForRequest("**/api/v1/client-errors");
+
+  await page.getByRole("button", { name: "Export payments" }).click();
+
+  await reported;
+  await expect(page.getByText("Could not export finances.").first()).toBeVisible();
+});

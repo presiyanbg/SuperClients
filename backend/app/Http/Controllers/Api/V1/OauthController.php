@@ -65,6 +65,9 @@ class OauthController extends Controller
             if (! $user) {
                 return $this->frontendRedirect('error=oauth_link_expired');
             }
+            if ($user->is_active === false) {
+                return $this->frontendRedirect('error=account_inactive');
+            }
             $this->linkProvider($user, $provider, $providerUserId, $socialiteUser);
 
             return $this->frontendRedirect('linked='.rawurlencode($provider));
@@ -77,10 +80,16 @@ class OauthController extends Controller
 
         if ($identity) {
             $user = $identity->user;
+            if (! $user || $user->is_active === false) {
+                return $this->frontendRedirect('error=account_inactive');
+            }
             $this->updateProvider($identity, $socialiteUser);
         } else {
             $email = $socialiteUser->getEmail();
             $user = $email ? User::where('email', $email)->first() : null;
+            if ($user && $user->is_active === false) {
+                return $this->frontendRedirect('error=account_inactive');
+            }
             $user ??= User::create([
                 'name' => $socialiteUser->getName() ?: ($email ? Str::before($email, '@') : $provider.' user'),
                 'email' => $email ?: $provider.'-'.$providerUserId.'@oauth.invalid',

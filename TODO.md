@@ -29,11 +29,11 @@ Review and approve items individually before implementation. This list reflects 
 
 ## Low
 
-- [ ] Add test coverage for inactive OAuth accounts
+- [x] Add test coverage for inactive OAuth accounts
   Password login rejects suspended users, but OAuth callback issuance does not check `is_active` before creating a token in `OauthController::callback()`. Protected requests are subsequently blocked by middleware, but rejecting the callback earlier gives a clearer and more consistent account state.
 
-- [ ] Remove or complete legacy authentication pages
+- [x] Remove or complete legacy authentication pages
   `/auth` is the current tabbed sign-in/register UI, while separate `/login` and `/register` pages remain routed and used by tests. Choose one supported flow and redirect or remove the other routes to avoid duplicated authentication UI and coverage.
 
-- [ ] Add a frontend error-reporting test for finance exports
+- [x] Add a frontend error-reporting test for finance exports
   `frontend/src/routes/finances.tsx` uses direct `fetch()` for CSV export instead of the shared API client, so its failures bypass shared telemetry and notification behavior. Route exports through the common error path or add explicit equivalent reporting and coverage.

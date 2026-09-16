@@ -73,6 +73,25 @@ class OauthTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_inactive_account_cannot_complete_an_oauth_login(): void
+    {
+        $user = User::factory()->create(['email' => 'inactive@example.test', 'is_active' => false]);
+        OauthProvider::create([
+            'id' => (string) str()->uuid(),
+            'user_id' => $user->id,
+            'provider' => 'google',
+            'provider_id' => 'inactive-google-id',
+            'provider_user_id' => 'inactive-google-id',
+        ]);
+        Cache::put('oauth-state:inactive', ['intent' => 'login'], now()->addMinutes(10));
+        $this->fakeProvider('google', 'inactive-google-id', $user->email);
+
+        $this->get('/api/auth/google/callback?state=inactive')
+            ->assertRedirectContains('/oauth/callback#error=account_inactive');
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
     private function fakeProvider(string $provider, string $id, string $email): void
     {
         $driver = \Mockery::mock();

@@ -10,12 +10,13 @@ test("registration validates, creates an account, and starts each OAuth flow loc
   page,
 }) => {
   await page.goto("/register");
+  await expect(page).toHaveURL(/\/auth\?mode=register$/);
   await page.getByRole("button", { name: "Create account" }).click();
   expect(
-    await page.getByLabel("Name").evaluate((input) => input.validity.valueMissing),
+    await page.getByLabel("Full name").evaluate((input) => input.validity.valueMissing),
   ).toBe(true);
 
-  await page.getByLabel("Name").fill("Registered E2E User");
+  await page.getByLabel("Full name").fill("Registered E2E User");
   await page.getByLabel("Email").fill("registered.e2e@stickly.test");
   await page.getByLabel("Password", { exact: true }).fill(owner.password);
   await page.getByLabel("Confirm password").fill(owner.password);
@@ -34,6 +35,14 @@ test("registration validates, creates an account, and starts each OAuth flow loc
     await request;
     await page.unroute(`**/api/auth/${provider.toLowerCase()}/redirect`);
   }
+});
+
+test("legacy auth URLs redirect to the tabbed auth screen", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/auth\?mode=login$/);
+
+  await page.goto("/register");
+  await expect(page).toHaveURL(/\/auth\?mode=register$/);
 });
 
 test("password reset rejects invalid credentials and does not submit without its token", async ({

@@ -29,7 +29,7 @@ import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchExpensesPage, fetchPaymentsPage } from "@/lib/api";
+import { api, fetchExpensesPage, fetchPaymentsPage } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/finances")({
@@ -224,10 +224,14 @@ function FinancesPage() {
     if (clientFilter) params.set("client_id", clientFilter);
     if (categoryFilter) params.set("category", categoryFilter);
     params.set("type", type);
-    const token = localStorage.getItem("api_token");
-    const response = await fetch(`/api/v1/payments/export?${params}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!response.ok) throw new Error("Could not export finances.");
-    const url = URL.createObjectURL(await response.blob());
+    let blob: Blob;
+    try {
+      blob = await api.getBlob(`/v1/payments/export?${params}`);
+    } catch {
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = `stickly-finances-${start}-to-${end}.csv`;

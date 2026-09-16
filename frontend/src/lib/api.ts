@@ -103,6 +103,7 @@ async function request(
   path: string,
   body?: unknown,
   reportFailures = true,
+  responseType: "json" | "blob" = "json",
 ) {
   // Prefer explicit API base from env for dev/prod, fallback to same-origin relative path.
   const apiBase = (import.meta.env.VITE_API_BASE as string) || "";
@@ -153,6 +154,10 @@ async function request(
       reportClientError(error);
     }
     throw error;
+  }
+
+  if (responseType === "blob" && res.ok) {
+    return await res.blob();
   }
 
   const text = await res.text();
@@ -206,8 +211,13 @@ function get(path: string) {
   return requestPromise;
 }
 
+async function getBlob(path: string): Promise<Blob> {
+  return await request("GET", path, undefined, true, "blob") as Blob;
+}
+
 export const api = {
   get,
+  getBlob,
   post: (path: string, body?: unknown) => request("POST", path, body),
   put: (path: string, body?: unknown) => request("PUT", path, body),
   patch: (path: string, body?: unknown) => request("PATCH", path, body),
