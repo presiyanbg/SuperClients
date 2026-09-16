@@ -9,6 +9,7 @@ export function TimeWheelPicker({
   className,
   testId,
   optionValue = String,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -17,6 +18,7 @@ export function TimeWheelPicker({
   className?: string;
   testId?: string;
   optionValue?: (option: number) => string;
+  disabled?: boolean;
 }) {
   return (
     <select
@@ -24,6 +26,7 @@ export function TimeWheelPicker({
       className={cn("h-10 min-h-10 py-0", className)}
       value={value}
       onChange={(event) => onChange(event.target.value)}
+      disabled={disabled}
     >
       {allowUnassigned && <option value="">Unassigned</option>}
       {!allowUnassigned && (

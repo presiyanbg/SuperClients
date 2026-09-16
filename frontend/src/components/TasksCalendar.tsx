@@ -121,6 +121,7 @@ export function TasksCalendar({
   onMoveMoment,
   onResize,
   onResizeMoment,
+  onEmptySlot,
   onScroll,
   startHour = 8,
   endHour = 17,
@@ -153,6 +154,7 @@ export function TasksCalendar({
     hour: number,
     duration: number,
   ) => void;
+  onEmptySlot?: (date: string, hour: number) => void;
   onScroll?: () => void;
   startHour?: number;
   endHour?: number;
@@ -710,26 +712,25 @@ export function TasksCalendar({
                     return (
                       <div
                         key={hour}
-                        aria-hidden
                         className="flex flex-col overflow-hidden rounded-2xl bg-muted/45"
                         style={{ height: rowHeights[hour - firstHour] }}
                       >
-                        <span
-                          className={cn(
-                            "h-1/2 rounded-t-2xl border-b border-card/50",
-                            over?.date === day.date &&
-                              over.hour === hour &&
-                              "bg-primary/25 ring-2 ring-inset ring-primary/40",
-                          )}
-                        />
-                        <span
-                          className={cn(
-                            "h-1/2 rounded-b-2xl",
-                            over?.date === day.date &&
-                              over.hour === hour + 0.5 &&
-                              "bg-primary/25 ring-2 ring-inset ring-primary/40",
-                          )}
-                        />
+                        {[hour, hour + 0.5].map((slotHour, index) => (
+                          <button
+                            key={slotHour}
+                            type="button"
+                            aria-label={`Add an item on ${day.label} at ${formatHour(slotHour)}`}
+                            onClick={() => onEmptySlot?.(day.date, slotHour)}
+                            className={cn(
+                              "h-1/2 w-full bg-transparent text-left transition-colors hover:bg-primary/20 focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50",
+                              index === 0 && "rounded-t-2xl border-b border-card/50",
+                              index === 1 && "rounded-b-2xl",
+                              over?.date === day.date &&
+                                over.hour === slotHour &&
+                                "bg-primary/25 ring-2 ring-inset ring-primary/40",
+                            )}
+                          />
+                        ))}
                       </div>
                     );
                   })}

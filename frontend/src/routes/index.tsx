@@ -118,6 +118,7 @@ function LandingPage() {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               to="/auth"
+              search={{ mode: "register" }}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-base font-semibold text-primary-foreground transition-all hover:bg-primary/90 hover:craft-shadow-lift"
             >
               Get started

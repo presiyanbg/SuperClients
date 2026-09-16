@@ -10,6 +10,9 @@ import { GooglyEyes } from "@/components/GooglyEyes";
 import { OauthButtons } from "@/components/OauthButtons";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    mode: search.mode === "register" ? "register" : "login",
+  }),
   head: () => ({
     meta: [
       { title: "Login — Stickly" },
@@ -30,9 +33,10 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate({ from: "/auth" });
+  const { mode: initialMode } = Route.useSearch();
   const { login, register } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("landing page communicates the product and links to registration", async ({
+test("landing page communicates the product and opens registration", async ({
   page,
 }) => {
   await page.goto("/");
@@ -31,7 +31,13 @@ test("landing page communicates the product and links to registration", async ({
   ]);
   await expect(page.getByRole("link", { name: "Get started" })).toHaveAttribute(
     "href",
-    "/auth",
+    "/auth?mode=register",
+  );
+
+  await page.getByRole("link", { name: "Get started" }).click();
+  await expect(page.getByRole("tab", { name: "Register" })).toHaveAttribute(
+    "data-state",
+    "active",
   );
 });
 

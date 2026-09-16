@@ -108,7 +108,7 @@ type TasksContextValue = {
     duration: number,
   ) => Promise<void>;
   addTask: (
-    task: Omit<Task, "id" | "number"> & { number: number },
+    task: Omit<Task, "id" | "number">,
   ) => Promise<void>;
   addTaskGroup: (
     task: Omit<Task, "id" | "number"> & {
@@ -502,11 +502,10 @@ export function TasksProvider({
   };
 
   const addTask = async (
-    taskData: Omit<Task, "id" | "number"> & { number: number },
+    taskData: Omit<Task, "id" | "number">,
   ) => {
     const created = await createTask({
       client_id: taskData.clientId,
-      number: taskData.number,
       title: taskData.title,
       info: taskData.info,
       status: taskData.status as "not_started" | "in_progress" | "done",

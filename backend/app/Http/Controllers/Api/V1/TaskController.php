@@ -166,6 +166,7 @@ class TaskController extends Controller
         $data = $request->validated();
         $data['due_date'] ??= $data['scheduled_date'];
         $data['task_priority_id'] ??= $this->defaultPriorityId();
+        $data['number'] ??= ((int) Task::where('client_id', $data['client_id'])->max('number')) + 1;
         $task = Task::create($data);
         $this->setOverworkWarning($task, $request->user());
 

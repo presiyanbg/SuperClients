@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CalendarScheduleConflict;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreMomentRequest extends FormRequest
 {
@@ -20,5 +22,23 @@ class StoreMomentRequest extends FormRequest
             'hour' => ['required', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
             'duration' => ['nullable', 'numeric', 'min:0.5', 'multiple_of:0.5'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            if (CalendarScheduleConflict::exists(
+                $this->user(),
+                $this->input('scheduled_date'),
+                (float) $this->input('hour'),
+                (float) ($this->input('duration') ?? 1),
+            )) {
+                $validator->errors()->add('hour', CalendarScheduleConflict::MESSAGE);
+            }
+        });
     }
 }

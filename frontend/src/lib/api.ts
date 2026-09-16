@@ -743,7 +743,7 @@ export async function fetchUnassignedTasks(page: number) {
 
 export async function createTask(payload: {
   client_id: string;
-  number: number;
+  number?: number;
   title: string;
   info?: string;
   status?: "not_started" | "in_progress" | "done";

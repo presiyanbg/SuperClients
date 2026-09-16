@@ -39,6 +39,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -105,7 +106,15 @@ function TasksPage() {
   const [completionTask, setCompletionTask] = useState<Task | null>(null);
   const [detailMoment, setDetailMoment] = useState<Moment | null>(null);
   const [overworkBlocked, setOverworkBlocked] = useState(false);
+  const [newEntrySlot, setNewEntrySlot] = useState<{
+    date: string;
+    hour: number;
+  } | null>(null);
+  const [newEntryType, setNewEntryType] = useState<"task" | "moment" | null>(
+    null,
+  );
   const draggedUnassignedTaskRef = useRef<string | null>(null);
+  const choosingNewEntryRef = useRef(false);
   const weekStart = getCurrentWeekStart(
     new Date(`${selectedWeekStart}T12:00:00`),
   );
@@ -428,9 +437,10 @@ function TasksPage() {
             queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
           ]),
         )
-        .catch(() => {
+        .catch((error) => {
           updateCalendarMoments(() => previousMoments);
           toast.error("Couldn’t save the moment. It has been restored.");
+          throw error;
         });
       return;
     }
@@ -469,11 +479,12 @@ function TasksPage() {
           queryClient.invalidateQueries({ queryKey: queryKeys.balance }),
         ]);
       })
-      .catch(() => {
+      .catch((error) => {
         updateCalendarMoments((current) =>
           current.filter((item) => item.id !== temporaryMoment.id),
         );
         toast.error("Couldn’t add the moment. It has been removed.");
+        throw error;
       });
   };
 
@@ -688,6 +699,7 @@ function TasksPage() {
                 onMoveMoment={moveMoment}
                 onResize={resize}
                 onResizeMoment={resizeMoment}
+                onEmptySlot={(date, hour) => setNewEntrySlot({ date, hour })}
                 onScroll={() => setIsExpanded(true)}
                 startHour={calendarStartHour}
                 endHour={calendarEndHour}
@@ -846,6 +858,83 @@ function TasksPage() {
           trigger={<span className="hidden" />}
           onMomentChange={saveMoment}
           onMomentRemove={removeMoment}
+        />
+      )}
+      <AlertDialog
+        open={newEntrySlot !== null && newEntryType === null}
+        onOpenChange={(open) => {
+          if (!open && !choosingNewEntryRef.current) setNewEntrySlot(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Add to this time
+            </AlertDialogTitle>
+
+            <AlertDialogDescription>
+              Choose what you want to schedule for this date and time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              Cancel
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              onClick={() => {
+                choosingNewEntryRef.current = true;
+                setNewEntryType("moment");
+              }}
+            >
+              Add moment
+            </AlertDialogAction>
+
+            <AlertDialogAction
+              onClick={() => {
+                choosingNewEntryRef.current = true;
+                setNewEntryType("task");
+              }}
+            >
+              Add task
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {newEntrySlot && newEntryType === "task" && (
+        <AddTaskDialog
+          initialOpen
+          initialScheduledDate={newEntrySlot.date}
+          initialHour={newEntrySlot.hour}
+          initialStatus="in_progress"
+          trigger={<span className="hidden" />}
+          onOpenChange={(open) => {
+            if (!open) {
+              choosingNewEntryRef.current = false;
+              setNewEntrySlot(null);
+              setNewEntryType(null);
+            }
+          }}
+          onTaskAdded={refreshCalendar}
+        />
+      )}
+
+      {newEntrySlot && newEntryType === "moment" && (
+        <AddMomentDialog
+          initialOpen
+          initialScheduledDate={newEntrySlot.date}
+          initialHour={newEntrySlot.hour}
+          trigger={<span className="hidden" />}
+          onMomentChange={saveMoment}
+          onOpenChange={(open) => {
+            if (!open) {
+              choosingNewEntryRef.current = false;
+              setNewEntrySlot(null);
+              setNewEntryType(null);
+            }
+          }}
         />
       )}
       <AlertDialog

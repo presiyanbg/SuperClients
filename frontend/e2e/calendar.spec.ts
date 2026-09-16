@@ -21,6 +21,40 @@ test("calendar renders seeded task and moment in the current work week", async (
   await expect(page.getByText("Seeded Medication")).toBeVisible();
 });
 
+test("an empty calendar slot lets the user choose a prefilled task or moment", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+  await page.getByRole("tab", { name: "Week" }).click();
+
+  await page
+    .getByRole("button", { name: /Add an item on .* at 8:30 AM/ })
+    .first()
+    .click();
+  await expect(page.getByText("Add to this time")).toBeVisible();
+
+  await page.getByRole("button", { name: "Add task" }).click();
+  await expect(page.getByTestId("task-form")).toBeVisible();
+  await expect(page.getByText("Task number")).toHaveCount(0);
+  await expect(page.getByLabel("Start time")).toHaveValue("8.5");
+  await expect(page.getByLabel("Work status")).toHaveValue("in_progress");
+});
+
+test("multiple tasks cannot be assigned a shared calendar slot", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+  await page.getByTestId("task-create-button").click();
+
+  await page.getByLabel("Quantity").fill("2");
+  await expect(page.getByLabel("Start time")).toBeDisabled();
+  await expect(
+    page.getByText(
+      "Multiple tasks are added unassigned so they cannot share one calendar slot.",
+    ),
+  ).toBeVisible();
+});
+
 test("calendar scrollbars are visible only on mobile and iPad layouts", async ({
   page,
 }) => {

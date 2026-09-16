@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Task;
+use App\Support\CalendarScheduleConflict;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -30,22 +30,8 @@ class PatchTaskScheduleRequest extends FormRequest
             $task = $this->route('task');
             $hour = (float) $this->input('hour');
             $duration = max(0.5, (float) ($this->input('duration') ?? $task->duration ?? 0.5));
-            $end = $hour + $duration;
-
-            $overlaps = $task->newQuery()
-                ->where('id', '!=', $task->getKey())
-                ->whereDate('scheduled_date', $this->input('scheduled_date'))
-                ->whereNotNull('hour')
-                ->get(['hour', 'duration'])
-                ->contains(function (Task $candidate) use ($hour, $end): bool {
-                    $candidateHour = (float) $candidate->hour;
-                    $candidateEnd = $candidateHour + max(0.5, (float) ($candidate->duration ?? 0.5));
-
-                    return $candidateHour < $end && $candidateEnd > $hour;
-                });
-
-            if ($overlaps) {
-                $validator->errors()->add('hour', 'The task schedule overlaps another task.');
+            if (CalendarScheduleConflict::exists($this->user(), $this->input('scheduled_date'), $hour, $duration, $task)) {
+                $validator->errors()->add('hour', CalendarScheduleConflict::MESSAGE);
             }
         });
     }

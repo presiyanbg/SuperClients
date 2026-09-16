@@ -10,6 +10,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useClients } from "@/context/clients-context";
 import { useTasks } from "@/context/tasks-context";
 import { type Task } from "@/data/tasks";
@@ -34,22 +43,26 @@ function getToday() {
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);
 }
 
-function formatTime(value: number) {
-  const hour = Math.floor(value) % 12 || 12;
-  const minutes = value % 1 === 0.5 ? "30" : "00";
-  return `${hour}:${minutes} ${value >= 12 ? "PM" : "AM"}`;
-}
-
 export function AddTaskDialog({
   task,
   trigger,
   onTaskAdded,
   compact = false,
+  initialOpen = false,
+  initialScheduledDate,
+  initialHour,
+  initialStatus,
+  onOpenChange,
 }: {
   task?: Task;
   trigger?: React.ReactNode;
   onTaskAdded?: () => void | Promise<void>;
   compact?: boolean;
+  initialOpen?: boolean;
+  initialScheduledDate?: string;
+  initialHour?: number;
+  initialStatus?: Task["status"];
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { clients } = useClients();
   const { addTask, addTaskGroup, updateTask } = useTasks();
@@ -64,8 +77,8 @@ export function AddTaskDialog({
     [prioritiesQuery.data],
   );
   const [open, setOpen] = useState(false);
+  const [scheduleConflict, setScheduleConflict] = useState<string | null>(null);
   const [clientId, setClientId] = useState("");
-  const [number, setNumber] = useState("1");
   const [quantity, setQuantity] = useState("1");
   const [distributeDueDates, setDistributeDueDates] = useState(false);
   const [title, setTitle] = useState("");
@@ -103,10 +116,13 @@ export function AddTaskDialog({
     : null;
 
   useEffect(() => {
+    if (initialOpen) setOpen(true);
+  }, [initialOpen]);
+
+  useEffect(() => {
     if (!open) return;
     if (task) {
       setClientId(task.clientId);
-      setNumber(String(task.number));
       setTitle(task.title);
       setInfo(task.info || "");
       setStatus(task.status);
@@ -117,16 +133,24 @@ export function AddTaskDialog({
       setDuration(String(task.duration));
     } else {
       setClientId((current) => current || clients[0]?.id || "");
-      setNumber((current) => current || "1");
       setTaskPriorityId((current) => current || priorities[0]?.id || "");
-      setScheduledDate(getToday());
-      setDueDate(getToday());
+      setStatus(initialStatus || "not_started");
+      setScheduledDate(initialScheduledDate || getToday());
+      setDueDate(initialScheduledDate || getToday());
+      setHour(initialHour === undefined ? "" : String(initialHour));
     }
-  }, [open, task, clients, priorities]);
+  }, [
+    open,
+    task,
+    clients,
+    priorities,
+    initialScheduledDate,
+    initialHour,
+    initialStatus,
+  ]);
 
   const reset = () => {
     setClientId("");
-    setNumber("1");
     setQuantity("1");
     setTitle("");
     setInfo("");
@@ -145,15 +169,14 @@ export function AddTaskDialog({
     const itemCount = Math.max(1, Math.min(100, Number(quantity) || 1));
     const data = {
       clientId,
-      number: Number(number) || 1,
       title: title.trim(),
       info: info.trim(),
       status,
       taskPriorityId,
       scheduledDate,
       dueDate,
-      hour: hour === "" ? null : Number(hour),
-      duration: Math.max(1, Number(duration) || 1),
+      hour: itemCount > 1 || hour === "" ? null : Number(hour),
+      duration: Math.max(0.5, Number(duration) || 1),
     };
     setIsSubmitting(true);
     try {
@@ -168,6 +191,11 @@ export function AddTaskDialog({
       await onTaskAdded?.();
       reset();
       setOpen(false);
+      onOpenChange?.(false);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("overlaps")) {
+        setScheduleConflict(error.message);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -176,7 +204,10 @@ export function AddTaskDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
     >
       <DialogTrigger asChild>
         {trigger || (
@@ -216,10 +247,7 @@ export function AddTaskDialog({
           className="space-y-4"
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Client"
-              className="sm:col-span-2"
-            >
+            <Field label="Client">
               <select
                 className={fieldClass}
                 value={clientId}
@@ -236,20 +264,6 @@ export function AddTaskDialog({
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field label="Task number">
-              <input
-                type="number"
-                min="1"
-                className={cn(
-                  fieldClass,
-                  "disabled:cursor-not-allowed disabled:opacity-60",
-                )}
-                value={number}
-                onChange={(event) => setNumber(event.target.value)}
-                disabled={Number(quantity) > 1}
-                required
-              />
             </Field>
             {!task && (
               <Field label="Quantity">
@@ -344,7 +358,13 @@ export function AddTaskDialog({
                 onChange={setHour}
                 options={hours}
                 allowUnassigned
+                disabled={!task && Number(quantity) > 1}
               />
+              {!task && Number(quantity) > 1 && (
+                <span className="mt-2 block text-xs text-muted-foreground">
+                  Multiple tasks are added unassigned so they cannot share one calendar slot.
+                </span>
+              )}
             </Field>
             <Field label="Duration (hours)">
               <input
@@ -393,6 +413,29 @@ export function AddTaskDialog({
           </button>
         </form>
       </DialogContent>
+
+      <AlertDialog
+        open={scheduleConflict !== null}
+        onOpenChange={(nextOpen) => !nextOpen && setScheduleConflict(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              That time is already booked
+            </AlertDialogTitle>
+
+            <AlertDialogDescription>
+              {scheduleConflict}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogAction>
+              Choose another time
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

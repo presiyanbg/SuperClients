@@ -10,6 +10,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   createMoment,
   deleteMoment,
   updateMoment,
@@ -49,6 +58,9 @@ export function AddMomentDialog({
   onMomentRemove,
   compact = false,
   initialOpen = false,
+  initialScheduledDate,
+  initialHour,
+  onOpenChange,
 }: {
   moment?: Moment;
   trigger?: React.ReactNode;
@@ -58,8 +70,12 @@ export function AddMomentDialog({
   onMomentRemove?: (moment: Moment) => void | Promise<void>;
   compact?: boolean;
   initialOpen?: boolean;
+  initialScheduledDate?: string;
+  initialHour?: number;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(Boolean(moment) || initialOpen);
+  const [scheduleConflict, setScheduleConflict] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [info, setInfo] = useState("");
   const [scheduledDate, setScheduledDate] = useState(getToday);
@@ -75,10 +91,16 @@ export function AddMomentDialog({
     if (!open) return;
     setTitle(moment?.title || "");
     setInfo(moment?.info || "");
-    setScheduledDate(moment?.scheduledDate || getToday());
-    setHour(moment?.hour == null ? "" : String(moment.hour));
+    setScheduledDate(moment?.scheduledDate || initialScheduledDate || getToday());
+    setHour(
+      moment?.hour == null
+        ? initialHour === undefined
+          ? ""
+          : String(initialHour)
+        : String(moment.hour),
+    );
     setDuration(String(moment?.duration || 1));
-  }, [open, moment]);
+  }, [open, moment, initialScheduledDate, initialHour]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -99,6 +121,11 @@ export function AddMomentDialog({
         await onMomentSaved?.();
       }
       setOpen(false);
+      onOpenChange?.(false);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("overlaps")) {
+        setScheduleConflict(error.message);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -122,7 +149,10 @@ export function AddMomentDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
     >
       <DialogTrigger asChild>
         {trigger || (
@@ -245,6 +275,29 @@ export function AddMomentDialog({
           </div>
         </form>
       </DialogContent>
+
+      <AlertDialog
+        open={scheduleConflict !== null}
+        onOpenChange={(nextOpen) => !nextOpen && setScheduleConflict(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              That time is already booked
+            </AlertDialogTitle>
+
+            <AlertDialogDescription>
+              {scheduleConflict}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogAction>
+              Choose another time
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }
