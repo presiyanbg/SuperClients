@@ -26,7 +26,8 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Moment } from "@/data/moments";
-import { TimeWheelPicker } from "@/components/TimeWheelPicker";
+import { TimePartsPicker } from "@/components/TimeWheelPicker";
+import { useAnchoredPanel } from "@/hooks/use-anchored-panel";
 
 type MomentChangeHandler = (
   payload: MomentPayload,
@@ -35,18 +36,12 @@ type MomentChangeHandler = (
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
-const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
+const startHours = Array.from({ length: 10 }, (_, index) => 8 + index);
 
 function getToday() {
   const date = new Date();
   const offset = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);
-}
-
-function formatTime(value: number) {
-  const hour = Math.floor(value) % 12 || 12;
-  const minutes = value % 1 === 0.5 ? "30" : "00";
-  return `${hour}:${minutes} ${value >= 12 ? "PM" : "AM"}`;
 }
 
 export function AddMomentDialog({
@@ -60,6 +55,10 @@ export function AddMomentDialog({
   initialOpen = false,
   initialScheduledDate,
   initialHour,
+  initialDuration,
+  sidePanelAnchorId,
+  sidePanelAnchorVersion,
+  onDraftChange,
   onOpenChange,
 }: {
   moment?: Moment;
@@ -72,6 +71,15 @@ export function AddMomentDialog({
   initialOpen?: boolean;
   initialScheduledDate?: string;
   initialHour?: number;
+  initialDuration?: number;
+  sidePanelAnchorId?: string;
+  sidePanelAnchorVersion?: string;
+  onDraftChange?: (draft: {
+    title: string;
+    scheduledDate: string;
+    hour: number | null;
+    duration: number;
+  }) => void;
   onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(Boolean(moment) || initialOpen);
@@ -82,6 +90,10 @@ export function AddMomentDialog({
   const [hour, setHour] = useState("");
   const [duration, setDuration] = useState("1");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { panelRef, panelStyle } = useAnchoredPanel(
+    sidePanelAnchorId,
+    sidePanelAnchorVersion,
+  );
 
   useEffect(() => {
     if (initialOpen) setOpen(true);
@@ -91,6 +103,10 @@ export function AddMomentDialog({
     if (!open) return;
     setTitle(moment?.title || "");
     setInfo(moment?.info || "");
+  }, [open, moment]);
+
+  useEffect(() => {
+    if (!open) return;
     setScheduledDate(moment?.scheduledDate || initialScheduledDate || getToday());
     setHour(
       moment?.hour == null
@@ -99,8 +115,32 @@ export function AddMomentDialog({
           : String(initialHour)
         : String(moment.hour),
     );
-    setDuration(String(moment?.duration || 1));
-  }, [open, moment, initialScheduledDate, initialHour]);
+    setDuration(String(moment?.duration || initialDuration || 1));
+  }, [
+    open,
+    moment,
+    initialScheduledDate,
+    initialHour,
+    initialDuration,
+  ]);
+
+  useEffect(() => {
+    if (!open || moment || !onDraftChange) return;
+    onDraftChange({
+      title: title.trim() || "New moment",
+      scheduledDate,
+      hour: hour === "" ? null : Number(hour),
+      duration: Math.max(0.5, Number(duration) || 1),
+    });
+  }, [
+    duration,
+    hour,
+    moment,
+    onDraftChange,
+    open,
+    scheduledDate,
+    title,
+  ]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -148,6 +188,7 @@ export function AddMomentDialog({
 
   return (
     <Dialog
+      modal={!sidePanelAnchorId}
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
@@ -171,7 +212,20 @@ export function AddMomentDialog({
           </button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-xl">
+      <DialogContent
+        ref={panelRef}
+        showOverlay={!sidePanelAnchorId}
+        style={panelStyle}
+        data-testid={sidePanelAnchorId ? "calendar-entry-editor" : undefined}
+        onInteractOutside={(event) => {
+          if (sidePanelAnchorId) event.preventDefault();
+        }}
+        className={cn(
+          "max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-xl",
+          sidePanelAnchorId &&
+            "w-[calc(100vw-2rem)] sm:w-[26rem] sm:max-w-[26rem]",
+        )}
+      >
         {isSubmitting && (
           <DialogLoader
             label={moment ? "Saving moment changes" : "Adding moment"}
@@ -218,11 +272,11 @@ export function AddMomentDialog({
             </Field>
 
             <Field label="Start time">
-              <TimeWheelPicker
+              <TimePartsPicker
                 className={fieldClass}
                 value={hour}
                 onChange={setHour}
-                options={hours}
+                hours={startHours}
               />
             </Field>
 

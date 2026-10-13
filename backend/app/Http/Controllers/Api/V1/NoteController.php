@@ -46,6 +46,12 @@ class NoteController extends Controller
         }
 
         $plannedTime = $task?->duration ?? ($data['planned_time'] ?? null);
+        if ($task && isset($data['task_occurrence_date'])) {
+            $exception = $task->occurrenceExceptions()
+                ->whereDate('occurrence_date', $data['task_occurrence_date'])
+                ->first();
+            $plannedTime = $exception?->duration ?? $plannedTime;
+        }
         $actualTime = $data['actual_time_choice'] ?? null;
         $data['planned_time'] = $plannedTime;
         $data['was_time_as_planned'] = $actualTime === null || $plannedTime === null

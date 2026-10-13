@@ -20,9 +20,8 @@ import {
   deleteExpenseApi,
   patchTaskScheduleApi,
   createTask,
-  createTaskGroup,
-  updateTaskApi,
-  deleteTaskApi,
+  updateTaskOccurrenceApi,
+  deleteTaskOccurrenceApi,
   createPayment,
   updatePaymentApi,
   deletePaymentApi,
@@ -52,13 +51,18 @@ type ApiTask = {
   due_date?: string;
   hour?: number | string | null;
   duration?: number;
-  taskGroupId?: string | null;
-  task_group_id?: string | null;
-  taskGroup?: Task["taskGroup"];
   taskPriorityId?: string | null;
   task_priority_id?: string | null;
   taskPriority?: TaskPriority | null;
   overworkWarning?: boolean;
+  seriesId?: string;
+  occurrenceDate?: string | null;
+  isRecurring?: boolean;
+  recurrenceFrequency?: Task["recurrenceFrequency"];
+  recurrenceInterval?: number | null;
+  recurrenceWeekdays?: number[] | null;
+  recurrenceEndsOn?: string | null;
+  recurrenceCount?: number | null;
 };
 
 type ApiExpense = {
@@ -67,6 +71,8 @@ type ApiExpense = {
   client_id?: string;
   taskId?: string | null;
   task_id?: string | null;
+  taskOccurrenceDate?: string | null;
+  task_occurrence_date?: string | null;
   label?: string;
   amount?: number | string;
   date?: string;
@@ -80,6 +86,8 @@ type ApiPayment = {
   client_id?: string;
   taskId?: string | null;
   task_id?: string | null;
+  taskOccurrenceDate?: string | null;
+  task_occurrence_date?: string | null;
   label?: string;
   amount?: number | string;
   date?: string;
@@ -110,14 +118,17 @@ type TasksContextValue = {
   addTask: (
     task: Omit<Task, "id" | "number">,
   ) => Promise<void>;
-  addTaskGroup: (
+  addRecurringTask: (
     task: Omit<Task, "id" | "number"> & {
-      quantity: number;
-      distributeDueDates?: boolean;
+      recurrenceFrequency: "daily" | "weekly" | "monthly" | "yearly";
+      recurrenceWeekdays?: number[] | null;
+      recurrenceEndsOn?: string | null;
+      recurrenceCount?: number | null;
     },
   ) => Promise<void>;
-  updateTask: (task: Task) => Promise<void>;
-  removeTask: (id: string) => Promise<void>;
+  updateTask: (task: Task, scope?: "occurrence" | "following" | "all") => Promise<void>;
+  removeTask: (id: string, scope?: "occurrence" | "following" | "all") => Promise<void>;
+  skipTaskOccurrence: (id: string) => Promise<void>;
   archiveTask: (id: string) => Promise<void>;
 
   expensesForTask: (taskId: string) => Expense[];
@@ -159,11 +170,17 @@ function normalizeTask(j: ApiTask): Task {
       "2026-08-03",
     hour: j.hour == null ? null : Number(j.hour),
     duration: j.duration ?? 1,
-    taskGroupId: j.taskGroupId || j.task_group_id || null,
-    taskGroup: j.taskGroup || null,
     taskPriorityId: j.taskPriorityId || j.task_priority_id || null,
     taskPriority: j.taskPriority || null,
     overworkWarning: j.overworkWarning,
+    seriesId: j.seriesId,
+    occurrenceDate: j.occurrenceDate,
+    isRecurring: j.isRecurring,
+    recurrenceFrequency: j.recurrenceFrequency,
+    recurrenceInterval: j.recurrenceInterval,
+    recurrenceWeekdays: j.recurrenceWeekdays,
+    recurrenceEndsOn: j.recurrenceEndsOn,
+    recurrenceCount: j.recurrenceCount,
   };
 }
 
@@ -178,6 +195,7 @@ function normalizeExpense(e: ApiExpense): Expense {
     id: e.id,
     clientId: e.clientId || e.client_id || "",
     taskId: e.taskId ?? e.task_id ?? null,
+    taskOccurrenceDate: e.taskOccurrenceDate ?? e.task_occurrence_date ?? null,
     label: e.label || "Expense",
     amount:
       typeof e.amount === "number"
@@ -194,6 +212,7 @@ function normalizePayment(p: ApiPayment): TaskPayment {
     id: p.id,
     clientId: p.clientId || p.client_id || "",
     taskId: p.taskId ?? p.task_id ?? null,
+    taskOccurrenceDate: p.taskOccurrenceDate ?? p.task_occurrence_date ?? null,
     label: p.label || "Payment",
     amount:
       typeof p.amount === "number"
@@ -298,6 +317,7 @@ export function TasksProvider({
     const created = await createExpense({
       client_id: expenseData.clientId,
       task_id: expenseData.taskId,
+      task_occurrence_date: expenseData.taskOccurrenceDate,
       label: expenseData.label,
       amount: expenseData.amount,
       date: expenseData.date,
@@ -368,6 +388,7 @@ export function TasksProvider({
     const created = await createPayment({
       client_id: paymentData.clientId,
       task_id: paymentData.taskId,
+      task_occurrence_date: paymentData.taskOccurrenceDate,
       label: paymentData.label,
       amount: paymentData.amount,
       date: paymentData.date,
@@ -522,17 +543,17 @@ export function TasksProvider({
     await invalidateStatisticsQueries(queryClient);
   };
 
-  const addTaskGroup = async (
+  const addRecurringTask = async (
     taskData: Omit<Task, "id" | "number"> & {
-      quantity: number;
-      distributeDueDates?: boolean;
+      recurrenceFrequency: "daily" | "weekly" | "monthly" | "yearly";
+      recurrenceWeekdays?: number[] | null;
+      recurrenceEndsOn?: string | null;
+      recurrenceCount?: number | null;
     },
   ) => {
-    const created = await createTaskGroup({
+    const created = await createTask({
       client_id: taskData.clientId,
       title: taskData.title,
-      quantity: taskData.quantity,
-      distribute_due_dates: taskData.distributeDueDates,
       info: taskData.info,
       status: taskData.status as "not_started" | "in_progress" | "done",
       task_priority_id: taskData.taskPriorityId || undefined,
@@ -540,18 +561,26 @@ export function TasksProvider({
       due_date: taskData.dueDate,
       hour: taskData.hour,
       duration: taskData.duration,
+      recurrence_frequency: taskData.recurrenceFrequency,
+      recurrence_interval: 1,
+      recurrence_weekdays: taskData.recurrenceWeekdays,
+      recurrence_ends_on: taskData.recurrenceEndsOn,
+      recurrence_count: taskData.recurrenceCount,
     });
-    if (Array.isArray(created))
-      updateTasks((prev) => [...prev, ...created.map(normalizeTask)]);
-    if (Array.isArray(created) && created.some((task) => task.overworkWarning)) {
-      toast.warning("This day is now over your daily work-hours limit.");
-    }
+    if (created?.id)
+      updateTasks((prev) => [...prev, normalizeTask(created)]);
+    showOverworkWarning(created);
     await invalidateTaskQueries(queryClient);
     await invalidateStatisticsQueries(queryClient);
   };
 
-  const updateTask = async (taskData: Task) => {
-    const updated = await updateTaskApi(taskData.id, {
+  const updateTask = async (
+    taskData: Task,
+    scope: "occurrence" | "following" | "all" = "occurrence",
+  ) => {
+    const includeRecurrence = !taskData.occurrenceDate || scope !== "occurrence";
+    const updated = await updateTaskOccurrenceApi(taskData.id, {
+      scope,
       client_id: taskData.clientId,
       number: taskData.number,
       title: taskData.title,
@@ -562,6 +591,15 @@ export function TasksProvider({
       due_date: taskData.dueDate,
       hour: taskData.hour,
       duration: taskData.duration,
+      ...(includeRecurrence
+        ? {
+            recurrence_frequency: taskData.recurrenceFrequency,
+            recurrence_interval: taskData.recurrenceInterval,
+            recurrence_weekdays: taskData.recurrenceWeekdays,
+            recurrence_ends_on: taskData.recurrenceEndsOn,
+            recurrence_count: taskData.recurrenceCount,
+          }
+        : {}),
     });
     if (updated?.id)
       updateTasks((prev) =>
@@ -575,10 +613,13 @@ export function TasksProvider({
     await invalidateTaskQueries(queryClient);
   };
 
-  const removeTask = async (id: string) => {
+  const removeTask = async (
+    id: string,
+    scope: "occurrence" | "following" | "all" = "occurrence",
+  ) => {
     updateTasks((prev) => prev.filter((task) => task.id !== id));
     try {
-      await deleteTaskApi(id);
+      await deleteTaskOccurrenceApi(id, scope);
       await invalidateTaskQueries(queryClient);
       await invalidateStatisticsQueries(queryClient);
       await invalidateDeletedResourceQueries(queryClient, [
@@ -587,6 +628,20 @@ export function TasksProvider({
         ["finance"],
         ["statistics"],
       ]);
+    } catch {
+      await refreshData();
+    }
+  };
+
+  const skipTaskOccurrence = async (id: string) => {
+    updateTasks((prev) => prev.filter((task) => task.id !== id));
+    try {
+      await updateTaskOccurrenceApi(id, {
+        scope: "occurrence",
+        is_skipped: true,
+      });
+      await invalidateTaskQueries(queryClient);
+      await invalidateStatisticsQueries(queryClient);
     } catch {
       await refreshData();
     }
@@ -601,9 +656,10 @@ export function TasksProvider({
       moveTask,
       resizeTask,
       addTask,
-      addTaskGroup,
+      addRecurringTask,
       updateTask,
       removeTask,
+      skipTaskOccurrence,
       archiveTask,
       expensesForTask: (taskId) => expenses.filter((e) => e.taskId === taskId),
       totalsForTaskId: (taskId) => totalsForTask(expenses, taskId),

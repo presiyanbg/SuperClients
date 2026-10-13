@@ -55,7 +55,7 @@ class EloquentArchiveRepository implements ArchiveRepositoryInterface
 
         match ($entityType) {
             'client' => $record->load('status'),
-            'task' => $record->load(['group', 'priority']),
+            'task' => $record->load('priority'),
             default => $record,
         };
 

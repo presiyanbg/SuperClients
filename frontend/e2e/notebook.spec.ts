@@ -73,7 +73,7 @@ test("completion reflections appear in the client notebook and inform estimates"
     .selectOption({ label: "Seeded Client" });
   await taskDialog.getByLabel("Title").fill("Seeded Calendar Task");
   await expect(
-    page.getByText("Past tasks like this took ~3.5h for this client."),
+    page.getByText("Past tasks like this took ~3h 30m for this client."),
   ).toBeVisible();
   await taskDialog.getByRole("button", { name: "Use 3.5h" }).click();
   await expect(

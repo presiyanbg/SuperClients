@@ -13,6 +13,7 @@ class NoteResource extends JsonResource
             'clientId' => $this->client_id,
             'clientName' => $this->whenLoaded('client', fn () => $this->client?->name),
             'taskId' => $this->task_id,
+            'taskOccurrenceDate' => $this->task_occurrence_date?->toDateString(),
             'taskName' => $this->whenLoaded('task', fn () => $this->task?->title),
             'plannedTime' => $this->planned_time,
             'actualTimeChoice' => $this->actual_time_choice,

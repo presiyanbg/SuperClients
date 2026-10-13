@@ -22,6 +22,7 @@ class Expense extends Model
         'user_id',
         'client_id',
         'task_id',
+        'task_occurrence_date',
         'status',
         'paid_at',
         'label',
@@ -36,6 +37,7 @@ class Expense extends Model
     protected $casts = [
         'amount' => 'decimal:2',
         'date' => 'date',
+        'task_occurrence_date' => 'date',
         'incurred_at' => 'date',
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',

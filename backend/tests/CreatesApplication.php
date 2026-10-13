@@ -16,6 +16,15 @@ trait CreatesApplication
 
         $app->make(Kernel::class)->bootstrap();
 
+        $connection = (string) $app['config']->get('database.default');
+        $database = (string) $app['config']->get("database.connections.{$connection}.database");
+        $usesDisposableDatabase = $database === ':memory:' || str_ends_with($database, '_test');
+        if (! $app->environment('testing') || ! $usesDisposableDatabase) {
+            throw new \RuntimeException(
+                'Refusing to run tests outside the testing environment and a disposable test database.',
+            );
+        }
+
         return $app;
     }
 }

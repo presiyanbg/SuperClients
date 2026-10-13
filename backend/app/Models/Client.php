@@ -99,25 +99,40 @@ class Client extends Model
     public function scopeWithTimeDreamerStats(Builder $query): Builder
     {
         return $query->withCount([
-            'completedTasksWithTimingReflections as timed_completed_tasks_count',
-            'completedTasksWithTimingReflections as overrun_timed_completed_tasks_count' => fn (Builder $query) =>
-                $query->whereHas('notes', fn (Builder $query) => $query
-                    ->whereNotNull('planned_time')
-                    ->whereNotNull('actual_time_choice')
-                    ->whereColumn('actual_time_choice', '>', 'planned_time')),
+            'notebookEntries as timed_completed_tasks_count' => fn (Builder $query) => $this->completedTimingNotes($query),
+            'notebookEntries as overrun_timed_completed_tasks_count' => fn (Builder $query) => $this->completedTimingNotes($query)
+                ->whereColumn('actual_time_choice', '>', 'planned_time'),
         ]);
     }
 
     public function loadTimeDreamerStats(): self
     {
         return $this->loadCount([
-            'completedTasksWithTimingReflections as timed_completed_tasks_count',
-            'completedTasksWithTimingReflections as overrun_timed_completed_tasks_count' => fn (Builder $query) =>
-                $query->whereHas('notes', fn (Builder $query) => $query
-                    ->whereNotNull('planned_time')
-                    ->whereNotNull('actual_time_choice')
-                    ->whereColumn('actual_time_choice', '>', 'planned_time')),
+            'notebookEntries as timed_completed_tasks_count' => fn (Builder $query) => $this->completedTimingNotes($query),
+            'notebookEntries as overrun_timed_completed_tasks_count' => fn (Builder $query) => $this->completedTimingNotes($query)
+                ->whereColumn('actual_time_choice', '>', 'planned_time'),
         ]);
+    }
+
+    private function completedTimingNotes(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('planned_time')
+            ->whereNotNull('actual_time_choice')
+            ->where(function (Builder $notes): void {
+                $notes->where(function (Builder $single): void {
+                    $single->whereNull('task_occurrence_date')
+                        ->whereHas('task', fn (Builder $tasks) => $tasks->where('status', TaskStatus::Done->value));
+                })->orWhereExists(function ($exceptions): void {
+                    $exceptions->selectRaw('1')
+                        ->from('task_occurrence_exceptions')
+                        ->whereColumn('task_occurrence_exceptions.task_id', 'notes.task_id')
+                        ->whereColumn('task_occurrence_exceptions.occurrence_date', 'notes.task_occurrence_date')
+                        ->where('task_occurrence_exceptions.status', TaskStatus::Done->value)
+                        ->where('task_occurrence_exceptions.is_deleted', false)
+                        ->where('task_occurrence_exceptions.is_skipped', false);
+                });
+            });
     }
 
     public function scopeWithClientDetails(Builder $query): Builder

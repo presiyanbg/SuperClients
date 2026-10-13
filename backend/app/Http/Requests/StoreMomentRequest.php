@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\FiveMinuteTime;
 use App\Support\CalendarScheduleConflict;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -19,7 +20,7 @@ class StoreMomentRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'info' => ['nullable', 'string'],
             'scheduled_date' => ['required', 'date_format:Y-m-d'],
-            'hour' => ['required', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
+            'hour' => ['required', new FiveMinuteTime],
             'duration' => ['nullable', 'numeric', 'min:0.5', 'multiple_of:0.5'],
         ];
     }

@@ -19,6 +19,7 @@ class Note extends Model
         'id',
         'client_id',
         'task_id',
+        'task_occurrence_date',
         'planned_time',
         'actual_time_choice',
         'was_time_as_planned',
@@ -28,6 +29,7 @@ class Note extends Model
     protected $casts = [
         'planned_time' => 'float',
         'actual_time_choice' => 'float',
+        'task_occurrence_date' => 'date',
     ];
 
     protected static function booted(): void

@@ -21,17 +21,11 @@ export function TaskStickCard({
   compact?: boolean;
 }) {
   const { clients, paintIndex } = useClients();
-  const { tasks, totalsForTaskId } = useTasks();
+  const { totalsForTaskId } = useTasks();
   const { theme } = useTheme();
-  const totals = totalsForTaskId(task.id);
+  const totals = totalsForTaskId(task.seriesId || task.id);
   const client = clients.find((c) => c.id === task.clientId);
   const paint = paintForIndex(paintIndex(task.clientId), theme);
-  const groupedTasks = !compact && task.taskGroupId
-    ? tasks.filter((item) => item.taskGroupId === task.taskGroupId)
-    : [];
-  const completedCount = groupedTasks.filter(
-    (item) => item.status === "completed",
-  ).length;
 
   const day = new Date(`${task.scheduledDate}T00:00:00`).toLocaleDateString(
     undefined,
@@ -91,13 +85,8 @@ export function TaskStickCard({
           compact ? "mt-1 line-clamp-2 text-[11px]" : "mt-1 text-[11px]",
         )}
       >
-        {task.taskGroup?.title ?? task.title}
+        {task.title}
       </p>
-      {!compact && task.taskGroup && (
-        <p className="text-[10px] font-semibold">
-          {completedCount}/{task.taskGroup.quantity} complete
-        </p>
-      )}
       <div
         className={cn(
           compact ? "mt-3 flex flex-col items-center gap-1.5" : "mt-2 flex justify-center gap-1.5",

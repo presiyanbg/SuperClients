@@ -95,6 +95,27 @@ class AuthFlowTest extends TestCase
         $this->postJson('/api/v1/login', $credentials)->assertTooManyRequests();
     }
 
+    public function test_client_error_traffic_does_not_lock_the_login_endpoint(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'rate-limit@example.test',
+            'password' => 'password-123',
+        ]);
+
+        for ($attempt = 0; $attempt < 6; $attempt++) {
+            $this->postJson('/api/v1/client-errors', [
+                'source' => 'api',
+                'message' => 'Expired request '.$attempt,
+                'status' => 401,
+            ])->assertNoContent();
+        }
+
+        $this->postJson('/api/v1/login', [
+            'email' => $user->email,
+            'password' => 'password-123',
+        ])->assertOk();
+    }
+
     public function test_user_can_change_password_after_confirming_the_current_password(): void
     {
         $user = User::factory()->create([

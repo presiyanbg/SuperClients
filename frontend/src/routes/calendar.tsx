@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
@@ -19,10 +19,15 @@ import {
   createMoment,
   deleteMoment,
   updateMoment,
-  updateTaskApi,
+  updateTaskOccurrenceApi,
   type MomentPayload,
 } from "@/lib/api";
-import { getCurrentWeekStart, getWeekDays, type Task } from "@/data/tasks";
+import {
+  getCurrentWeekStart,
+  getWeekDays,
+  MINIMUM_TASK_DURATION_HOURS,
+  type Task,
+} from "@/data/tasks";
 import type { Moment } from "@/data/moments";
 import {
   Pagination,
@@ -46,8 +51,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
+
+const WEEKEND_STORAGE_KEY = "stickly-calendar-show-weekends";
 
 type CalendarView = "day" | "week" | "month";
+type CalendarDraft = {
+  id: string;
+  type: "task" | "moment";
+  title: string;
+  clientId: string;
+  date: string;
+  hour: number;
+  duration: number;
+};
 
 function addDays(dateString: string, days: number) {
   const date = new Date(`${dateString}T00:00:00Z`);
@@ -70,6 +87,29 @@ function timeToHour(time: string | undefined, fallback: number) {
   const [hours, minutes] = time.split(":").map(Number);
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return fallback;
   return hours + minutes / 60;
+}
+
+function nextAvailableStart(
+  date: string,
+  requestedHour: number,
+  tasks: Task[],
+  moments: Moment[],
+) {
+  let candidate = Math.round(requestedHour * 12) / 12;
+  const scheduledItems = [...tasks, ...moments].filter(
+    (item) => item.scheduledDate === date && item.hour !== null,
+  );
+
+  while (true) {
+    const overlappingEnds = scheduledItems
+      .filter((item) => {
+        const end = item.hour! + item.duration;
+        return item.hour! <= candidate && end > candidate + 0.0001;
+      })
+      .map((item) => item.hour! + item.duration);
+    if (overlappingEnds.length === 0) return candidate;
+    candidate = Math.ceil(Math.max(...overlappingEnds) * 12 - 0.0001) / 12;
+  }
 }
 
 export const Route = createFileRoute("/calendar")({
@@ -100,6 +140,7 @@ function TasksPage() {
     useState(getCurrentWeekStart);
   const [view, setView] = useState<CalendarView>("week");
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showWeekends, setShowWeekends] = useState(true);
   const [unassignedPage, setUnassignedPage] = useState(1);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
@@ -113,12 +154,15 @@ function TasksPage() {
   const [newEntryType, setNewEntryType] = useState<"task" | "moment" | null>(
     null,
   );
+  const [calendarDraft, setCalendarDraft] = useState<CalendarDraft | null>(
+    null,
+  );
   const draggedUnassignedTaskRef = useRef<string | null>(null);
   const choosingNewEntryRef = useRef(false);
   const weekStart = getCurrentWeekStart(
     new Date(`${selectedWeekStart}T12:00:00`),
   );
-  const selectedWeekDays = getWeekDays(weekStart);
+  const selectedWeekDays = getWeekDays(weekStart, showWeekends);
   const calendarStartHour = timeToHour(user?.calendarStartTime, 8);
   const calendarEndHour = timeToHour(user?.calendarEndTime, 17);
   const maxDailyWorkHours = user?.maxDailyWorkHours ?? 8;
@@ -146,7 +190,7 @@ function TasksPage() {
       ? { from: selectedWeekStart, to: selectedWeekStart }
       : view === "month"
         ? { from: `${month}-01`, to: dateFromTimestamp(monthEnd(month)) }
-        : { from: weekStart, to: addDays(weekStart, 4) };
+        : { from: weekStart, to: addDays(weekStart, 6) };
   const calendarQueryKey = queryKeys.tasks.calendarRange(range.from, range.to);
   const momentsQueryKey = queryKeys.momentsRange(range.from, range.to);
   const visibleDays = view === "day" ? [selectedDay] : selectedWeekDays;
@@ -170,6 +214,38 @@ function TasksPage() {
   );
   const calendarTasks: Task[] = calendarTasksQuery.data || [];
   const calendarMoments: Moment[] = momentsQuery.data || [];
+  const draftTask: Task | null =
+    calendarDraft?.type === "task"
+      ? {
+          id: calendarDraft.id,
+          clientId: calendarDraft.clientId,
+          number: 0,
+          title: calendarDraft.title,
+          info: "",
+          status: "in_progress",
+          scheduledDate: calendarDraft.date,
+          dueDate: calendarDraft.date,
+          hour: calendarDraft.hour,
+          duration: calendarDraft.duration,
+        }
+      : null;
+  const draftMoment: Moment | null =
+    calendarDraft?.type === "moment"
+      ? {
+          id: calendarDraft.id,
+          title: calendarDraft.title,
+          info: "",
+          scheduledDate: calendarDraft.date,
+          hour: calendarDraft.hour,
+          duration: calendarDraft.duration,
+        }
+      : null;
+  const displayedCalendarTasks = draftTask
+    ? [...calendarTasks, draftTask]
+    : calendarTasks;
+  const displayedCalendarMoments = draftMoment
+    ? [...calendarMoments, draftMoment]
+    : calendarMoments;
   const unassignedTasks: Task[] = unassignedQuery.data?.tasks || [];
   const unassignedLastPage = unassignedQuery.data?.lastPage || 1;
   const unassignedTotal = unassignedQuery.data?.total || 0;
@@ -183,7 +259,15 @@ function TasksPage() {
 
   useEffect(() => {
     setHasMounted(true);
+    const stored = window.localStorage.getItem(WEEKEND_STORAGE_KEY);
+    if (stored !== null) setShowWeekends(stored !== "false");
   }, []);
+
+  useEffect(() => {
+    if (hasMounted) {
+      window.localStorage.setItem(WEEKEND_STORAGE_KEY, String(showWeekends));
+    }
+  }, [hasMounted, showWeekends]);
 
   const updateCalendarTasks = (updater: (current: Task[]) => Task[]) => {
     queryClient.setQueryData<Task[]>(calendarQueryKey, (current = []) =>
@@ -209,6 +293,50 @@ function TasksPage() {
       }),
     );
   };
+  const updateTaskDraft = useCallback(
+    (draft: {
+      title: string;
+      clientId: string;
+      scheduledDate: string;
+      hour: number | null;
+      duration: number;
+    }) => {
+      setCalendarDraft((current) =>
+        current?.type === "task" && draft.hour !== null
+          ? {
+              ...current,
+              title: draft.title,
+              clientId: draft.clientId,
+              date: draft.scheduledDate,
+              hour: draft.hour,
+              duration: draft.duration,
+            }
+          : current,
+      );
+    },
+    [],
+  );
+  const updateMomentDraft = useCallback(
+    (draft: {
+      title: string;
+      scheduledDate: string;
+      hour: number | null;
+      duration: number;
+    }) => {
+      setCalendarDraft((current) =>
+        current?.type === "moment" && draft.hour !== null
+          ? {
+              ...current,
+              title: draft.title,
+              date: draft.scheduledDate,
+              hour: draft.hour,
+              duration: draft.duration,
+            }
+          : current,
+      );
+    },
+    [],
+  );
   const exceedsDailyWorkLimit = (
     taskId: string,
     date: string,
@@ -219,8 +347,15 @@ function TasksPage() {
         (task) =>
           task.id !== taskId && task.scheduledDate === date && task.hour !== null,
       )
-      .reduce((total, task) => total + Math.max(0.5, task.duration), 0);
-    return scheduledHours + Math.max(0.5, duration) > maxDailyWorkHours;
+      .reduce(
+        (total, task) =>
+          total + Math.max(MINIMUM_TASK_DURATION_HOURS, task.duration),
+        0,
+      );
+    return (
+      scheduledHours + Math.max(MINIMUM_TASK_DURATION_HOURS, duration) >
+      maxDailyWorkHours
+    );
   };
   const refreshCalendar = async () => {
     await Promise.all([
@@ -231,11 +366,13 @@ function TasksPage() {
   };
 
   const select = (task: Task) => {
+    if (calendarDraft?.id === task.id) return;
     setActiveTaskId(task.id);
     setDetailTask(task);
   };
 
   const selectMoment = (moment: Moment) => {
+    if (calendarDraft?.id === moment.id) return;
     setDetailMoment(moment);
   };
 
@@ -245,6 +382,13 @@ function TasksPage() {
     hour: number,
     fromUnassigned = false,
   ) => {
+    if (calendarDraft?.type === "task" && calendarDraft.id === taskId) {
+      setCalendarDraft((current) =>
+        current ? { ...current, date, hour } : current,
+      );
+      setNewEntrySlot({ date, hour });
+      return;
+    }
     const task = [...calendarTasks, ...unassignedTasks].find(
       (item) => item.id === taskId,
     );
@@ -293,6 +437,17 @@ function TasksPage() {
     hour: number,
     duration: number,
   ) => {
+    if (calendarDraft?.type === "task" && calendarDraft.id === taskId) {
+      if (exceedsDailyWorkLimit(taskId, date, duration)) {
+        setOverworkBlocked(true);
+        return;
+      }
+      setCalendarDraft((current) =>
+        current ? { ...current, date, hour, duration } : current,
+      );
+      setNewEntrySlot({ date, hour });
+      return;
+    }
     if (exceedsDailyWorkLimit(taskId, date, duration)) {
       setOverworkBlocked(true);
       return;
@@ -316,6 +471,7 @@ function TasksPage() {
   };
 
   const toggleDone = (task: Task) => {
+    if (calendarDraft?.id === task.id) return;
     if (task.hour === null) return;
 
     const previousCalendar = calendarTasks;
@@ -336,7 +492,7 @@ function TasksPage() {
       current?.id === task.id ? { ...current, status } : current,
     );
 
-    void updateTaskApi(task.id, { status })
+    void updateTaskOccurrenceApi(task.id, { status })
       .then(() =>
         queryClient.invalidateQueries({
           queryKey: calendarQueryKey,
@@ -350,6 +506,13 @@ function TasksPage() {
   };
 
   const moveMoment = (momentId: string, date: string, hour: number) => {
+    if (calendarDraft?.type === "moment" && calendarDraft.id === momentId) {
+      setCalendarDraft((current) =>
+        current ? { ...current, date, hour } : current,
+      );
+      setNewEntrySlot({ date, hour });
+      return;
+    }
     const moment = calendarMoments.find((item) => item.id === momentId);
     if (moment && moment.scheduledDate === date && moment.hour === hour) {
       return;
@@ -380,6 +543,13 @@ function TasksPage() {
     hour: number,
     duration: number,
   ) => {
+    if (calendarDraft?.type === "moment" && calendarDraft.id === momentId) {
+      setCalendarDraft((current) =>
+        current ? { ...current, date, hour, duration } : current,
+      );
+      setNewEntrySlot({ date, hour });
+      return;
+    }
     const moment = calendarMoments.find((item) => item.id === momentId);
     if (
       moment &&
@@ -546,6 +716,15 @@ function TasksPage() {
                 : "mb-3 flex justify-end gap-3 transition-all duration-500 ease-in-out"
             }
           >
+            <label className="flex items-center gap-2 rounded-full bg-card px-3 text-xs font-semibold craft-shadow">
+              <Switch
+                aria-label="Show weekends"
+                checked={showWeekends}
+                onCheckedChange={setShowWeekends}
+              />
+              Weekends
+            </label>
+
             <button
               type="button"
               title={isExpanded ? "Exit expanded calendar" : "Expand calendar"}
@@ -615,7 +794,7 @@ function TasksPage() {
                   )
                   : view === "day"
                     ? `${shortMonth} · ${selectedDay.short}`
-                    : `${shortMonth} · ${selectedWeekDays[0]?.short} – ${selectedWeekDays[4]?.short}`}
+                    : `${shortMonth} · ${selectedWeekDays[0]?.short} – ${selectedWeekDays.at(-1)?.short}`}
               </span>
 
               <Tabs
@@ -683,15 +862,17 @@ function TasksPage() {
                 onSelect={select}
                 onSelectMoment={selectMoment}
                 onScroll={() => setIsExpanded(true)}
+                showWeekends={showWeekends}
               />
             ) : (
               <TasksCalendar
-                tasks={calendarTasks}
+                tasks={displayedCalendarTasks}
                 unassignedTasks={unassignedTasks}
-                moments={calendarMoments}
+                moments={displayedCalendarMoments}
                 weekDays={visibleDays}
-                activeTaskId={activeTaskId}
-                activeMomentId={detailMoment?.id || null}
+                activeTaskId={draftTask?.id || activeTaskId}
+                activeMomentId={draftMoment?.id || detailMoment?.id || null}
+                draftItemId={calendarDraft?.id}
                 onSelect={select}
                 onSelectMoment={selectMoment}
                 onToggleDone={toggleDone}
@@ -699,7 +880,17 @@ function TasksPage() {
                 onMoveMoment={moveMoment}
                 onResize={resize}
                 onResizeMoment={resizeMoment}
-                onEmptySlot={(date, hour) => setNewEntrySlot({ date, hour })}
+                onEmptySlot={(date, hour) =>
+                  setNewEntrySlot({
+                    date,
+                    hour: nextAvailableStart(
+                      date,
+                      hour,
+                      calendarTasks,
+                      calendarMoments,
+                    ),
+                  })
+                }
                 onScroll={() => setIsExpanded(true)}
                 startHour={calendarStartHour}
                 endHour={calendarEndHour}
@@ -877,42 +1068,69 @@ function TasksPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <AlertDialogFooter>
+          <AlertDialogFooter className="flex-row justify-between gap-2 sm:justify-between sm:space-x-0">
+            <div className="flex gap-2">
+              <AlertDialogAction
+                onClick={() => {
+                  if (!newEntrySlot) return;
+                  choosingNewEntryRef.current = true;
+                  setNewEntryType("task");
+                  setCalendarDraft({
+                    id: "calendar-draft-task",
+                    type: "task",
+                    title: "New task",
+                    clientId: "",
+                    date: newEntrySlot.date,
+                    hour: newEntrySlot.hour,
+                    duration: Math.min(1, maxDailyWorkHours),
+                  });
+                }}
+              >
+                Add task
+              </AlertDialogAction>
+
+              <AlertDialogAction
+                onClick={() => {
+                  if (!newEntrySlot) return;
+                  choosingNewEntryRef.current = true;
+                  setNewEntryType("moment");
+                  setCalendarDraft({
+                    id: "calendar-draft-moment",
+                    type: "moment",
+                    title: "New moment",
+                    clientId: "",
+                    date: newEntrySlot.date,
+                    hour: newEntrySlot.hour,
+                    duration: 1,
+                  });
+                }}
+              >
+                Add moment
+              </AlertDialogAction>
+            </div>
+
             <AlertDialogCancel>
               Cancel
             </AlertDialogCancel>
-
-            <AlertDialogAction
-              onClick={() => {
-                choosingNewEntryRef.current = true;
-                setNewEntryType("moment");
-              }}
-            >
-              Add moment
-            </AlertDialogAction>
-
-            <AlertDialogAction
-              onClick={() => {
-                choosingNewEntryRef.current = true;
-                setNewEntryType("task");
-              }}
-            >
-              Add task
-            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {newEntrySlot && newEntryType === "task" && (
+      {calendarDraft?.type === "task" && newEntryType === "task" && (
         <AddTaskDialog
           initialOpen
-          initialScheduledDate={newEntrySlot.date}
-          initialHour={newEntrySlot.hour}
+          initialScheduledDate={calendarDraft.date}
+          initialHour={calendarDraft.hour}
+          initialDuration={calendarDraft.duration}
           initialStatus="in_progress"
+          sidePanelAnchorId={calendarDraft.id}
+          sidePanelAnchorVersion={`${calendarDraft.date}:${calendarDraft.hour}:${calendarDraft.duration}`}
+          onDraftChange={updateTaskDraft}
           trigger={<span className="hidden" />}
           onOpenChange={(open) => {
             if (!open) {
               choosingNewEntryRef.current = false;
+              setCalendarDraft(null);
               setNewEntrySlot(null);
               setNewEntryType(null);
             }
@@ -921,16 +1139,21 @@ function TasksPage() {
         />
       )}
 
-      {newEntrySlot && newEntryType === "moment" && (
+      {calendarDraft?.type === "moment" && newEntryType === "moment" && (
         <AddMomentDialog
           initialOpen
-          initialScheduledDate={newEntrySlot.date}
-          initialHour={newEntrySlot.hour}
+          initialScheduledDate={calendarDraft.date}
+          initialHour={calendarDraft.hour}
+          initialDuration={calendarDraft.duration}
+          sidePanelAnchorId={calendarDraft.id}
+          sidePanelAnchorVersion={`${calendarDraft.date}:${calendarDraft.hour}:${calendarDraft.duration}`}
+          onDraftChange={updateMomentDraft}
           trigger={<span className="hidden" />}
           onMomentChange={saveMoment}
           onOpenChange={(open) => {
             if (!open) {
               choosingNewEntryRef.current = false;
+              setCalendarDraft(null);
               setNewEntrySlot(null);
               setNewEntryType(null);
             }

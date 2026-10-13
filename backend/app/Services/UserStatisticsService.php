@@ -5,12 +5,16 @@ namespace App\Services;
 use App\Models\Client;
 use App\Models\Expense;
 use App\Models\Payment;
-use App\Models\Task;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class UserStatisticsService
 {
+    public function __construct(private readonly TaskOccurrenceService $occurrences)
+    {
+    }
+
     public function forUser(User $user, int $year): array
     {
         $from = sprintf('%d-01-01', $year);
@@ -18,8 +22,12 @@ class UserStatisticsService
 
         $clients = Client::withoutGlobalScope('owned')->where('user_id', $user->id);
         $totalClients = (clone $clients)->whereBetween('created_at', [$from, $until])->count();
-        $totalTasks = Task::withoutGlobalScope('owned')->whereHas('client', fn ($query) => $query->withoutGlobalScope('owned')->where('user_id', $user->id))
-            ->where('scheduled_date', '>=', $from)->where('scheduled_date', '<', $until)->count();
+        $totalTasks = $this->occurrences->between(
+            CarbonImmutable::parse($from),
+            CarbonImmutable::parse($until)->subDay(),
+            false,
+            $user,
+        )->count();
         $payments = Payment::withoutGlobalScope('owned')->where('user_id', $user->id)->where('date', '>=', $from)->where('date', '<', $until);
         $expenses = Expense::withoutGlobalScope('owned')->where('user_id', $user->id)->where('date', '>=', $from)->where('date', '<', $until);
         $totalPayments = (float) (clone $payments)->sum('amount');

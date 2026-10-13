@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\FiveMinuteTime;
+use App\Rules\TaskDuration;
 use App\Support\CalendarScheduleConflict;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -29,7 +31,7 @@ class PatchTaskScheduleRequest extends FormRequest
 
             $task = $this->route('task');
             $hour = (float) $this->input('hour');
-            $duration = max(0.5, (float) ($this->input('duration') ?? $task->duration ?? 0.5));
+            $duration = max(5 / 60, (float) ($this->input('duration') ?? $task->duration ?? 5 / 60));
             if (CalendarScheduleConflict::exists($this->user(), $this->input('scheduled_date'), $hour, $duration, $task)) {
                 $validator->errors()->add('hour', CalendarScheduleConflict::MESSAGE);
             }
@@ -40,8 +42,8 @@ class PatchTaskScheduleRequest extends FormRequest
     {
         return [
             'scheduled_date' => ['required', 'date_format:Y-m-d'],
-            'hour' => ['required', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
-            'duration' => ['sometimes', 'numeric', 'min:0.5', 'multiple_of:0.5'],
+            'hour' => ['required', new FiveMinuteTime],
+            'duration' => ['sometimes', new TaskDuration((float) ($this->user()?->max_daily_work_hours ?? 8))],
             'from_unassigned' => ['sometimes', 'boolean'],
         ];
     }

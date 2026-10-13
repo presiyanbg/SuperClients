@@ -33,10 +33,11 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
     Route::apiResource('task-priorities', TaskPriorityController::class);
     Route::get('tasks/calendar', [TaskController::class, 'calendar']);
     Route::get('tasks/unassigned', [TaskController::class, 'unassigned']);
+    Route::patch('tasks/{task}/occurrences/{occurrenceDate}', [TaskController::class, 'updateOccurrence']);
+    Route::delete('tasks/{task}/occurrences/{occurrenceDate}', [TaskController::class, 'destroyOccurrence']);
     Route::apiResource('tasks', TaskController::class);
     Route::apiResource('notes', NoteController::class)->only(['index', 'store']);
     Route::apiResource('moments', MomentController::class)->except(['show']);
-    Route::post('tasks/group', [TaskController::class, 'storeGroup']);
     Route::patch('tasks/{task}/date', [TaskController::class, 'patchDate']);
     Route::patch('tasks/{task}/schedule', [TaskController::class, 'patchSchedule']);
     Route::apiResource('expenses', ExpenseController::class);
@@ -53,18 +54,18 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendC
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\OauthController;
 
-Route::match(['get', 'post'], 'auth/{provider}/callback', [OauthController::class, 'callback'])->middleware('throttle:10,1');
-Route::get('auth/{provider}/redirect', [OauthController::class, 'redirect'])->middleware('throttle:10,1');
+Route::match(['get', 'post'], 'auth/{provider}/callback', [OauthController::class, 'callback'])->middleware('throttle:oauth-auth');
+Route::get('auth/{provider}/redirect', [OauthController::class, 'redirect'])->middleware('throttle:oauth-auth');
 Route::get('report-screenshots/{report}', [ReportController::class, 'screenshot'])
     ->middleware('signed:relative')
     ->name('report-screenshot');
 
 Route::prefix('v1')->middleware(['api', AllowFrontendCors::class])->group(function () {
-    Route::post('register', [AuthController::class, 'register'])->middleware('throttle:3,1');
-    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:6,1');
-    Route::post('forgot-password', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:3,1');
-    Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1');
-    Route::post('client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:30,1');
+    Route::post('register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
+    Route::post('forgot-password', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:password-reset-request');
+    Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
+    Route::post('client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:client-errors');
 });
 
 Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class])->group(function () {
@@ -92,10 +93,11 @@ Route::middleware(['api', 'auth:sanctum', 'active', AllowFrontendCors::class, Ad
     Route::apiResource('task-priorities', TaskPriorityController::class);
     Route::get('tasks/calendar', [TaskController::class, 'calendar']);
     Route::get('tasks/unassigned', [TaskController::class, 'unassigned']);
+    Route::patch('tasks/{task}/occurrences/{occurrenceDate}', [TaskController::class, 'updateOccurrence']);
+    Route::delete('tasks/{task}/occurrences/{occurrenceDate}', [TaskController::class, 'destroyOccurrence']);
     Route::apiResource('tasks', TaskController::class);
     Route::apiResource('notes', NoteController::class)->only(['index', 'store']);
     Route::apiResource('moments', MomentController::class)->except(['show']);
-    Route::post('tasks/group', [TaskController::class, 'storeGroup']);
     Route::patch('tasks/{task}/date', [TaskController::class, 'patchDate']);
     Route::patch('tasks/{task}/schedule', [TaskController::class, 'patchSchedule']);
     Route::apiResource('expenses', ExpenseController::class);

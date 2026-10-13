@@ -9,22 +9,17 @@ class TaskResource extends JsonResource
     public function toArray($request): array
     {
         return [
-            'id' => $this->id,
+            'id' => $this->occurrence_id ?? $this->id,
+            'seriesId' => $this->series_id ?? $this->id,
+            'occurrenceDate' => $this->occurrence_date,
+            'isRecurring' => (bool) $this->recurrence_frequency,
             'clientId' => $this->client_id,
-            'taskGroupId' => $this->task_group_id,
             'taskPriorityId' => $this->task_priority_id,
             'taskPriority' => $this->whenLoaded('priority', function () {
                 return $this->priority ? [
                     'id' => $this->priority->id,
                     'name' => $this->priority->name,
                     'sortOrder' => $this->priority->sort_order,
-                ] : null;
-            }),
-            'taskGroup' => $this->whenLoaded('group', function () {
-                return $this->group ? [
-                    'id' => $this->group->id,
-                    'title' => $this->group->title,
-                    'quantity' => $this->group->quantity,
                 ] : null;
             }),
             'number' => $this->number,
@@ -38,6 +33,11 @@ class TaskResource extends JsonResource
             'overworkWarning' => (bool) ($this->overwork_warning ?? false),
             'status' => $this->status?->value,
             'completedAt' => $this->completed_at?->toIso8601String(),
+            'recurrenceFrequency' => $this->recurrence_frequency,
+            'recurrenceInterval' => $this->recurrence_interval,
+            'recurrenceWeekdays' => $this->recurrence_weekdays,
+            'recurrenceEndsOn' => $this->recurrence_ends_on?->toDateString(),
+            'recurrenceCount' => $this->recurrence_count,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

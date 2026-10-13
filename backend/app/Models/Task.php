@@ -23,7 +23,6 @@ class Task extends Model
     protected $fillable = [
         'id',
         'client_id',
-        'task_group_id',
         'task_priority_id',
         'number',
         'title',
@@ -34,6 +33,11 @@ class Task extends Model
         'due_date',
         'hour',
         'duration',
+        'recurrence_frequency',
+        'recurrence_interval',
+        'recurrence_weekdays',
+        'recurrence_ends_on',
+        'recurrence_count',
     ];
 
     protected $casts = [
@@ -44,6 +48,10 @@ class Task extends Model
         'status' => TaskStatus::class,
         'completed_at' => 'datetime',
         'archived_at' => 'datetime',
+        'recurrence_weekdays' => 'array',
+        'recurrence_ends_on' => 'date',
+        'recurrence_interval' => 'integer',
+        'recurrence_count' => 'integer',
     ];
 
     protected static function booted()
@@ -84,11 +92,6 @@ class Task extends Model
         return $this->belongsTo(Client::class);
     }
 
-    public function group()
-    {
-        return $this->belongsTo(TaskGroup::class, 'task_group_id');
-    }
-
     public function priority()
     {
         return $this->belongsTo(TaskPriority::class, 'task_priority_id');
@@ -107,6 +110,11 @@ class Task extends Model
     public function notes()
     {
         return $this->hasMany(Note::class);
+    }
+
+    public function occurrenceExceptions()
+    {
+        return $this->hasMany(TaskOccurrenceException::class);
     }
 
 }

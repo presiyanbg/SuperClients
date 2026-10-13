@@ -262,7 +262,7 @@ function Dashboard() {
                     </span>
 
                     <span className="block truncate text-xs text-muted-foreground">
-                      {task.taskGroup?.title ?? task.title}
+                      {task.title}
                     </span>
                   </span>
 

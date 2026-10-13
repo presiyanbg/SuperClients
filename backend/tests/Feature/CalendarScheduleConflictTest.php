@@ -65,7 +65,39 @@ class CalendarScheduleConflictTest extends TestCase
         $this->assertDatabaseHas('moments', ['id' => $moment->id, 'hour' => 13]);
     }
 
-    public function test_multiple_task_creation_cannot_schedule_every_task_into_one_slot(): void
+    public function test_tasks_and_moments_accept_five_minute_start_times(): void
+    {
+        $this->seed(StatusLookupSeeder::class);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+
+        $taskId = $this->postJson('/api/v1/tasks', [
+            'client_id' => $client->id,
+            'title' => 'Five-minute task',
+            'scheduled_date' => '2026-09-16',
+            'hour' => 8 + 5 / 60,
+            'duration' => 5 / 60,
+        ])->assertCreated()->json('data.id');
+        $momentId = $this->postJson('/api/v1/moments', [
+            'title' => 'Five-minute moment',
+            'scheduled_date' => '2026-09-16',
+            'hour' => 9 + 10 / 60,
+            'duration' => 0.5,
+        ])->assertCreated()->json('data.id');
+
+        $this->assertEqualsWithDelta(8 + 5 / 60, Task::findOrFail($taskId)->hour, 0.001);
+        $this->assertEqualsWithDelta(9 + 10 / 60, Moment::findOrFail($momentId)->hour, 0.001);
+
+        $this->postJson('/api/v1/moments', [
+            'title' => 'Invalid increment',
+            'scheduled_date' => '2026-09-16',
+            'hour' => 10 + 7 / 60,
+            'duration' => 0.5,
+        ])->assertUnprocessable()->assertJsonValidationErrors('hour');
+    }
+
+    public function test_legacy_quantity_task_creation_is_rejected(): void
     {
         $this->seed(StatusLookupSeeder::class);
         $user = User::factory()->create();
@@ -78,8 +110,36 @@ class CalendarScheduleConflictTest extends TestCase
             'quantity' => 2,
             'scheduled_date' => '2026-09-16',
             'hour' => 9,
-        ])->assertUnprocessable()->assertJsonValidationErrors('hour');
+        ])->assertStatus(405);
 
         $this->assertDatabaseCount('tasks_main', 0);
+    }
+
+    public function test_repeating_task_creation_rejects_an_overlap_on_any_occurrence(): void
+    {
+        $this->seed(StatusLookupSeeder::class);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        Task::factory()->create([
+            'client_id' => $client->id,
+            'scheduled_date' => '2026-10-14',
+            'hour' => 9,
+            'duration' => 1,
+        ]);
+
+        $this->postJson('/api/v1/tasks', [
+            'client_id' => $client->id,
+            'title' => 'Daily task',
+            'recurrence_frequency' => 'daily',
+            'recurrence_interval' => 1,
+            'recurrence_ends_on' => '2026-10-15',
+            'scheduled_date' => '2026-10-13',
+            'due_date' => '2026-10-15',
+            'hour' => 9.5,
+            'duration' => 5 / 60,
+        ])->assertUnprocessable()->assertJsonValidationErrors('hour');
+
+        $this->assertDatabaseCount('tasks_main', 1);
     }
 }

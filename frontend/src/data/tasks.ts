@@ -1,7 +1,11 @@
 export type TaskStatus = string;
+export const MINIMUM_TASK_DURATION_HOURS = 5 / 60;
 
 export type Task = {
   id: string;
+  seriesId?: string;
+  occurrenceDate?: string | null;
+  isRecurring?: boolean;
   clientId: string;
   /** Per-client task number, e.g. #1, #2 */
   number: number;
@@ -17,10 +21,13 @@ export type Task = {
   /** Length in hours (1 = a single block). Clamped to the end of the day. */
   duration: number;
   overworkWarning?: boolean;
-  taskGroupId?: string | null;
-  taskGroup?: TaskGroup | null;
   taskPriorityId?: string | null;
   taskPriority?: TaskPriority | null;
+  recurrenceFrequency?: "daily" | "weekly" | "monthly" | "yearly" | null;
+  recurrenceInterval?: number | null;
+  recurrenceWeekdays?: number[] | null;
+  recurrenceEndsOn?: string | null;
+  recurrenceCount?: number | null;
 };
 
 export type TaskPriority = {
@@ -29,16 +36,11 @@ export type TaskPriority = {
   sortOrder: number;
 };
 
-export type TaskGroup = {
-  id: string;
-  title: string;
-  quantity: number;
-};
-
 export type TaskPayment = {
   id: string;
   clientId: string;
   taskId: string | null;
+  taskOccurrenceDate?: string | null;
   label: string;
   amount: number;
   date: string;
@@ -51,11 +53,12 @@ export type TaskPayment = {
 };
 
 export function formatHour(hour: number) {
-  const suffix = hour >= 12 ? "pm" : "am";
-  const wholeHour = Math.floor(hour);
+  const totalMinutes = Math.round(hour * 60);
+  const wholeHour = Math.floor(totalMinutes / 60) % 24;
+  const minutes = totalMinutes % 60;
+  const suffix = wholeHour >= 12 ? "pm" : "am";
   const h = wholeHour % 12 === 0 ? 12 : wholeHour % 12;
-  const minutes = hour % 1 === 0.5 ? ":30" : "";
-  return `${h}${minutes}${suffix}`;
+  return `${h}${minutes === 0 ? "" : `:${String(minutes).padStart(2, "0")}`}${suffix}`;
 }
 
 /** Monday of the demo week. */
@@ -79,12 +82,12 @@ export const weekDays: Array<{ date: string; label: string; short: string }> = [
   { date: "2026-08-07", label: "Friday", short: "Fri 7" },
 ];
 
-const weekdayLabels = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const weekdayShortLabels = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const weekdayLabels = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const weekdayShortLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export function getWeekDays(start: string) {
+export function getWeekDays(start: string, showWeekends = true) {
   const date = new Date(`${start}T00:00:00Z`);
-  return weekdayLabels.map((label, index) => {
+  return weekdayLabels.slice(0, showWeekends ? 7 : 5).map((label, index) => {
     const day = new Date(date);
     day.setUTCDate(date.getUTCDate() + index);
     const dateString = day.toISOString().slice(0, 10);

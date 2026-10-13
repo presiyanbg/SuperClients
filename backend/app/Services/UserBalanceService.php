@@ -16,6 +16,10 @@ class UserBalanceService
     public const MOMENT_NUDGE_DAYS = 5;
     public const DAILY_LIMIT_STREAK_DAYS = 5;
 
+    public function __construct(private readonly TaskOccurrenceService $occurrences)
+    {
+    }
+
     public function forUser(User $user): array
     {
         $today = CarbonImmutable::today();
@@ -24,7 +28,7 @@ class UserBalanceService
         $monthStart = $today->startOfMonth();
         $monthEnd = $today->endOfMonth();
 
-        $weeklyTasks = $this->scheduledTaskHours($weekStart, $weekEnd);
+        $weeklyTasks = $this->scheduledTaskHours($user, $weekStart, $weekEnd);
         $weeklyMoments = (float) Moment::query()
             ->whereBetween('scheduled_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->sum('duration');
@@ -32,22 +36,25 @@ class UserBalanceService
             ->whereBetween('scheduled_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->count();
 
-        $completed = Task::query()
-            // A client archive is a group archive, so balance reports active work only.
-            ->whereHas('client')
-            ->where('status', TaskStatus::Done->value)
-            ->whereBetween('completed_at', [$monthStart, $monthEnd])
-            ->get(['id']);
-        $completedIds = $completed->pluck('id');
+        $completed = $this->occurrences->between($monthStart, $monthEnd, false, $user)
+            ->filter(fn (Task $task) => $task->status === TaskStatus::Done
+                && $task->completed_at?->betweenIncluded($monthStart, $monthEnd));
+        $completedIds = $completed->map(fn (Task $task) => $task->series_id ?? $task->id)->unique();
         $timedNotes = Note::query()
             ->whereIn('task_id', $completedIds)
             ->whereNotNull('planned_time')
             ->whereNotNull('actual_time_choice')
-            ->get(['task_id', 'planned_time', 'actual_time_choice']);
-        $timedTasks = $timedNotes->pluck('task_id')->unique()->count();
+            ->get(['task_id', 'task_occurrence_date', 'client_id', 'planned_time', 'actual_time_choice'])
+            ->filter(function (Note $note) use ($completed): bool {
+                return $completed->contains(function (Task $task) use ($note): bool {
+                    return ($task->series_id ?? $task->id) === $note->task_id
+                        && ($task->occurrence_date ?? null) === $note->task_occurrence_date?->toDateString();
+                });
+            });
+        $timedTasks = $timedNotes->map(fn (Note $note) => $note->task_id.':'.($note->task_occurrence_date?->toDateString() ?? 'single'))->unique()->count();
         $withinPlanned = $timedNotes
             ->filter(fn (Note $note) => $note->actual_time_choice <= $note->planned_time)
-            ->pluck('task_id')->unique()->count();
+            ->map(fn (Note $note) => $note->task_id.':'.($note->task_occurrence_date?->toDateString() ?? 'single'))->unique()->count();
 
         $overduePayments = $user->payment_nudges_enabled !== false
             ? $this->overduePayments($user, $today)
@@ -71,7 +78,7 @@ class UserBalanceService
                     ->whereBetween('scheduled_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                     ->count(),
                 // Time Dreamer has no earned_at. Count clients whose month-completed reflections meet its existing rule.
-                'time_dreamer_badges' => $this->timeDreamerBadgesForMonth($completedIds),
+                'time_dreamer_badges' => $this->timeDreamerBadgesForMonth($timedNotes),
             ],
             'nudges' => [
                 'no_moments' => $this->hasNoRecentMoment($user, $today),
@@ -124,18 +131,9 @@ class UserBalanceService
         ];
     }
 
-    private function scheduledTaskHours(CarbonImmutable $from, CarbonImmutable $to): float
+    private function scheduledTaskHours(User $user, CarbonImmutable $from, CarbonImmutable $to): float
     {
-        $query = Task::query()
-            ->whereHas('client')
-            ->whereNotNull('hour')
-            ->when(
-                $from->isSameDay($to),
-                fn ($query) => $query->whereDate('scheduled_date', $from->toDateString()),
-                fn ($query) => $query->whereBetween('scheduled_date', [$from->toDateString(), $to->toDateString()]),
-            );
-
-        return (float) $query->sum('duration');
+        return (float) $this->occurrences->between($from, $to, true, $user)->sum('duration');
     }
 
     private function hasNoRecentMoment(User $user, CarbonImmutable $today): bool
@@ -151,7 +149,7 @@ class UserBalanceService
     private function hasDailyLimitStreak(User $user, CarbonImmutable $today): bool
     {
         for ($day = $today; $day->gt($today->subDays(self::DAILY_LIMIT_STREAK_DAYS)); $day = $day->subDay()) {
-            if ($this->scheduledTaskHours($day, $day) < $user->max_daily_work_hours) {
+            if ($this->scheduledTaskHours($user, $day, $day) < $user->max_daily_work_hours) {
                 return false;
             }
         }
@@ -159,17 +157,13 @@ class UserBalanceService
         return true;
     }
 
-    private function timeDreamerBadgesForMonth($completedIds): int
+    private function timeDreamerBadgesForMonth($timedNotes): int
     {
-        if ($completedIds->isEmpty()) {
+        if ($timedNotes->isEmpty()) {
             return 0;
         }
 
-        return Note::query()
-            ->whereIn('task_id', $completedIds)
-            ->whereNotNull('planned_time')
-            ->whereNotNull('actual_time_choice')
-            ->get(['client_id', 'planned_time', 'actual_time_choice'])
+        return $timedNotes
             ->groupBy('client_id')
             ->filter(function ($notes): bool {
                 return $notes->filter(

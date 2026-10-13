@@ -186,8 +186,8 @@ async function request(
       ),
       { status: res.status, data, method, path },
     );
-    const loggedOut = res.status === 401 && !getToken();
-    if (reportFailures && !loggedOut && !(res.status === 401 && path === "/v1/user")) {
+    if (res.status === 401 && token) setToken(null);
+    if (reportFailures && res.status !== 401) {
       notifyError(error);
       reportClientError(error);
     }
@@ -637,6 +637,7 @@ export async function fetchPaymentsForMonth(month: string) {
 export async function createPayment(payload: {
   client_id: string;
   task_id?: string | null;
+  task_occurrence_date?: string | null;
   label: string;
   amount: number;
   date?: string;
@@ -771,6 +772,11 @@ export async function createTask(payload: {
   due_date: string;
   hour?: number | null;
   duration?: number;
+  recurrence_frequency?: "daily" | "weekly" | "monthly" | "yearly" | null;
+  recurrence_interval?: number | null;
+  recurrence_weekdays?: number[] | null;
+  recurrence_ends_on?: string | null;
+  recurrence_count?: number | null;
 }) {
   const res = await api.post("/v1/tasks", payload);
   const created = res?.data || res;
@@ -778,26 +784,37 @@ export async function createTask(payload: {
   return created;
 }
 
-export async function createTaskGroup(payload: {
-  client_id: string;
-  title: string;
-  quantity: number;
-  distribute_due_dates?: boolean;
-  info?: string;
-  status?: "not_started" | "in_progress" | "done";
-  task_priority_id?: string;
-  scheduled_date: string;
-  due_date: string;
-  hour?: number | null;
-  duration?: number;
-}) {
-  const res = await api.post("/v1/tasks/group", payload);
-  const created = res?.data || res;
-  notifyOnboardingAction(
-    "task",
-    Array.isArray(created) ? created[0] : created,
+function occurrenceParts(id: string) {
+  const match = id.match(/^([0-9a-f-]{36}):(\d{4}-\d{2}-\d{2})$/i);
+  return match ? { seriesId: match[1], occurrenceDate: match[2] } : null;
+}
+
+export async function updateTaskOccurrenceApi(
+  id: string,
+  payload: Partial<Parameters<typeof createTask>[0]> & {
+    scope?: "occurrence" | "following" | "all";
+    is_skipped?: boolean;
+  },
+) {
+  const occurrence = occurrenceParts(id);
+  if (!occurrence) return updateTaskApi(id, payload);
+  const res = await api.patch(
+    `/v1/tasks/${occurrence.seriesId}/occurrences/${occurrence.occurrenceDate}`,
+    { scope: payload.scope ?? "occurrence", ...payload },
   );
-  return created;
+  return res?.data || res;
+}
+
+export async function deleteTaskOccurrenceApi(
+  id: string,
+  scope: "occurrence" | "following" | "all" = "occurrence",
+) {
+  const occurrence = occurrenceParts(id);
+  if (!occurrence) return deleteTaskApi(id);
+  return api.del(
+    `/v1/tasks/${occurrence.seriesId}/occurrences/${occurrence.occurrenceDate}`,
+    { scope },
+  );
 }
 
 export async function updateTaskApi(
@@ -835,6 +852,7 @@ export async function fetchNotesPage(page = 1, clientId?: string) {
 export async function createNote(payload: {
   client_id: string;
   task_id?: string | null;
+  task_occurrence_date?: string | null;
   planned_time?: number | null;
   actual_time_choice?: number | null;
   note_text?: string;
@@ -909,6 +927,7 @@ export async function fetchExpensesForMonth(month: string) {
 export async function createExpense(payload: {
   client_id: string;
   task_id?: string | null;
+  task_occurrence_date?: string | null;
   label: string;
   amount: number;
   date: string;
@@ -1052,12 +1071,19 @@ export async function patchTaskScheduleApi(
   duration?: number,
   fromUnassigned = false,
 ) {
-  const res = await api.patch(`/v1/tasks/${id}/schedule`, {
+  const occurrence = occurrenceParts(id);
+  const payload = {
     scheduled_date: scheduledDate,
     hour,
     ...(duration === undefined ? {} : { duration }),
     ...(fromUnassigned ? { from_unassigned: true } : {}),
-  });
+  };
+  const res = occurrence
+    ? await api.patch(
+        `/v1/tasks/${occurrence.seriesId}/occurrences/${occurrence.occurrenceDate}`,
+        { scope: "occurrence", ...payload },
+      )
+    : await api.patch(`/v1/tasks/${id}/schedule`, payload);
   const updated = res?.data || res;
   notifyOnboardingAction("task-scheduled", updated);
   return updated;

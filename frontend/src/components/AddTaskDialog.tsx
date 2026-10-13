@@ -20,27 +20,45 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useClients } from "@/context/clients-context";
+import { useAuth } from "@/context/auth-context";
 import { useTasks } from "@/context/tasks-context";
 import { type Task } from "@/data/tasks";
 import { type ClientNote, formatHours, normalizedTaskName } from "@/data/notes";
 import { cn } from "@/lib/utils";
 import { fetchNotes, fetchTaskPriorities, type ApiStatus } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
-import { TimeWheelPicker } from "@/components/TimeWheelPicker";
+import { TimePartsPicker } from "@/components/TimeWheelPicker";
+import { useAnchoredPanel } from "@/hooks/use-anchored-panel";
 
 const fieldClass =
   "w-full rounded-2xl border-none bg-secondary px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40";
-const hours = Array.from({ length: 20 }, (_, index) => 8 + index * 0.5);
+const startHours = Array.from({ length: 10 }, (_, index) => 8 + index);
 const statuses = [
   { value: "not_started", label: "Not started" },
   { value: "in_progress", label: "In Progress" },
   { value: "done", label: "Done" },
 ];
+const minuteOptions = Array.from({ length: 12 }, (_, index) => index * 5);
+
+type TaskRepeat = "" | "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
+type RepeatEnd = "never" | "date" | "count";
+type RecurringEditScope = "occurrence" | "following" | "all";
 
 function getToday() {
   const date = new Date();
   const offset = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
+
+function getTaskRepeat(task: Task): TaskRepeat {
+  if (task.recurrenceFrequency !== "weekly") {
+    return task.recurrenceFrequency || "";
+  }
+
+  const weekdays = task.recurrenceWeekdays || [];
+  return weekdays.length === 5 && weekdays.every((day, index) => day === index + 1)
+    ? "weekdays"
+    : "weekly";
 }
 
 export function AddTaskDialog({
@@ -51,7 +69,11 @@ export function AddTaskDialog({
   initialOpen = false,
   initialScheduledDate,
   initialHour,
+  initialDuration,
   initialStatus,
+  sidePanelAnchorId,
+  sidePanelAnchorVersion,
+  onDraftChange,
   onOpenChange,
 }: {
   task?: Task;
@@ -61,11 +83,22 @@ export function AddTaskDialog({
   initialOpen?: boolean;
   initialScheduledDate?: string;
   initialHour?: number;
+  initialDuration?: number;
   initialStatus?: Task["status"];
+  sidePanelAnchorId?: string;
+  sidePanelAnchorVersion?: string;
+  onDraftChange?: (draft: {
+    title: string;
+    clientId: string;
+    scheduledDate: string;
+    hour: number | null;
+    duration: number;
+  }) => void;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const { user } = useAuth();
   const { clients } = useClients();
-  const { addTask, addTaskGroup, updateTask } = useTasks();
+  const { addTask, addRecurringTask, updateTask } = useTasks();
   const prioritiesQuery = useQuery(
     cachedQueryOptions("statuses", {
       queryKey: queryKeys.statuses("task-priorities"),
@@ -79,8 +112,11 @@ export function AddTaskDialog({
   const [open, setOpen] = useState(false);
   const [scheduleConflict, setScheduleConflict] = useState<string | null>(null);
   const [clientId, setClientId] = useState("");
-  const [quantity, setQuantity] = useState("1");
-  const [distributeDueDates, setDistributeDueDates] = useState(false);
+  const [repeat, setRepeat] = useState<TaskRepeat>("");
+  const [repeatEnd, setRepeatEnd] = useState<RepeatEnd>("never");
+  const [repeatEndsOn, setRepeatEndsOn] = useState(getToday);
+  const [repeatCount, setRepeatCount] = useState("10");
+  const [editScope, setEditScope] = useState<RecurringEditScope>("occurrence");
   const [title, setTitle] = useState("");
   const [info, setInfo] = useState("");
   const [status, setStatus] = useState<Task["status"]>("not_started");
@@ -88,8 +124,12 @@ export function AddTaskDialog({
   const [scheduledDate, setScheduledDate] = useState(getToday);
   const [dueDate, setDueDate] = useState(getToday);
   const [hour, setHour] = useState("");
-  const [duration, setDuration] = useState("1");
+  const [durationMinutes, setDurationMinutes] = useState(60);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { panelRef, panelStyle } = useAnchoredPanel(
+    sidePanelAnchorId,
+    sidePanelAnchorVersion,
+  );
   const notesQuery = useQuery(
     cachedQueryOptions("tasks", {
       queryKey: queryKeys.notes(clientId),
@@ -114,6 +154,23 @@ export function AddTaskDialog({
     ? suggestionSamples.reduce((total, value) => total + value, 0) /
       suggestionSamples.length
     : null;
+  const maximumDurationMinutes = Math.max(
+    5,
+    Math.round((user?.maxDailyWorkHours ?? 8) * 60),
+  );
+  const durationHours = Math.floor(durationMinutes / 60);
+  const durationMinuteRemainder = durationMinutes % 60;
+  const hourOptions = Array.from(
+    { length: Math.floor(maximumDurationMinutes / 60) + 1 },
+    (_, index) => index,
+  );
+  const availableMinuteOptions = minuteOptions.filter((minutes) => {
+    const total = durationHours * 60 + minutes;
+    return total >= 5 && total <= maximumDurationMinutes;
+  });
+  const selectedWeekday = new Date(
+    `${scheduledDate}T00:00:00`,
+  ).toLocaleDateString(undefined, { weekday: "long" });
 
   useEffect(() => {
     if (initialOpen) setOpen(true);
@@ -130,14 +187,42 @@ export function AddTaskDialog({
       setScheduledDate(task.scheduledDate);
       setDueDate(task.dueDate);
       setHour(task.hour == null ? "" : String(task.hour));
-      setDuration(String(task.duration));
+      setDurationMinutes(
+        Math.min(
+          maximumDurationMinutes,
+          Math.max(5, Math.round(task.duration * 60)),
+        ),
+      );
+      setRepeat(getTaskRepeat(task));
+      setRepeatEnd(
+        task.recurrenceEndsOn
+          ? "date"
+          : task.recurrenceCount
+            ? "count"
+            : "never",
+      );
+      setRepeatEndsOn(task.recurrenceEndsOn || task.scheduledDate);
+      setRepeatCount(String(task.recurrenceCount || 10));
+      setEditScope("occurrence");
     } else {
       setClientId((current) => current || clients[0]?.id || "");
       setTaskPriorityId((current) => current || priorities[0]?.id || "");
       setStatus(initialStatus || "not_started");
       setScheduledDate(initialScheduledDate || getToday());
       setDueDate(initialScheduledDate || getToday());
+      setRepeatEndsOn(initialScheduledDate || getToday());
       setHour(initialHour === undefined ? "" : String(initialHour));
+      setDurationMinutes((current) =>
+        Math.min(
+          maximumDurationMinutes,
+          Math.max(
+            5,
+            initialDuration === undefined
+              ? current
+              : Math.round(initialDuration * 60),
+          ),
+        ),
+      );
     }
   }, [
     open,
@@ -146,27 +231,51 @@ export function AddTaskDialog({
     priorities,
     initialScheduledDate,
     initialHour,
+    initialDuration,
     initialStatus,
+    maximumDurationMinutes,
+  ]);
+
+  useEffect(() => {
+    if (!open || task || !onDraftChange) return;
+    onDraftChange({
+      title: title.trim() || "New task",
+      clientId,
+      scheduledDate,
+      hour: hour === "" ? null : Number(hour),
+      duration: durationMinutes / 60,
+    });
+  }, [
+    clientId,
+    durationMinutes,
+    hour,
+    onDraftChange,
+    open,
+    scheduledDate,
+    task,
+    title,
   ]);
 
   const reset = () => {
     setClientId("");
-    setQuantity("1");
+    setRepeat("");
+    setRepeatEnd("never");
+    setRepeatEndsOn(getToday());
+    setRepeatCount("10");
+    setEditScope("occurrence");
     setTitle("");
     setInfo("");
     setStatus("not_started");
     setTaskPriorityId("");
-    setDistributeDueDates(false);
     setScheduledDate(getToday());
     setDueDate(getToday());
     setHour("");
-    setDuration("1");
+    setDurationMinutes(Math.min(60, maximumDurationMinutes));
   };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (isSubmitting || !clientId || !title.trim()) return;
-    const itemCount = Math.max(1, Math.min(100, Number(quantity) || 1));
     const data = {
       clientId,
       title: title.trim(),
@@ -175,19 +284,43 @@ export function AddTaskDialog({
       taskPriorityId,
       scheduledDate,
       dueDate,
-      hour: itemCount > 1 || hour === "" ? null : Number(hour),
-      duration: Math.max(0.5, Number(duration) || 1),
+      hour: hour === "" ? null : Number(hour),
+      duration: durationMinutes / 60,
+    };
+    const selectedDate = new Date(`${scheduledDate}T00:00:00`);
+    const selectedIsoWeekday = ((selectedDate.getDay() + 6) % 7) + 1;
+    const recurrenceData = {
+      recurrenceFrequency: repeat
+        ? repeat === "weekdays" || repeat === "weekly"
+          ? "weekly" as const
+          : repeat
+        : null,
+      recurrenceInterval: repeat ? task?.recurrenceInterval || 1 : null,
+      recurrenceWeekdays:
+        repeat === "weekdays"
+          ? [1, 2, 3, 4, 5]
+          : repeat === "weekly"
+            ? [selectedIsoWeekday]
+            : null,
+      recurrenceEndsOn:
+        repeat && repeatEnd === "date" ? repeatEndsOn : null,
+      recurrenceCount:
+        repeat && repeatEnd === "count"
+          ? Math.max(1, Number(repeatCount) || 1)
+          : null,
     };
     setIsSubmitting(true);
     try {
-      if (task) await updateTask({ ...task, ...data });
-      else if (itemCount > 1)
-        await addTaskGroup({
+      if (task) {
+        await updateTask({ ...task, ...data, ...recurrenceData }, editScope);
+      }
+      else if (repeat) {
+        await addRecurringTask({
           ...data,
-          quantity: itemCount,
-          distributeDueDates,
+          ...recurrenceData,
+          recurrenceFrequency: recurrenceData.recurrenceFrequency,
         });
-      else await addTask(data);
+      } else await addTask(data);
       await onTaskAdded?.();
       reset();
       setOpen(false);
@@ -203,6 +336,7 @@ export function AddTaskDialog({
 
   return (
     <Dialog
+      modal={!sidePanelAnchorId}
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
@@ -226,7 +360,20 @@ export function AddTaskDialog({
           </button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-2xl">
+      <DialogContent
+        ref={panelRef}
+        showOverlay={!sidePanelAnchorId}
+        style={panelStyle}
+        data-testid={sidePanelAnchorId ? "calendar-entry-editor" : undefined}
+        onInteractOutside={(event) => {
+          if (sidePanelAnchorId) event.preventDefault();
+        }}
+        className={cn(
+          "max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-card sm:max-w-2xl",
+          sidePanelAnchorId &&
+            "w-[calc(100vw-2rem)] sm:w-[26rem] sm:max-w-[26rem]",
+        )}
+      >
         {isSubmitting && (
           <DialogLoader label={task ? "Saving task changes" : "Adding task"} />
         )}
@@ -265,31 +412,7 @@ export function AddTaskDialog({
                 ))}
               </select>
             </Field>
-            {!task && (
-              <Field label="Quantity">
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  className={fieldClass}
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  required
-                />
-              </Field>
-            )}
-            {!task && Number(quantity) > 1 && (
-              <label className="flex items-center gap-2 pb-2 text-sm sm:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={distributeDueDates}
-                  onChange={(event) =>
-                    setDistributeDueDates(event.target.checked)
-                  }
-                />{" "}
-                Space due dates across weekdays
-              </label>
-            )}
+
             <Field label="Title">
               <input
                 className={fieldClass}
@@ -299,22 +422,7 @@ export function AddTaskDialog({
                 required
               />
             </Field>
-            <Field label="Work status">
-              <select
-                className={fieldClass}
-                value={status}
-                onChange={(event) => setStatus(event.target.value)}
-              >
-                {statuses.map((option) => (
-                  <option
-                    key={option.value}
-                    value={option.value}
-                  >
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
+
             <Field label="Priority">
               <select
                 className={fieldClass}
@@ -333,49 +441,120 @@ export function AddTaskDialog({
                 ))}
               </select>
             </Field>
+
+            <Field label="Work status">
+              <select
+                className={fieldClass}
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                {statuses.map((option) => (
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Scheduled date (Task start)">
+              <input
+                type="date"
+                className={fieldClass}
+                value={scheduledDate}
+                onChange={(event) => {
+                  setScheduledDate(event.target.value);
+                  if (dueDate < event.target.value) {
+                    setDueDate(event.target.value);
+                  }
+                  if (repeatEndsOn < event.target.value) {
+                    setRepeatEndsOn(event.target.value);
+                  }
+                }}
+                required
+              />
+            </Field>
+
             <Field label="Due date">
               <input
                 type="date"
+                min={repeat ? scheduledDate : undefined}
                 className={fieldClass}
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
                 required
               />
             </Field>
-            <Field label="Scheduled date (Task start)">
-              <input
-                type="date"
-                className={fieldClass}
-                value={scheduledDate}
-                onChange={(event) => setScheduledDate(event.target.value)}
-                required
-              />
-            </Field>
+
             <Field label="Start time">
-              <TimeWheelPicker
+              <TimePartsPicker
                 className={fieldClass}
                 value={hour}
                 onChange={setHour}
-                options={hours}
+                hours={startHours}
                 allowUnassigned
-                disabled={!task && Number(quantity) > 1}
               />
-              {!task && Number(quantity) > 1 && (
-                <span className="mt-2 block text-xs text-muted-foreground">
-                  Multiple tasks are added unassigned so they cannot share one calendar slot.
-                </span>
-              )}
             </Field>
-            <Field label="Duration (hours)">
-              <input
-                type="number"
-                min="0.5"
-                max="10"
-                step="0.5"
-                className={fieldClass}
-                value={duration}
-                onChange={(event) => setDuration(event.target.value)}
-              />
+
+            <Field label="Task duration">
+              <div className="grid grid-cols-2 gap-2">
+                <span className="space-y-1">
+                  <span className="block text-[11px] text-muted-foreground">
+                    Hours
+                  </span>
+
+                  <select
+                    aria-label="Task duration hours"
+                    className={cn(fieldClass, "h-10")}
+                    value={durationHours}
+                    onChange={(event) => {
+                      const next =
+                        Number(event.target.value) * 60 +
+                        durationMinuteRemainder;
+                      setDurationMinutes(
+                        Math.min(maximumDurationMinutes, Math.max(5, next)),
+                      );
+                    }}
+                  >
+                    {hourOptions.map((value) => (
+                      <option
+                        key={value}
+                        value={value}
+                      >
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+
+                <span className="space-y-1">
+                  <span className="block text-[11px] text-muted-foreground">
+                    Minutes
+                  </span>
+
+                  <select
+                    aria-label="Task duration minutes"
+                    className={cn(fieldClass, "h-10")}
+                    value={durationMinuteRemainder}
+                    onChange={(event) =>
+                      setDurationMinutes(
+                        durationHours * 60 + Number(event.target.value),
+                      )
+                    }
+                  >
+                    {availableMinuteOptions.map((value) => (
+                      <option
+                        key={value}
+                        value={value}
+                      >
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </div>
 
               {suggestedDuration !== null && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -387,7 +566,14 @@ export function AddTaskDialog({
 
                   <button
                     type="button"
-                    onClick={() => setDuration(String(suggestedDuration))}
+                    onClick={() =>
+                      setDurationMinutes(
+                        Math.min(
+                          maximumDurationMinutes,
+                          Math.max(5, Math.round(suggestedDuration * 12) * 5),
+                        ),
+                      )
+                    }
                     className="font-bold text-foreground underline underline-offset-4"
                   >
                     Use {formatHours(suggestedDuration)}
@@ -395,7 +581,99 @@ export function AddTaskDialog({
                 </div>
               )}
             </Field>
+
+            {task?.isRecurring && task.occurrenceDate && (
+              <Field
+                label="Apply changes to"
+                className="sm:col-span-2"
+              >
+                <select
+                  className={fieldClass}
+                  value={editScope}
+                  onChange={(event) =>
+                    setEditScope(event.target.value as RecurringEditScope)
+                  }
+                >
+                  <option value="occurrence">This occurrence</option>
+                  <option value="following">This and following occurrences</option>
+                  <option value="all">All occurrences</option>
+                </select>
+              </Field>
+            )}
+
+            <Field
+              label="Repeat"
+              className="sm:col-span-2"
+            >
+              <select
+                className={fieldClass}
+                value={repeat}
+                disabled={Boolean(task?.occurrenceDate && editScope === "occurrence")}
+                onChange={(event) =>
+                  setRepeat(event.target.value as TaskRepeat)
+                }
+              >
+                <option value="">Does not repeat</option>
+                <option value="daily">Every day</option>
+                <option value="weekdays">Every work day</option>
+                <option value="weekly">Every {selectedWeekday}</option>
+                <option value="monthly">
+                  Every month on day {Number(scheduledDate.slice(-2))}
+                </option>
+                <option value="yearly">
+                  Every year on this date
+                </option>
+              </select>
+            </Field>
+
+            {repeat && (
+              <Field
+                label="Repeat ends"
+              >
+                <select
+                  className={fieldClass}
+                  value={repeatEnd}
+                  disabled={Boolean(task?.occurrenceDate && editScope === "occurrence")}
+                  onChange={(event) =>
+                    setRepeatEnd(event.target.value as RepeatEnd)
+                  }
+                >
+                  <option value="never">Never</option>
+                  <option value="date">On date</option>
+                  <option value="count">After occurrences</option>
+                </select>
+              </Field>
+            )}
+
+            {repeat && repeatEnd === "date" && (
+              <Field label="Repeat end date">
+                <input
+                  type="date"
+                  min={scheduledDate}
+                  className={fieldClass}
+                  value={repeatEndsOn}
+                  disabled={Boolean(task?.occurrenceDate && editScope === "occurrence")}
+                  onChange={(event) => setRepeatEndsOn(event.target.value)}
+                  required
+                />
+              </Field>
+            )}
+
+            {repeat && repeatEnd === "count" && (
+              <Field label="Number of occurrences">
+                <input
+                  type="number"
+                  min="1"
+                  className={fieldClass}
+                  value={repeatCount}
+                  disabled={Boolean(task?.occurrenceDate && editScope === "occurrence")}
+                  onChange={(event) => setRepeatCount(event.target.value)}
+                  required
+                />
+              </Field>
+            )}
           </div>
+
           <Field label="Info">
             <textarea
               className={cn(fieldClass, "min-h-24 resize-none")}

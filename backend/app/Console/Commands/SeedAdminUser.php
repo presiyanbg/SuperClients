@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
 
 class SeedAdminUser extends Command
 {
@@ -26,7 +25,7 @@ class SeedAdminUser extends Command
         $user->is_admin = true;
         $user->is_active = true;
         $user->subscription_status ??= 'active';
-        if (! $user->exists || ! Hash::check($password, (string) $user->password)) {
+        if (! $user->exists) {
             $user->password = $password;
         }
         $user->save();

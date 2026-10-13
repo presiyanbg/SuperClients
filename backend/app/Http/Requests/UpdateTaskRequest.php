@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\TaskStatus;
+use App\Rules\FiveMinuteTime;
+use App\Rules\TaskDuration;
 use App\Support\CalendarScheduleConflict;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,8 +36,14 @@ class UpdateTaskRequest extends FormRequest
             'status' => ['sometimes', 'required', Rule::enum(TaskStatus::class)],
             'scheduled_date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'hour' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
-            'duration' => ['sometimes', 'nullable', 'numeric', 'min:0.5', 'multiple_of:0.5'],
+            'hour' => ['sometimes', 'nullable', new FiveMinuteTime],
+            'duration' => ['sometimes', new TaskDuration((float) ($this->user()?->max_daily_work_hours ?? 8))],
+            'recurrence_frequency' => ['sometimes', 'nullable', Rule::in(['daily', 'weekly', 'monthly', 'yearly'])],
+            'recurrence_interval' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:365'],
+            'recurrence_weekdays' => ['sometimes', 'nullable', 'array', 'max:7'],
+            'recurrence_weekdays.*' => ['integer', 'between:1,7', 'distinct'],
+            'recurrence_ends_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'recurrence_count' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 

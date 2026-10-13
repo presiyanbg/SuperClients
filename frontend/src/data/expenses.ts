@@ -4,6 +4,7 @@ export type Expense = {
   id: string;
   clientId: string;
   taskId: string | null;
+  taskOccurrenceDate?: string | null;
   label: string;
   amount: number;
   /** ISO date, yyyy-mm-dd */

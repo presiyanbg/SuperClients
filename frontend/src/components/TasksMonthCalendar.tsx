@@ -20,6 +20,7 @@ export function TasksMonthCalendar({
   onSelect,
   onSelectMoment,
   onScroll,
+  showWeekends = true,
 }: {
   month: string;
   tasks: Task[];
@@ -29,6 +30,7 @@ export function TasksMonthCalendar({
   onSelect: (task: Task) => void;
   onSelectMoment: (moment: Moment) => void;
   onScroll?: () => void;
+  showWeekends?: boolean;
 }) {
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
@@ -39,6 +41,14 @@ export function TasksMonthCalendar({
     date.setUTCDate(start.getUTCDate() + index);
     return isoDate(date);
   });
+  const visibleLabels = showWeekends ? weekdayLabels : weekdayLabels.slice(0, 5);
+  const visibleDays = showWeekends
+    ? days
+    : days.filter((date) => {
+        const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+        return weekday !== 0 && weekday !== 6;
+      });
+  const gridClass = showWeekends ? "grid-cols-7" : "grid-cols-5";
 
   return (
     <div
@@ -46,8 +56,8 @@ export function TasksMonthCalendar({
       onScroll={onScroll}
     >
       <div className="min-w-2xl">
-        <div className="grid grid-cols-7 gap-2">
-          {weekdayLabels.map((label) => (
+        <div className={cn("grid gap-2", gridClass)}>
+          {visibleLabels.map((label) => (
             <span
               key={label}
               className="rounded-full bg-accent/50 py-1.5 text-center text-[11px] font-semibold"
@@ -57,8 +67,8 @@ export function TasksMonthCalendar({
           ))}
         </div>
 
-        <div className="mt-2 grid grid-cols-7 gap-2">
-          {days.map((date) => {
+        <div className={cn("mt-2 grid gap-2", gridClass)}>
+          {visibleDays.map((date) => {
             const inMonth = date.startsWith(month);
             const dayTasks = tasks.filter((task) => task.scheduledDate === date);
             const dayMoments = moments.filter(

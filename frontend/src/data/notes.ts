@@ -5,6 +5,7 @@ export type ClientNote = {
   clientId: string;
   clientName?: string | null;
   taskId: string | null;
+  taskOccurrenceDate?: string | null;
   taskName: string | null;
   plannedTime: number | null;
   actualTimeChoice: number | null;
@@ -14,7 +15,13 @@ export type ClientNote = {
 };
 
 export function formatHours(hours: number) {
-  return `${hours % 1 === 0 ? hours : hours.toFixed(1)}h`;
+  const totalMinutes = Math.round(hours * 60);
+  const wholeHours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (wholeHours === 0) return `${minutes}m`;
+  if (minutes === 0) return `${wholeHours}h`;
+  return `${wholeHours}h ${minutes}m`;
 }
 
 export function normalizedTaskName(title: string) {

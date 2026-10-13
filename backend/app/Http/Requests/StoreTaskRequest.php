@@ -4,7 +4,12 @@ namespace App\Http\Requests;
 
 use App\Enums\TaskStatus;
 use App\Models\Client;
+use App\Models\Task;
+use App\Rules\FiveMinuteTime;
+use App\Rules\TaskDuration;
 use App\Support\CalendarScheduleConflict;
+use App\Support\RecurrenceExpander;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -36,8 +41,14 @@ class StoreTaskRequest extends FormRequest
             'status' => ['sometimes', 'required', Rule::enum(TaskStatus::class)],
             'scheduled_date' => ['required', 'date_format:Y-m-d'],
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'hour' => ['nullable', 'numeric', 'min:0', 'max:23.5', 'multiple_of:0.5'],
-            'duration' => ['nullable', 'numeric', 'min:0.5', 'multiple_of:0.5'],
+            'hour' => ['nullable', new FiveMinuteTime],
+            'duration' => ['sometimes', new TaskDuration((float) ($this->user()?->max_daily_work_hours ?? 8))],
+            'recurrence_frequency' => ['sometimes', 'nullable', Rule::in(['daily', 'weekly', 'monthly', 'yearly'])],
+            'recurrence_interval' => ['sometimes', 'integer', 'min:1', 'max:365'],
+            'recurrence_weekdays' => ['sometimes', 'nullable', 'array', 'max:7'],
+            'recurrence_weekdays.*' => ['integer', 'between:1,7', 'distinct'],
+            'recurrence_ends_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:scheduled_date'],
+            'recurrence_count' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -48,13 +59,30 @@ class StoreTaskRequest extends FormRequest
                 return;
             }
 
-            if (CalendarScheduleConflict::exists(
-                $this->user(),
-                $this->input('scheduled_date'),
-                (float) $this->input('hour'),
-                (float) ($this->input('duration') ?? 1),
-            )) {
-                $validator->errors()->add('hour', CalendarScheduleConflict::MESSAGE);
+            $start = CarbonImmutable::parse($this->input('scheduled_date'));
+            $dates = [$start];
+            if ($this->filled('recurrence_frequency')) {
+                $task = new Task($this->only([
+                    'scheduled_date', 'recurrence_frequency', 'recurrence_interval',
+                    'recurrence_weekdays', 'recurrence_ends_on', 'recurrence_count',
+                ]));
+                // Conflict validation is range-bounded like calendar reads, including for never-ending series.
+                $through = $this->filled('recurrence_ends_on')
+                    ? CarbonImmutable::parse($this->input('recurrence_ends_on'))->min($start->addDays(365))
+                    : $start->addDays(365);
+                $dates = app(RecurrenceExpander::class)->expand($task, $start, $through);
+            }
+
+            foreach ($dates as $date) {
+                if (CalendarScheduleConflict::exists(
+                    $this->user(),
+                    $date->toDateString(),
+                    (float) $this->input('hour'),
+                    (float) ($this->input('duration') ?? min(1, $this->user()->max_daily_work_hours)),
+                )) {
+                    $validator->errors()->add('hour', CalendarScheduleConflict::MESSAGE);
+                    return;
+                }
             }
         });
     }

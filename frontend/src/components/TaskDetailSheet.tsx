@@ -16,11 +16,13 @@ import {
 } from "@/components/ui/sheet";
 import { StatusPill } from "./StatusPill";
 import { GooglyEyes } from "./GooglyEyes";
-import { formatHour, type Task, type TaskPayment } from "@/data/tasks";
 import {
-  type Expense,
-  type ExpenseCategory,
-} from "@/data/expenses";
+  formatHour,
+  MINIMUM_TASK_DURATION_HOURS,
+  type Task,
+  type TaskPayment,
+} from "@/data/tasks";
+import { type Expense, type ExpenseCategory } from "@/data/expenses";
 import { fetchExpenseCategories, type ApiExpenseCategory } from "@/lib/api";
 import { cachedQueryOptions, queryKeys } from "@/lib/query-cache";
 import { paintForIndex } from "@/data/themes";
@@ -50,14 +52,25 @@ export function TaskDetailSheet({
 }) {
   const { clients, paintIndex } = useClients();
   const { theme } = useTheme();
-  const { archiveTask, expensesForTask, totalsForTaskId, payments } = useTasks();
+  const { archiveTask, removeTask, skipTaskOccurrence, expensesForTask, payments } = useTasks();
+  const [deleteScope, setDeleteScope] = useState<"occurrence" | "following" | "all">("occurrence");
   const client = task ? clients.find((c) => c.id === task.clientId) : null;
   const paint = task ? paintForIndex(paintIndex(task.clientId), theme) : null;
-  const rows = task ? expensesForTask(task.id) : [];
-  const paymentRows = task
-    ? payments.filter((payment) => payment.taskId === task.id)
+  const taskRecordId = task ? task.seriesId || task.id : "";
+  const rows = task
+    ? expensesForTask(taskRecordId).filter(
+        (expense) => !task.occurrenceDate || expense.taskOccurrenceDate === task.occurrenceDate,
+      )
     : [];
-  const totals = task ? totalsForTaskId(task.id) : null;
+  const paymentRows = task
+    ? payments.filter(
+        (payment) => payment.taskId === taskRecordId
+          && (!task.occurrenceDate || payment.taskOccurrenceDate === task.occurrenceDate),
+      )
+    : [];
+  const totals = task
+    ? { spend: rows.reduce((total, expense) => total + expense.amount, 0) }
+    : null;
 
   const day = task
     ? new Date(`${task.scheduledDate}T00:00:00`).toLocaleDateString(undefined, {
@@ -77,7 +90,7 @@ export function TaskDetailSheet({
   const handleArchive = async () => {
     if (!task) return;
 
-    await archiveTask(task.id);
+    await archiveTask(taskRecordId);
     onOpenChange(false);
   };
 
@@ -148,7 +161,7 @@ export function TaskDetailSheet({
                 <span className="block truncate text-sm font-semibold">
                   {task.hour === null
                     ? `${day} · Unassigned`
-                    : `${day} · ${formatHour(task.hour)}–${formatHour(task.hour + Math.max(0.5, task.duration))}`}
+                    : `${day} · ${formatHour(task.hour)}–${formatHour(task.hour + Math.max(MINIMUM_TASK_DURATION_HOURS, task.duration))}`}
                 </span>
               </span>
             </div>
@@ -170,7 +183,8 @@ export function TaskDetailSheet({
             </div>
 
             <AddPaymentForm
-              taskId={task.id}
+              taskId={taskRecordId}
+              taskOccurrenceDate={task.occurrenceDate}
               clientId={task.clientId}
               defaultDate={task.scheduledDate}
             />
@@ -198,7 +212,8 @@ export function TaskDetailSheet({
 
             <AddExpenseForm
               clientId={task.clientId}
-              taskId={task.id}
+              taskId={taskRecordId}
+              taskOccurrenceDate={task.occurrenceDate}
               defaultDate={task.scheduledDate}
             />
 
@@ -241,6 +256,46 @@ export function TaskDetailSheet({
               <Archive className="h-4 w-4" />
               Archive task
             </button>
+
+            {task.isRecurring && task.occurrenceDate && (
+              <div className="mt-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void skipTaskOccurrence(task.id).then(() => onOpenChange(false));
+                  }}
+                  className="w-full rounded-full bg-secondary px-4 py-2.5 text-sm font-semibold text-foreground"
+                >
+                  Skip this occurrence
+                </button>
+
+                <div className="flex gap-2">
+                <select
+                  aria-label="Delete recurring task scope"
+                  className={fieldClass}
+                  value={deleteScope}
+                  onChange={(event) =>
+                    setDeleteScope(event.target.value as typeof deleteScope)
+                  }
+                >
+                  <option value="occurrence">This occurrence</option>
+                  <option value="following">This and following</option>
+                  <option value="all">All occurrences</option>
+                </select>
+
+                <button
+                  type="button"
+                  aria-label="Delete recurring task"
+                  onClick={() => {
+                    void removeTask(task.id, deleteScope).then(() => onOpenChange(false));
+                  }}
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rose/45 text-foreground"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </SheetContent>
@@ -364,10 +419,12 @@ function PaymentRow({ payment }: { payment: TaskPayment }) {
 
 function AddPaymentForm({
   taskId,
+  taskOccurrenceDate,
   clientId,
   defaultDate,
 }: {
   taskId: string;
+  taskOccurrenceDate?: string | null;
   clientId: string;
   defaultDate: string;
 }) {
@@ -384,6 +441,7 @@ function AddPaymentForm({
     await addPayment({
       clientId,
       taskId,
+      taskOccurrenceDate,
       label: label.trim(),
       amount: Math.round(value * 100) / 100,
       date: date || defaultDate,
@@ -455,10 +513,12 @@ function AddPaymentForm({
 function AddExpenseForm({
   clientId,
   taskId,
+  taskOccurrenceDate,
   defaultDate,
 }: {
   clientId: string;
   taskId: string;
+  taskOccurrenceDate?: string | null;
   defaultDate: string;
 }) {
   const { addExpense } = useTasks();
@@ -487,6 +547,7 @@ function AddExpenseForm({
     await addExpense({
       clientId,
       taskId,
+      taskOccurrenceDate,
       label: label.trim(),
       amount: Math.round(value * 100) / 100,
       date: date || defaultDate,

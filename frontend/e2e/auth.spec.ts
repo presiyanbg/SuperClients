@@ -40,6 +40,12 @@ test("logging out from settings does not request protected settings data", async
 test("an expired session clears cached data and returns protected pages to the index", async ({
   page,
 }) => {
+  const clientErrorRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/v1/client-errors")) {
+      clientErrorRequests.push(request.url());
+    }
+  });
   await page.addInitScript(() => {
     localStorage.setItem(
       "stickly-query-cache:expired-session",
@@ -70,6 +76,7 @@ test("an expired session clears cached data and returns protected pages to the i
       })),
     )
     .toEqual({ token: null, cacheKeys: [] });
+  expect(clientErrorRequests).toEqual([]);
 });
 
 test("login form has native required validation", async ({ page }) => {

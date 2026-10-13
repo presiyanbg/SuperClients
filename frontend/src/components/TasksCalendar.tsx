@@ -4,21 +4,27 @@ import { cn } from "@/lib/utils";
 import { paintForIndex } from "@/data/themes";
 import { useTheme } from "@/context/theme-context";
 import { useClients } from "@/context/clients-context";
-import { formatHour, type Task } from "@/data/tasks";
+import {
+  formatHour,
+  MINIMUM_TASK_DURATION_HOURS,
+  type Task,
+} from "@/data/tasks";
 import type { Moment } from "@/data/moments";
 import { GooglyEyes } from "./GooglyEyes";
 
 const OCCUPIED_ROW = 90;
 const EMPTY_ROW = 44;
 const GAP = 12;
-const SNAP_STICKINESS = 0.75;
 
 function taskEnd(task: Task, lastHour: number) {
   return calendarEnd(task.hour!, task.duration, lastHour);
 }
 
 function calendarEnd(hour: number, duration: number, lastHour: number) {
-  return Math.min(hour + Math.max(0.5, duration), lastHour + 1);
+  return Math.min(
+    hour + Math.max(MINIMUM_TASK_DURATION_HOURS, duration),
+    lastHour + 1,
+  );
 }
 
 function hourAtPointer(
@@ -50,6 +56,33 @@ function hourAtPointer(
   return lastHour + 0.5;
 }
 
+function preciseHourAtPointer(
+  clientY: number,
+  columnTop: number,
+  rowHeights: number[],
+  firstHour: number,
+) {
+  const pointerOffset = clientY - columnTop;
+  let rowTop = 0;
+
+  for (let index = 0; index < rowHeights.length; index += 1) {
+    const rowHeight = rowHeights[index]!;
+    if (pointerOffset <= rowTop + rowHeight) {
+      const fraction = Math.max(
+        0,
+        Math.min(1, (pointerOffset - rowTop) / rowHeight),
+      );
+      return firstHour + index + fraction;
+    }
+    if (pointerOffset < rowTop + rowHeight + GAP) {
+      return firstHour + index + 1;
+    }
+    rowTop += rowHeight + GAP;
+  }
+
+  return firstHour + rowHeights.length;
+}
+
 function hourOffset(hour: number, rowHeights: number[], firstHour: number) {
   const boundedHour = Math.max(
     firstHour,
@@ -73,7 +106,7 @@ function overlapsTask(
   hour: number,
   duration: number,
 ) {
-  const end = hour + Math.max(0.5, duration);
+  const end = hour + Math.max(MINIMUM_TASK_DURATION_HOURS, duration);
   return [...tasks, ...moments].some((item) => {
     if (
       ("clientId" in item && item.id === movingTaskId) ||
@@ -81,7 +114,8 @@ function overlapsTask(
       item.hour === null
     )
       return false;
-    const otherEnd = item.hour + Math.max(0.5, item.duration);
+    const otherEnd =
+      item.hour + Math.max(MINIMUM_TASK_DURATION_HOURS, item.duration);
     return item.hour < end && otherEnd > hour;
   });
 }
@@ -94,7 +128,7 @@ function overlapsMoment(
   hour: number,
   duration: number,
 ) {
-  const end = hour + Math.max(0.5, duration);
+  const end = hour + Math.max(MINIMUM_TASK_DURATION_HOURS, duration);
   return [...moments, ...tasks].some((item) => {
     if (
       (!("clientId" in item) && item.id === movingMomentId) ||
@@ -102,7 +136,8 @@ function overlapsMoment(
       item.hour === null
     )
       return false;
-    const otherEnd = item.hour + Math.max(0.5, item.duration);
+    const otherEnd =
+      item.hour + Math.max(MINIMUM_TASK_DURATION_HOURS, item.duration);
     return item.hour < end && otherEnd > hour;
   });
 }
@@ -114,6 +149,7 @@ export function TasksCalendar({
   weekDays,
   activeTaskId,
   activeMomentId,
+  draftItemId,
   onSelect,
   onSelectMoment,
   onToggleDone,
@@ -132,6 +168,7 @@ export function TasksCalendar({
   weekDays: Array<{ date: string; label: string; short: string }>;
   activeTaskId: string | null;
   activeMomentId: string | null;
+  draftItemId?: string;
   onSelect: (task: Task) => void;
   onSelectMoment: (moment: Moment) => void;
   onToggleDone?: (task: Task) => void;
@@ -195,6 +232,7 @@ export function TasksCalendar({
     startHour: number;
     endHour: number;
     snappedHour: number;
+    pointerOffset: number;
   } | null>(null);
   const [resizing, setResizing] = useState<string | null>(null);
   const [resizePreview, setResizePreview] = useState<{
@@ -250,33 +288,30 @@ export function TasksCalendar({
     const handlePointerMove = (event: PointerEvent) => {
       const resize = resizeRef.current;
       if (!resize) return;
-      const pointerHour =
-        firstHour +
-        Math.max(
-          0,
-          Math.min(
-            lastHour + 1 - firstHour,
-            hourAtPointer(
-              event.clientY,
-              resize.gridTop,
-              rowHeights,
-              firstHour,
-              lastHour,
-            ) - firstHour,
-          ),
-        );
+      const pointerHour = preciseHourAtPointer(
+        event.clientY,
+        resize.gridTop,
+        rowHeights,
+        firstHour,
+      ) - resize.pointerOffset;
+      const minimumDuration =
+        resize.kind === "task" ? MINIMUM_TASK_DURATION_HOURS : 0.5;
       const minHour =
-        resize.edge === "bottom" ? resize.startHour + 0.5 : firstHour;
+        resize.edge === "bottom"
+          ? resize.startHour + minimumDuration
+          : firstHour;
       const maxHour =
-        resize.edge === "bottom" ? lastHour + 1 : resize.endHour - 0.5;
-      let snappedHour = resize.snappedHour;
-      const threshold = SNAP_STICKINESS * 0.5;
-      while (pointerHour - snappedHour >= threshold && snappedHour < maxHour) {
-        snappedHour = Math.min(maxHour, snappedHour + 0.5);
-      }
-      while (snappedHour - pointerHour >= threshold && snappedHour > minHour) {
-        snappedHour = Math.max(minHour, snappedHour - 0.5);
-      }
+        resize.edge === "bottom"
+          ? lastHour + 1
+          : resize.endHour - minimumDuration;
+      const snapStepsPerHour = resize.kind === "task" ? 12 : 2;
+      const snappedHour = Math.max(
+        minHour,
+        Math.min(
+          maxHour,
+          Math.round(pointerHour * snapStepsPerHour) / snapStepsPerHour,
+        ),
+      );
       let hour = resize.startHour;
       let duration = resize.endHour - resize.startHour;
       if (resize.edge === "bottom") {
@@ -764,6 +799,7 @@ export function TasksCalendar({
                     <div
                       key={task.id}
                       data-calendar-item
+                      data-calendar-item-id={task.id}
                       role="button"
                       tabIndex={0}
                       onPointerDown={(event) => {
@@ -852,7 +888,8 @@ export function TasksCalendar({
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         active &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
-                        resizeHandlesId === `task:${task.id}` &&
+                        (resizeHandlesId === `task:${task.id}` ||
+                          draftItemId === task.id) &&
                           "z-40 -translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
                         draggingId === `task:${task.id}` && "opacity-50",
                         resizing === task.id && "z-40",
@@ -888,8 +925,20 @@ export function TasksCalendar({
                             gridTop: columnTop,
                             pointerId: event.pointerId,
                             startHour,
-                            endHour: startHour + Math.max(0.5, task.duration),
+                            endHour:
+                              startHour +
+                              Math.max(
+                                MINIMUM_TASK_DURATION_HOURS,
+                                task.duration,
+                              ),
                             snappedHour: startHour,
+                            pointerOffset:
+                              preciseHourAtPointer(
+                                event.clientY,
+                                columnTop,
+                                rowHeights,
+                                firstHour,
+                              ) - startHour,
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
@@ -898,7 +947,8 @@ export function TasksCalendar({
                         }}
                         className={cn(
                           "absolute inset-x-0 -top-11 z-30 flex h-11 cursor-ns-resize items-end justify-center transition-opacity",
-                          resizeHandlesId === `task:${task.id}`
+                          resizeHandlesId === `task:${task.id}` ||
+                            draftItemId === task.id
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}
@@ -989,9 +1039,30 @@ export function TasksCalendar({
                             gridTop: columnTop,
                             pointerId: event.pointerId,
                             startHour,
-                            endHour: startHour + Math.max(0.5, task.duration),
+                            endHour:
+                              startHour +
+                              Math.max(
+                                MINIMUM_TASK_DURATION_HOURS,
+                                task.duration,
+                              ),
                             snappedHour:
-                              startHour + Math.max(0.5, task.duration),
+                              startHour +
+                              Math.max(
+                                MINIMUM_TASK_DURATION_HOURS,
+                                task.duration,
+                              ),
+                            pointerOffset:
+                              preciseHourAtPointer(
+                                event.clientY,
+                                columnTop,
+                                rowHeights,
+                                firstHour,
+                              ) -
+                              (startHour +
+                                Math.max(
+                                  MINIMUM_TASK_DURATION_HOURS,
+                                  task.duration,
+                                )),
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
@@ -1000,7 +1071,8 @@ export function TasksCalendar({
                         }}
                         className={cn(
                           "absolute inset-x-0 -bottom-11 z-30 flex h-11 cursor-ns-resize items-start justify-center transition-opacity",
-                          resizeHandlesId === `task:${task.id}`
+                          resizeHandlesId === `task:${task.id}` ||
+                            draftItemId === task.id
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}
@@ -1041,6 +1113,7 @@ export function TasksCalendar({
                       key={moment.id}
                       type="button"
                       data-calendar-item
+                      data-calendar-item-id={moment.id}
                       onPointerDown={(event) => {
                         const itemResizeId = `moment:${moment.id}`;
                         if (
@@ -1113,7 +1186,8 @@ export function TasksCalendar({
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40",
                         activeMomentId === moment.id &&
                           "-translate-y-0.5 craft-shadow-lift ring-4 ring-ring/50",
-                        resizeHandlesId === `moment:${moment.id}` &&
+                        (resizeHandlesId === `moment:${moment.id}` ||
+                          draftItemId === moment.id) &&
                           "z-40 -translate-y-0.5 craft-shadow-lift ring-4 ring-primary/60",
                       )}
                       style={{
@@ -1148,6 +1222,13 @@ export function TasksCalendar({
                             startHour,
                             endHour: startHour + Math.max(0.5, moment.duration),
                             snappedHour: startHour,
+                            pointerOffset:
+                              preciseHourAtPointer(
+                                event.clientY,
+                                columnTop,
+                                rowHeights,
+                                firstHour,
+                              ) - startHour,
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
@@ -1156,7 +1237,8 @@ export function TasksCalendar({
                         }}
                         className={cn(
                           "absolute inset-x-0 -top-11 z-30 flex h-11 cursor-ns-resize items-end justify-center transition-opacity",
-                          resizeHandlesId === `moment:${moment.id}`
+                          resizeHandlesId === `moment:${moment.id}` ||
+                            draftItemId === moment.id
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}
@@ -1207,6 +1289,14 @@ export function TasksCalendar({
                             endHour: startHour + Math.max(0.5, moment.duration),
                             snappedHour:
                               startHour + Math.max(0.5, moment.duration),
+                            pointerOffset:
+                              preciseHourAtPointer(
+                                event.clientY,
+                                columnTop,
+                                rowHeights,
+                                firstHour,
+                              ) -
+                              (startHour + Math.max(0.5, moment.duration)),
                           };
                           event.currentTarget.setPointerCapture(
                             event.pointerId,
@@ -1215,7 +1305,8 @@ export function TasksCalendar({
                         }}
                         className={cn(
                           "absolute inset-x-0 -bottom-11 z-30 flex h-11 cursor-ns-resize items-start justify-center transition-opacity",
-                          resizeHandlesId === `moment:${moment.id}`
+                          resizeHandlesId === `moment:${moment.id}` ||
+                            draftItemId === moment.id
                             ? "opacity-100"
                             : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                         )}

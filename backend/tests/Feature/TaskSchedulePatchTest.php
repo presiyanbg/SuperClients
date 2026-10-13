@@ -101,4 +101,33 @@ class TaskSchedulePatchTest extends TestCase
             'hour' => 9,
         ]);
     }
+
+    public function test_schedule_patch_ignores_deleted_calendar_items(): void
+    {
+        $this->seed(StatusLookupSeeder::class);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $deletedTask = Task::factory()->create([
+            'client_id' => $client->id,
+            'scheduled_date' => '2026-09-10',
+            'hour' => 12.5,
+            'duration' => 1,
+        ]);
+        $deletedTask->delete();
+        $task = Task::factory()->create([
+            'client_id' => $client->id,
+            'scheduled_date' => '2026-09-10',
+            'hour' => null,
+            'duration' => 1,
+        ]);
+
+        $this->patchJson('/api/v1/tasks/' . $task->id . '/schedule', [
+            'scheduled_date' => '2026-09-10',
+            'hour' => 12.5,
+            'from_unassigned' => true,
+        ])->assertOk()
+            ->assertJsonPath('data.hour', 12.5);
+    }
 }

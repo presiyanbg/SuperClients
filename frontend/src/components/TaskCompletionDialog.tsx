@@ -41,7 +41,8 @@ export function TaskCompletionDialog({
     mutationFn: () =>
       createNote({
         client_id: task!.clientId,
-        task_id: task!.id,
+        task_id: task!.seriesId || task!.id,
+        task_occurrence_date: task!.occurrenceDate,
         actual_time_choice: Number(actualTime),
         note_text: noteText.trim(),
       }),
